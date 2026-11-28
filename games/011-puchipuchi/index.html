@@ -1,0 +1,794 @@
+<!doctype html>
+<html lang="ja">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+    <meta name="color-scheme" content="light dark" />
+    <link rel="icon" href="data:," />
+    <title>ぷちぷち</title>
+    <style>
+      button, [role="button"], select, summary, input:not([type="checkbox"], [type="radio"]) { min-height: 2rem; }
+      * { box-sizing: border-box; }
+      :root {
+        --bg: #eef4fb;
+        --panel: #ffffff;
+        --ink: #23344a;
+        --ink-soft: #5a7090;
+        --accent: #2f86d6;
+        --accent-ink: #ffffff;
+        --table: #d9c2a0;
+        --table-dot: rgba(110, 80, 40, .12);
+        --gold: #f5a623;
+        --shadow: 0 6px 24px rgba(35, 52, 74, .14);
+      }
+      @media (prefers-color-scheme: dark) {
+        :root {
+          --bg: #121a24;
+          --panel: #1d2a3a;
+          --ink: #eaf2fb;
+          --ink-soft: #a6bbd2;
+          --accent: #5aa8ee;
+          --table: #3d3226;
+          --table-dot: rgba(255, 230, 200, .08);
+          --shadow: 0 6px 24px rgba(0, 0, 0, .45);
+        }
+      }
+      html, body { margin: 0; padding: 0; }
+      body {
+        background: var(--bg);
+        color: var(--ink);
+        font-family: "Hiragino Maru Gothic ProN", "Hiragino Sans", "Noto Sans JP", sans-serif;
+        -webkit-tap-highlight-color: transparent;
+      }
+      .wrap { max-width: 760px; margin: 0 auto; padding: 10px 12px 40px; }
+
+      /* ===== 上部エリア（固定高さ） ===== */
+      .top {
+        height: 130px;
+        display: flex; align-items: center; justify-content: space-between;
+        gap: 10px; padding: 8px 6px 4px; overflow: hidden;
+      }
+      .pct-box { min-width: 150px; }
+      .pct-label { font-size: 15px; color: var(--ink-soft); font-weight: 700; letter-spacing: .05em; }
+      .pct { font-size: 62px; font-weight: 800; line-height: 1; color: var(--accent); font-variant-numeric: tabular-nums; display: inline-block; transform-origin: left bottom; }
+      .pct small { font-size: 34px; }
+      .info { text-align: right; }
+      .sheet-name { font-size: 26px; font-weight: 800; line-height: 1.15; }
+      .sub-line { font-size: 17px; color: var(--ink-soft); font-weight: 700; margin-top: 6px; font-variant-numeric: tabular-nums; min-height: 24px; }
+      .sub-line .big { color: var(--ink); font-size: 21px; }
+
+      /* ===== シート ===== */
+      .table {
+        background: var(--table);
+        border-radius: 18px; padding: 10px; box-shadow: var(--shadow);
+      }
+      canvas#sheet { width: 100%; display: block; border-radius: 10px; touch-action: none; cursor: pointer; aspect-ratio: 800 / 560; }
+
+      /* ===== 道具・操作 ===== */
+      .tools { display: flex; gap: 10px; justify-content: center; margin-top: 14px; flex-wrap: wrap; }
+      .tool {
+        font-family: inherit; font-weight: 800; font-size: 17px; border: none; cursor: pointer;
+        min-width: 96px; min-height: 76px; padding: 6px 12px; border-radius: 18px;
+        background: var(--panel); color: var(--ink); box-shadow: var(--shadow);
+        display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 2px;
+      }
+      .tool svg { width: 40px; height: 30px; }
+      .tool.on { outline: 4px solid var(--accent); }
+      .tool:disabled { opacity: .35; cursor: default; }
+      .tool .lock { font-size: 12px; color: var(--ink-soft); }
+      .controls { display: flex; flex-wrap: wrap; gap: 10px; justify-content: center; margin-top: 12px; }
+      .btn {
+        font-family: inherit; font-weight: 800; font-size: 19px;
+        border: none; border-radius: 999px; padding: 12px 22px; min-height: 52px;
+        background: var(--panel); color: var(--ink); box-shadow: var(--shadow); cursor: pointer;
+      }
+      .btn:active, .tool:active { transform: scale(.96); }
+      .btn.primary { background: var(--accent); color: var(--accent-ink); }
+      .btn.mode-on { background: var(--ink); color: var(--bg); }
+
+      /* ===== 結果パネル ===== */
+      .overlay {
+        position: fixed; inset: 0; z-index: 60; display: none;
+        align-items: center; justify-content: center; padding: 18px;
+        background: rgba(20, 32, 48, .45);
+      }
+      .overlay.show { display: flex; }
+      .card {
+        background: var(--panel); color: var(--ink); border-radius: 22px; box-shadow: var(--shadow);
+        padding: 24px; text-align: center; max-width: 420px; width: 100%;
+        max-height: calc(100vh - 36px); overflow: auto;
+      }
+      .card .cheer { font-size: 32px; font-weight: 800; }
+      .stars { font-size: 46px; color: var(--gold); letter-spacing: .08em; margin: 6px 0 2px; min-height: 56px; }
+      .stars .off { color: var(--ink-soft); opacity: .35; }
+      .card .detail { font-size: 18px; font-weight: 700; color: var(--ink-soft); line-height: 1.7; font-variant-numeric: tabular-nums; }
+      .card .detail .big { color: var(--ink); font-size: 23px; }
+      .card .unlock { margin-top: 10px; font-size: 19px; font-weight: 800; color: var(--accent); }
+      .card .btn { margin-top: 16px; }
+
+      #confetti { position: fixed; inset: 0; z-index: 55; pointer-events: none; display: none; }
+
+      /* ===== 保護者向け ===== */
+      .for-parents {
+        margin-top: 44px; background: var(--panel); border-radius: 16px; box-shadow: var(--shadow);
+        padding: 22px 22px 10px; font-family: "Hiragino Sans", "Noto Sans JP", sans-serif;
+      }
+      .for-parents h2 { font-size: 19px; margin: 0 0 10px; }
+      .for-parents p, .for-parents li { font-size: 14.5px; line-height: 1.85; color: var(--ink); }
+      .for-parents ul { padding-left: 20px; margin: 6px 0 12px; }
+      .for-parents .note { color: var(--ink-soft); font-size: 13.5px; }
+
+      .visually-hidden { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }
+
+      @media (max-width: 480px) {
+        .top { height: 116px; }
+        .pct { font-size: 50px; }
+        .pct small { font-size: 28px; }
+        .sheet-name { font-size: 21px; }
+        .sub-line { font-size: 14px; }
+        .sub-line .big { font-size: 17px; }
+        .tool { min-width: 84px; min-height: 68px; font-size: 14px; }
+        .btn { font-size: 16px; padding: 10px 16px; min-height: 48px; }
+      }
+    </style>
+  </head>
+  <body>
+    <main class="wrap">
+      <div class="top">
+        <div class="pct-box">
+          <div class="pct-label">つぶした</div>
+          <div class="pct"><span id="pctNum">0</span><small>%</small></div>
+        </div>
+        <div class="info">
+          <div class="sheet-name" id="sheetName">1まいめ</div>
+          <div class="sub-line" id="subLine">ゆびで おして つぶそう</div>
+        </div>
+      </div>
+
+      <div class="table">
+        <canvas id="sheet" aria-label="ぷちぷちの シート。ゆびで おしたり なぞったりすると つぶれる"></canvas>
+      </div>
+
+      <div class="tools" id="tools"></div>
+
+      <div class="controls">
+        <button class="btn mode-on" id="modeFree" type="button">じゆう</button>
+        <button class="btn" id="modeAttack" type="button">60びょう</button>
+        <button class="btn" id="newBtn" type="button">あたらしい シート</button>
+      </div>
+
+      <section class="for-parents">
+        <h2>保護者の方へ</h2>
+        <p>「ぷちぷち」は、緩衝材（エアクッション）の粒を指でつぶしていく遊びです。押した場所がすぐに「ぷちっ」と鳴ってしぼみ、つぶした跡がシートに残るので、自分のしたことが目と耳ではっきり分かります。1枚つぶし切るとお祝いがあり、何枚かつぶすと道具（ローラー）が大きくなります。</p>
+        <ul>
+          <li><strong>手と指のコントロール</strong>：1つずつねらって押す、なぞってまとめてつぶす、の両方で遊べます。</li>
+          <li><strong>やり切る経験</strong>：つぶした割合が大きな数字で表示されるので「あと少し」が分かり、最後までつぶし切る達成感につながります。</li>
+          <li><strong>成長の実感</strong>：道具が大きくなるたびに、前より速く・たくさんつぶせることを体感できます。</li>
+          <li><strong>罰なし設計</strong>：失敗はありません。制限時間のない「じゆう」が基本で、「60びょう」はお子さんが望む場合の任意の挑戦です。</li>
+        </ul>
+        <p class="note">※これらは遊びの設計意図であり、発達への効果を保証するものではありません。お子さんのペースで、無理のない範囲でお楽しみください。約7秒間操作がないと、残っている粒がうっすら光ってヒントになります。つぶしたシートの枚数・使える道具・ベスト記録はこのブラウザ内に保存されます。保存できない環境では、その回だけの記録として動作します。</p>
+      </section>
+    </main>
+
+    <div class="overlay" id="overlay" role="dialog" aria-modal="true" aria-labelledby="cheerText">
+      <div class="card">
+        <div class="cheer" id="cheerText">ぜんぶ つぶした！</div>
+        <div class="stars" id="starRow"></div>
+        <div class="detail" id="detailText"></div>
+        <div class="unlock" id="unlockText"></div>
+        <button class="btn primary" id="nextBtn" type="button">つぎの シート</button>
+      </div>
+    </div>
+
+    <canvas id="confetti"></canvas>
+    <div class="visually-hidden" id="live" aria-live="polite"></div>
+
+    <script>
+    (function () {
+      "use strict";
+
+      var SW = 800, SH = 560;
+      var BEST_KEY = "puchipuchi-best-v1";
+
+      // 道具：r=そのシートの粒の大きさ、half=横はば（ローラーの半分）、need=使えるようになる枚数
+      var TOOLS = [
+        { id: "finger", name: "ゆび", r: 30, half: 0, need: 0 },
+        { id: "roller", name: "ローラー", r: 25, half: 2.4, need: 2 },
+        { id: "big", name: "おおきな ローラー", r: 21, half: 5.2, need: 5 }
+      ];
+      var TOOL_SVG = [
+        '<svg viewBox="0 0 40 30" aria-hidden="true"><path d="M17 27V9a3 3 0 0 1 6 0v8l6 1.5a3 3 0 0 1 2.2 3.4L30 27z" fill="#ffd6b8" stroke="#c9835a" stroke-width="2" stroke-linejoin="round"/></svg>',
+        '<svg viewBox="0 0 40 30" aria-hidden="true"><rect x="9" y="4" width="22" height="11" rx="5.5" fill="#7fc3f2" stroke="#2f86d6" stroke-width="2"/><path d="M20 15v12" stroke="#8a6238" stroke-width="4" stroke-linecap="round"/></svg>',
+        '<svg viewBox="0 0 40 30" aria-hidden="true"><rect x="2" y="4" width="36" height="11" rx="5.5" fill="#ffb3c7" stroke="#d64f7a" stroke-width="2"/><path d="M20 15v12" stroke="#8a6238" stroke-width="4" stroke-linecap="round"/></svg>'
+      ];
+
+      /* ============ 要素 ============ */
+      var cv = document.getElementById("sheet");
+      var ctx = cv.getContext("2d");
+      var pctNum = document.getElementById("pctNum");
+      var sheetName = document.getElementById("sheetName");
+      var subLine = document.getElementById("subLine");
+      var toolsEl = document.getElementById("tools");
+      var modeFreeBtn = document.getElementById("modeFree");
+      var modeAttackBtn = document.getElementById("modeAttack");
+      var newBtn = document.getElementById("newBtn");
+      var overlay = document.getElementById("overlay");
+      var cheerText = document.getElementById("cheerText");
+      var starRow = document.getElementById("starRow");
+      var detailText = document.getElementById("detailText");
+      var unlockText = document.getElementById("unlockText");
+      var nextBtn = document.getElementById("nextBtn");
+      var confettiCv = document.getElementById("confetti");
+      var cctx = confettiCv.getContext("2d");
+      var live = document.getElementById("live");
+      var reduceMotion = window.matchMedia && window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+      var css = getComputedStyle(document.documentElement);
+      function color(n) { return css.getPropertyValue(n).trim(); }
+      var darkQ = window.matchMedia("(prefers-color-scheme: dark)");
+      if (darkQ.addEventListener) darkQ.addEventListener("change", function () { css = getComputedStyle(document.documentElement); });
+
+      /* ============ 状態 ============ */
+      var best = loadBest();
+      var mode = "free";
+      var toolIdx = Math.max(0, unlockedCount() - 1);
+      var bubbles = [], rows = [], total = 0, popped = 0;
+      var sheetNo = 1;                 // このプレイで何枚目か
+      var sheetStart = null;
+      var completed = false;
+      var combo = 0, lastPopAt = 0;
+      var particles = [], rings = [];
+      var lastActiveAt = performance.now();
+      var shine = 0;                   // シート完成時のきらめき
+      var slide = 0;                   // 新しいシートが入ってくる演出（1→0）
+      var tNow = 0;
+      var attack = { running: false, endsAt: 0, count: 0, sheets: 0 };
+      var ptr = { x: -999, y: -999, down: false, inside: false, lx: 0, ly: 0 };
+
+      function loadBest() {
+        try {
+          var raw = window.localStorage.getItem(BEST_KEY);
+          if (raw) { var o = JSON.parse(raw); return { sheets: o.sheets || 0, fastest: o.fastest || {}, attack: o.attack || {} }; }
+        } catch (e) { /* 保存できない環境ではセッション内ベスト */ }
+        return { sheets: 0, fastest: {}, attack: {} };
+      }
+      function saveBest() {
+        try { window.localStorage.setItem(BEST_KEY, JSON.stringify(best)); } catch (e) { /* その回のみ */ }
+      }
+      function unlockedCount() {
+        var n = 0;
+        TOOLS.forEach(function (t) { if (best.sheets >= t.need) n++; });
+        return n;
+      }
+
+      /* ============ 音（Web Audio） ============ */
+      var actx = null, lastPopSnd = 0, noiseBuf = null;
+      function ensureAudio() {
+        if (!actx) {
+          try { actx = new (window.AudioContext || window.webkitAudioContext)(); } catch (e) { actx = null; }
+          if (actx) {
+            var len = Math.floor(actx.sampleRate * 0.06);
+            noiseBuf = actx.createBuffer(1, len, actx.sampleRate);
+            var d = noiseBuf.getChannelData(0);
+            for (var i = 0; i < len; i++) d[i] = (Math.random() * 2 - 1) * Math.pow(1 - i / len, 3);
+          }
+        }
+        if (actx && actx.state === "suspended") actx.resume();
+      }
+      function tone(type, f, t, vol, dur, f2) {
+        var o = actx.createOscillator(), g = actx.createGain();
+        o.type = type; o.frequency.setValueAtTime(f, t);
+        if (f2) o.frequency.exponentialRampToValueAtTime(f2, t + dur);
+        g.gain.setValueAtTime(0.0001, t);
+        g.gain.exponentialRampToValueAtTime(vol, t + 0.005);
+        g.gain.exponentialRampToValueAtTime(0.0001, t + dur);
+        o.connect(g); g.connect(actx.destination);
+        o.start(t); o.stop(t + dur + 0.02);
+      }
+      var PENTA = [523.25, 587.33, 659.25, 783.99, 880, 1046.5, 1174.66, 1318.51, 1567.98, 1760, 2093];
+      // 「ぷちっ」：ノイズの破裂音＋低い芯。連続でつぶすと、うすい音階が上がっていく
+      function popSound(n, special) {
+        if (!actx) return;
+        var t = actx.currentTime;
+        if (t - lastPopSnd < 0.022) return;
+        lastPopSnd = t;
+        var src = actx.createBufferSource(); src.buffer = noiseBuf;
+        src.playbackRate.value = 0.85 + Math.random() * 0.4;
+        var bp = actx.createBiquadFilter(); bp.type = "bandpass";
+        bp.frequency.value = 1500 + Math.random() * 1400; bp.Q.value = 1.3;
+        var g = actx.createGain(); g.gain.value = 0.55;
+        src.connect(bp); bp.connect(g); g.connect(actx.destination);
+        src.start(t);
+        tone("sine", 260 + Math.random() * 60, t, 0.16, 0.04, 120);
+        var k = Math.min(n, PENTA.length - 1);
+        tone("triangle", PENTA[k], t, special ? 0.12 : 0.045, special ? 0.35 : 0.12);
+        if (special) tone("sine", PENTA[k] * 2, t + 0.06, 0.07, 0.3);
+      }
+      function rowSound() {
+        if (!actx) return;
+        var t = actx.currentTime;
+        tone("triangle", 1318.51, t, 0.1, 0.18);
+        tone("triangle", 1760, t + 0.07, 0.1, 0.25);
+      }
+      function fanfare() {
+        if (!actx) return;
+        var t0 = actx.currentTime;
+        [523.25, 659.25, 783.99, 1046.5].forEach(function (f, i) { tone("triangle", f, t0 + i * 0.1, 0.24, 0.45); });
+        tone("triangle", 1318.51, t0 + 0.45, 0.2, 0.9);
+        tone("sine", 2093, t0 + 0.45, 0.08, 0.9);
+      }
+
+      /* ============ キャンバス ============ */
+      var scale = 1;
+      function resize() {
+        var dpr = Math.min(window.devicePixelRatio || 1, 2);
+        scale = ((cv.clientWidth || SW) * dpr) / SW;
+        var pw = Math.round(SW * scale), ph = Math.round(SH * scale);
+        if (cv.width !== pw || cv.height !== ph) { cv.width = pw; cv.height = ph; }
+      }
+      if ("ResizeObserver" in window) new ResizeObserver(resize).observe(cv);
+      else window.addEventListener("resize", resize);
+
+      /* ============ シートを作る ============ */
+      var SHEET = { x: 26, y: 22, w: SW - 52, h: SH - 44 };
+      function makeSheet() {
+        var r = TOOLS[toolIdx].r;
+        var dx = r * 2.16, dy = dx * 0.866;
+        var cols = Math.floor((SHEET.w - r * 1.2) / dx - 0.5);
+        var nrows = Math.floor((SHEET.h - r * 1.2) / dy + 0.2);
+        var gridW = (cols - 1) * dx + dx / 2, gridH = (nrows - 1) * dy;
+        var ox = SHEET.x + (SHEET.w - gridW) / 2, oy = SHEET.y + (SHEET.h - gridH) / 2;
+        bubbles = []; rows = [];
+        for (var j = 0; j < nrows; j++) {
+          rows.push({ left: cols, flash: 0 });
+          for (var i = 0; i < cols; i++) {
+            var wr = [];
+            for (var k = 0; k < 7; k++) wr.push(0.72 + Math.random() * 0.3);
+            bubbles.push({
+              x: ox + i * dx + (j % 2) * dx / 2, y: oy + j * dy, r: r * (0.97 + Math.random() * 0.06),
+              row: j, state: 0, t: 0, star: Math.random() < 0.06, wr: wr, rot: Math.random() * Math.PI
+            });
+          }
+        }
+        total = bubbles.length; popped = 0;
+        completed = false; sheetStart = null; shine = 0;
+        slide = reduceMotion ? 0 : 1;
+        combo = 0;
+        updateHud();
+      }
+
+      /* ============ つぶす ============ */
+      function popAt(x, y) {
+        var tool = TOOLS[toolIdx];
+        var hit = 0;
+        for (var i = 0; i < bubbles.length; i++) {
+          var b = bubbles[i];
+          if (b.state !== 0) continue;
+          var ok;
+          if (tool.half === 0) ok = Math.hypot(b.x - x, b.y - y) <= b.r * 1.0;
+          else ok = Math.abs(b.x - x) <= tool.r * tool.half + b.r * 0.35 && Math.abs(b.y - y) <= b.r * 0.95;
+          if (!ok) continue;
+          popBubble(b);
+          hit++;
+        }
+        return hit;
+      }
+      function popBubble(b) {
+        var now = performance.now();
+        if (now - lastPopAt > 550) combo = 0;
+        lastPopAt = now;
+        b.state = 1; b.t = 0;
+        popped++;
+        combo++;
+        if (!sheetStart) sheetStart = now;
+        if (mode === "attack") { if (!attack.running) startAttack(); attack.count++; }
+        popSound(Math.floor(combo / 3), b.star);
+        rings.push({ x: b.x, y: b.y, r: b.r * 0.6, t: 0, star: b.star });
+        if (!reduceMotion) {
+          for (var k = 0; k < (b.star ? 9 : 3); k++) {
+            var a = Math.random() * Math.PI * 2, sp = 40 + Math.random() * (b.star ? 160 : 70);
+            particles.push({ x: b.x, y: b.y, vx: Math.cos(a) * sp, vy: Math.sin(a) * sp, t: 0, life: 0.35 + Math.random() * 0.3, star: b.star });
+          }
+        }
+        var row = rows[b.row];
+        row.left--;
+        if (row.left === 0) { row.flash = 1; rowSound(); }
+        updatePct();
+        if (popped >= total && !completed) onComplete();
+      }
+      function updatePct() {
+        var p = total ? Math.floor((popped / total) * 100) : 0;
+        if (popped >= total) p = 100;
+        if (pctNum.textContent !== String(p)) {
+          pctNum.textContent = String(p);
+          if (!reduceMotion && pctNum.animate && p % 10 === 0 && p > 0) {
+            pctNum.animate([{ transform: "scale(1.3)" }, { transform: "scale(1)" }], { duration: 220, easing: "ease-out" });
+          }
+        }
+      }
+
+      /* ============ 入力 ============ */
+      function toSheet(e) {
+        var r = cv.getBoundingClientRect();
+        return { x: (e.clientX - r.left) / r.width * SW, y: (e.clientY - r.top) / r.height * SH };
+      }
+      function sweep(ax, ay, bx, by) {
+        var d = Math.hypot(bx - ax, by - ay);
+        var steps = Math.max(1, Math.ceil(d / 5));
+        for (var s = 1; s <= steps; s++) popAt(ax + (bx - ax) * s / steps, ay + (by - ay) * s / steps);
+      }
+      cv.addEventListener("pointerdown", function (e) {
+        e.preventDefault();
+        ensureAudio();
+        if (overlay.classList.contains("show") || completed || slide > 0.3) return;
+        try { cv.setPointerCapture(e.pointerId); } catch (err) {}
+        var p = toSheet(e);
+        ptr.down = true; ptr.x = p.x; ptr.y = p.y; ptr.lx = p.x; ptr.ly = p.y;
+        popAt(p.x, p.y);
+        markActive();
+      });
+      cv.addEventListener("pointermove", function (e) {
+        var p = toSheet(e);
+        ptr.x = p.x; ptr.y = p.y; ptr.inside = true;
+        if (!ptr.down || completed) return;
+        sweep(ptr.lx, ptr.ly, p.x, p.y);
+        ptr.lx = p.x; ptr.ly = p.y;
+        markActive();
+      });
+      function up() { ptr.down = false; }
+      cv.addEventListener("pointerup", up);
+      cv.addEventListener("pointercancel", up);
+      cv.addEventListener("pointerleave", function () { ptr.inside = false; });
+      function markActive() { lastActiveAt = performance.now(); }
+
+      /* ============ 道具ボタン ============ */
+      function renderTools() {
+        toolsEl.innerHTML = "";
+        var n = unlockedCount();
+        TOOLS.forEach(function (t, i) {
+          var b = document.createElement("button");
+          b.type = "button";
+          b.className = "tool" + (i === toolIdx ? " on" : "");
+          var locked = i >= n;
+          b.disabled = locked;
+          b.innerHTML = TOOL_SVG[i] + "<span>" + t.name + "</span>" +
+            (locked ? "<span class='lock'>あと " + (t.need - best.sheets) + "まい</span>" : "");
+          b.setAttribute("aria-label", t.name + (locked ? "　あと " + (t.need - best.sheets) + "まい つぶすと つかえる" : ""));
+          b.setAttribute("aria-pressed", i === toolIdx ? "true" : "false");
+          b.addEventListener("click", function () {
+            if (locked || i === toolIdx) return;
+            toolIdx = i;
+            renderTools();
+            if (mode === "attack") stopAttack();
+            sheetNo = 1;
+            makeSheet();
+          });
+          toolsEl.appendChild(b);
+        });
+      }
+
+      /* ============ 表示 ============ */
+      function updateHud() {
+        sheetName.textContent = (mode === "attack" ? "60びょう　" : "") + sheetNo + "まいめ";
+        updatePct();
+      }
+      function fmt(s) { return String(Math.round(s)); }
+      setInterval(function () {
+        if (overlay.classList.contains("show")) return;
+        var key = TOOLS[toolIdx].id;
+        if (mode === "attack") {
+          if (attack.running) {
+            var left = Math.max(0, Math.ceil((attack.endsAt - Date.now()) / 1000));
+            subLine.innerHTML = "のこり <span class='big'>" + left + " びょう</span>　<span class='big'>" + attack.count + "</span> こ";
+          } else {
+            subLine.innerHTML = best.attack[key] ? "おすと はじまるよ　ベスト <span class='big'>" + best.attack[key] + "</span> こ" : "おすと はじまるよ";
+          }
+        } else if (sheetStart && !completed) {
+          subLine.innerHTML = "<span class='big'>" + fmt((performance.now() - sheetStart) / 1000) + " びょう</span>" +
+            (best.fastest[key] ? "　いちばん はやい <span class='big'>" + fmt(best.fastest[key]) + "</span>" : "");
+        } else if (!completed) {
+          subLine.innerHTML = best.fastest[key] ? "いちばん はやい <span class='big'>" + fmt(best.fastest[key]) + " びょう</span>" : (TOOLS[toolIdx].half ? "なぞって まとめて つぶそう" : "ゆびで おして つぶそう");
+        }
+      }, 250);
+
+      function starsHtml(n) {
+        var s = "";
+        for (var i = 0; i < 3; i++) s += i < n ? "★" : "<span class='off'>★</span>";
+        return s;
+      }
+      function say(t) { live.textContent = ""; setTimeout(function () { live.textContent = t; }, 50); }
+
+      /* ============ 完成 ============ */
+      function onComplete() {
+        completed = true;
+        shine = 1;
+        ptr.down = false;
+        fanfare();
+        burstConfetti(reduceMotion ? 40 : (mode === "attack" ? 50 : 130));
+        var before = unlockedCount();
+        best.sheets++;
+        var after = unlockedCount();
+        saveBest();
+        if (mode === "attack") {
+          attack.sheets++;
+          setTimeout(function () { if (attack.running) { sheetNo++; makeSheet(); } }, 700);
+          if (after > before) renderTools();
+          return;
+        }
+        var secs = (performance.now() - (sheetStart || performance.now())) / 1000;
+        var key = TOOLS[toolIdx].id;
+        var isBest = false;
+        if (!best.fastest[key] || secs < best.fastest[key]) { best.fastest[key] = Math.round(secs * 10) / 10; isBest = true; saveBest(); }
+        // 目安：1つぶあたりの秒数（道具ごと）
+        var per = [0.32, 0.16, 0.09][toolIdx];
+        var stars = secs <= total * per ? 3 : secs <= total * per * 1.7 ? 2 : 1;
+        setTimeout(function () {
+          cheerText.textContent = "ぜんぶ つぶした！";
+          starRow.innerHTML = starsHtml(stars);
+          detailText.innerHTML = "<span class='big'>" + total + " こ</span> を <span class='big'>" + fmt(secs) + " びょう</span><br>" +
+            (isBest ? "いちばん はやい きろく！" : "いちばん はやい <span class='big'>" + fmt(best.fastest[key]) + " びょう</span>");
+          if (after > before) {
+            unlockText.textContent = TOOLS[after - 1].name + "が つかえるように なったよ！";
+            toolIdx = after - 1;
+          } else unlockText.textContent = "";
+          renderTools();
+          nextBtn.textContent = "つぎの シート";
+          overlay.classList.add("show");
+          nextBtn.focus();
+          say("ぜんぶ つぶした。ほし " + stars + " こ");
+        }, 900);
+      }
+      nextBtn.addEventListener("click", function () {
+        overlay.classList.remove("show");
+        if (mode === "attack") { sheetNo = 1; makeSheet(); return; }
+        sheetNo++;
+        makeSheet();
+      });
+
+      /* ============ 60びょう ============ */
+      var attackTimer = null;
+      function startAttack() {
+        attack.running = true; attack.endsAt = Date.now() + 60000; attack.count = 0; attack.sheets = 0;
+        clearInterval(attackTimer);
+        attackTimer = setInterval(function () { if (Date.now() >= attack.endsAt) endAttack(); }, 200);
+      }
+      function stopAttack() { attack.running = false; clearInterval(attackTimer); attackTimer = null; }
+      function endAttack() {
+        stopAttack();
+        completed = true; ptr.down = false;
+        var key = TOOLS[toolIdx].id;
+        var score = attack.count;
+        var isBest = false;
+        if (!best.attack[key] || score > best.attack[key]) { best.attack[key] = score; saveBest(); isBest = true; }
+        var base = [110, 220, 380][toolIdx];
+        var stars = score >= base * 1.6 ? 3 : score >= base ? 2 : 1;
+        fanfare(); burstConfetti(reduceMotion ? 40 : 120);
+        cheerText.textContent = "おつかれさま！";
+        starRow.innerHTML = starsHtml(stars);
+        detailText.innerHTML = "<span class='big'>" + score + " こ</span> つぶした（" + attack.sheets + " まい）<br>" +
+          (isBest ? "いちばん おおい きろく！" : "ベスト <span class='big'>" + best.attack[key] + " こ</span>");
+        unlockText.textContent = "";
+        renderTools();
+        nextBtn.textContent = "もういちど";
+        overlay.classList.add("show");
+        nextBtn.focus();
+        say(score + " こ つぶした");
+      }
+
+      function setMode(m) {
+        if (m === mode) return;
+        mode = m;
+        modeFreeBtn.classList.toggle("mode-on", m === "free");
+        modeAttackBtn.classList.toggle("mode-on", m === "attack");
+        stopAttack();
+        overlay.classList.remove("show");
+        sheetNo = 1;
+        makeSheet();
+      }
+      modeFreeBtn.addEventListener("click", function () { setMode("free"); });
+      modeAttackBtn.addEventListener("click", function () { setMode("attack"); });
+      newBtn.addEventListener("click", function () {
+        overlay.classList.remove("show");
+        if (mode === "attack") { stopAttack(); sheetNo = 1; }
+        makeSheet();
+      });
+
+      /* ============ 描画 ============ */
+      function drawBubble(b, sc, glow) {
+        var r = b.r * sc;
+        var g = ctx.createRadialGradient(b.x - r * 0.35, b.y - r * 0.4, r * 0.1, b.x, b.y, r);
+        g.addColorStop(0, "rgba(255,255,255,0.95)");
+        g.addColorStop(0.45, "rgba(226,242,255,0.7)");
+        g.addColorStop(1, "rgba(150,195,232,0.75)");
+        ctx.fillStyle = "rgba(40,70,100,0.16)";
+        ctx.beginPath(); ctx.ellipse(b.x + r * 0.18, b.y + r * 0.22, r, r * 0.95, 0, 0, Math.PI * 2); ctx.fill();
+        ctx.fillStyle = g;
+        ctx.beginPath(); ctx.arc(b.x, b.y, r, 0, Math.PI * 2); ctx.fill();
+        ctx.strokeStyle = "rgba(90,140,190,0.55)"; ctx.lineWidth = 1.4; ctx.stroke();
+        if (b.star) {
+          ctx.fillStyle = "rgba(255,196,40,0.9)";
+          starPath(b.x, b.y + r * 0.05, r * 0.36, r * 0.15); ctx.fill();
+        }
+        ctx.fillStyle = "rgba(255,255,255,0.9)";
+        ctx.beginPath(); ctx.ellipse(b.x - r * 0.38, b.y - r * 0.42, r * 0.22, r * 0.12, -0.6, 0, Math.PI * 2); ctx.fill();
+        if (glow > 0) {
+          ctx.fillStyle = "rgba(255,228,120," + glow + ")";
+          ctx.beginPath(); ctx.arc(b.x, b.y, r * 1.08, 0, Math.PI * 2); ctx.fill();
+        }
+      }
+      function drawPopped(b) {
+        var n = b.wr.length, r = b.r;
+        ctx.beginPath();
+        for (var k = 0; k < n; k++) {
+          var a = b.rot + k / n * Math.PI * 2, rr = r * b.wr[k];
+          var px = b.x + Math.cos(a) * rr, py = b.y + Math.sin(a) * rr * 0.92;
+          if (k === 0) ctx.moveTo(px, py); else ctx.lineTo(px, py);
+        }
+        ctx.closePath();
+        ctx.fillStyle = "rgba(170,205,232,0.32)"; ctx.fill();
+        ctx.strokeStyle = "rgba(110,150,190,0.4)"; ctx.lineWidth = 1.2; ctx.stroke();
+        ctx.strokeStyle = "rgba(255,255,255,0.45)"; ctx.lineWidth = 1;
+        ctx.beginPath();
+        ctx.moveTo(b.x - r * 0.4 * Math.cos(b.rot), b.y - r * 0.4 * Math.sin(b.rot));
+        ctx.lineTo(b.x + r * 0.3 * Math.cos(b.rot + 0.5), b.y + r * 0.3 * Math.sin(b.rot + 0.5));
+        ctx.stroke();
+        if (b.star) {
+          ctx.fillStyle = "rgba(255,196,40,0.55)";
+          starPath(b.x, b.y, r * 0.3, r * 0.12); ctx.fill();
+        }
+      }
+      function starPath(x, y, ro, ri) {
+        ctx.beginPath();
+        for (var k = 0; k < 10; k++) {
+          var a = -Math.PI / 2 + k * Math.PI / 5, rr = k % 2 ? ri : ro;
+          if (k === 0) ctx.moveTo(x + Math.cos(a) * rr, y + Math.sin(a) * rr); else ctx.lineTo(x + Math.cos(a) * rr, y + Math.sin(a) * rr);
+        }
+        ctx.closePath();
+      }
+      function roundRect(x, y, w, h, r) {
+        ctx.beginPath();
+        ctx.moveTo(x + r, y); ctx.arcTo(x + w, y, x + w, y + h, r); ctx.arcTo(x + w, y + h, x, y + h, r);
+        ctx.arcTo(x, y + h, x, y, r); ctx.arcTo(x, y, x + w, y, r); ctx.closePath();
+      }
+
+      function render(dt) {
+        ctx.setTransform(scale, 0, 0, scale, 0, 0);
+        ctx.fillStyle = color("--table");
+        ctx.fillRect(0, 0, SW, SH);
+        ctx.fillStyle = color("--table-dot");
+        for (var gy = 14; gy < SH; gy += 28) for (var gx = 14; gx < SW; gx += 28) ctx.fillRect(gx, gy, 2, 2);
+
+        ctx.save();
+        if (slide > 0) ctx.translate(SW * slide * slide, 0);
+        // シート
+        ctx.fillStyle = "rgba(30,50,70,.14)";
+        roundRect(SHEET.x + 6, SHEET.y + 8, SHEET.w, SHEET.h, 14); ctx.fill();
+        var sg = ctx.createLinearGradient(0, SHEET.y, SW, SHEET.y + SHEET.h);
+        sg.addColorStop(0, "rgba(236,246,255,0.96)");
+        sg.addColorStop(1, "rgba(205,226,244,0.96)");
+        ctx.fillStyle = sg;
+        roundRect(SHEET.x, SHEET.y, SHEET.w, SHEET.h, 14); ctx.fill();
+        ctx.strokeStyle = "rgba(120,160,200,.5)"; ctx.lineWidth = 2; ctx.stroke();
+
+        var idle = (performance.now() - lastActiveAt) / 1000;
+        var hintA = idle > 7 && !completed && popped > 0 ? 0.18 + 0.14 * Math.sin(tNow * 4) : 0;
+        for (var i = 0; i < bubbles.length; i++) {
+          var b = bubbles[i];
+          if (b.state === 2) { drawPopped(b); continue; }
+          if (b.state === 1) {
+            b.t += dt;
+            if (b.t >= 0.09) { b.state = 2; drawPopped(b); continue; }
+            var k = b.t / 0.09;
+            drawBubble(b, 1 + 0.18 * Math.sin(k * Math.PI) - 0.25 * k, 0);
+            continue;
+          }
+          var hover = 0;
+          if (ptr.inside && TOOLS[toolIdx].half === 0 && Math.hypot(b.x - ptr.x, b.y - ptr.y) < b.r) hover = 1;
+          drawBubble(b, 1 - hover * 0.06, hintA);
+        }
+        // 行がそろった光
+        rows.forEach(function (row, j) {
+          if (row.flash <= 0) return;
+          row.flash = Math.max(0, row.flash - dt * 1.8);
+          var y = bubbles.length ? bubbles[j * (bubbles.length / rows.length)].y : 0;
+          ctx.fillStyle = "rgba(255,236,150," + (row.flash * 0.5) + ")";
+          ctx.fillRect(SHEET.x + 4, y - TOOLS[toolIdx].r, SHEET.w - 8, TOOLS[toolIdx].r * 2);
+        });
+        // 完成のきらめき
+        if (shine > 0) {
+          shine = Math.max(0, shine - dt * 0.7);
+          var x = SHEET.x + (1 - shine) * (SHEET.w + 200) - 100;
+          var lg = ctx.createLinearGradient(x - 90, 0, x + 90, 0);
+          lg.addColorStop(0, "rgba(255,255,255,0)");
+          lg.addColorStop(0.5, "rgba(255,255,255,.75)");
+          lg.addColorStop(1, "rgba(255,255,255,0)");
+          ctx.fillStyle = lg;
+          roundRect(SHEET.x, SHEET.y, SHEET.w, SHEET.h, 14); ctx.fill();
+        }
+        // つぶれた瞬間の輪
+        for (i = rings.length - 1; i >= 0; i--) {
+          var rg = rings[i];
+          rg.t += dt;
+          if (rg.t > 0.3) { rings.splice(i, 1); continue; }
+          var q = rg.t / 0.3;
+          ctx.strokeStyle = rg.star ? "rgba(255,190,40," + (1 - q) + ")" : "rgba(255,255,255," + (0.9 * (1 - q)) + ")";
+          ctx.lineWidth = 3 * (1 - q) + 0.5;
+          ctx.beginPath(); ctx.arc(rg.x, rg.y, rg.r + q * 22, 0, Math.PI * 2); ctx.stroke();
+        }
+        // 小さな粒
+        for (i = particles.length - 1; i >= 0; i--) {
+          var p = particles[i];
+          p.t += dt;
+          if (p.t >= p.life) { particles.splice(i, 1); continue; }
+          p.x += p.vx * dt; p.y += p.vy * dt; p.vx *= 0.9; p.vy *= 0.9;
+          ctx.globalAlpha = 1 - p.t / p.life;
+          ctx.fillStyle = p.star ? "#ffc22a" : "#ffffff";
+          if (p.star) { starPath(p.x, p.y, 5, 2); ctx.fill(); }
+          else { ctx.beginPath(); ctx.arc(p.x, p.y, 2.2, 0, Math.PI * 2); ctx.fill(); }
+        }
+        ctx.globalAlpha = 1;
+
+        // 道具の表示（ローラー）
+        var tool = TOOLS[toolIdx];
+        if (tool.half > 0 && ptr.inside && !completed) {
+          var hw = tool.r * tool.half + tool.r * 0.35, rh = tool.r * 0.8;
+          var col = toolIdx === 1 ? ["rgba(127,195,242,.55)", "rgba(47,134,214,.9)"] : ["rgba(255,179,199,.55)", "rgba(214,79,122,.9)"];
+          ctx.fillStyle = col[0];
+          roundRect(ptr.x - hw, ptr.y - rh, hw * 2, rh * 2, rh); ctx.fill();
+          ctx.strokeStyle = col[1]; ctx.lineWidth = 3; ctx.stroke();
+          ctx.strokeStyle = "rgba(255,255,255,.6)"; ctx.lineWidth = 2;
+          for (var s = -hw + 14; s < hw - 6; s += 18) {
+            var off = ((ptr.x * 0.6) % 18);
+            ctx.beginPath(); ctx.moveTo(ptr.x + s - off + 9, ptr.y - rh + 4); ctx.lineTo(ptr.x + s - off + 9, ptr.y + rh - 4); ctx.stroke();
+          }
+        }
+        ctx.restore();
+      }
+
+      /* ============ ループ ============ */
+      var last = performance.now();
+      function frame(now) {
+        var dt = Math.min((now - last) / 1000, 0.05);
+        last = now; tNow += dt;
+        if (slide > 0) slide = Math.max(0, slide - dt * 3.2);
+        render(dt);
+        requestAnimationFrame(frame);
+      }
+
+      /* ============ 紙吹雪 ============ */
+      var confettiPieces = [], confettiRaf = null;
+      function burstConfetti(n) {
+        confettiCv.width = window.innerWidth; confettiCv.height = window.innerHeight;
+        confettiCv.style.display = "block";
+        var colors = ["#ff6b6b", "#ffa94d", "#ffd94d", "#69db7c", "#4dabf7", "#ff9ec7"];
+        for (var i = 0; i < n; i++) {
+          confettiPieces.push({
+            x: Math.random() * confettiCv.width, y: -20 - Math.random() * confettiCv.height * 0.3,
+            w: 6 + Math.random() * 7, h: 8 + Math.random() * 8,
+            vy: 2 + Math.random() * 3.2, vx: -1.4 + Math.random() * 2.8,
+            rot: Math.random() * Math.PI, vr: -0.12 + Math.random() * 0.24, color: colors[i % colors.length]
+          });
+        }
+        if (!confettiRaf) confettiTick();
+      }
+      function confettiTick() {
+        cctx.clearRect(0, 0, confettiCv.width, confettiCv.height);
+        confettiPieces = confettiPieces.filter(function (p) { return p.y < confettiCv.height + 30; });
+        confettiPieces.forEach(function (p) {
+          p.x += p.vx; p.y += p.vy; p.rot += p.vr;
+          cctx.save(); cctx.translate(p.x, p.y); cctx.rotate(p.rot);
+          cctx.fillStyle = p.color; cctx.fillRect(-p.w / 2, -p.h / 2, p.w, p.h);
+          cctx.restore();
+        });
+        if (confettiPieces.length) confettiRaf = requestAnimationFrame(confettiTick);
+        else { confettiRaf = null; confettiCv.style.display = "none"; }
+      }
+
+      /* ============ 初期化 ============ */
+      resize();
+      renderTools();
+      makeSheet();
+      requestAnimationFrame(frame);
+    })();
+    </script>
+  </body>
+</html>
