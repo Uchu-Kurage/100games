@@ -1,0 +1,709 @@
+<!doctype html>
+<html lang="ja">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+    <meta name="color-scheme" content="light dark" />
+    <link rel="icon" href="data:," />
+    <title>おべんとうを つめる</title>
+    <style>
+      button { min-height: 2.25rem; touch-action: manipulation; }
+    </style>
+    <style>
+      :root {
+        --bg: #fdf3e3;
+        --panel: #ffffff;
+        --ink: #3a2a1e;
+        --ink-soft: #7a6353;
+        --accent: #d94f30;
+        --accent-ink: #ffffff;
+        --accent2: #2f8f4e;
+        --gold: #f2b01e;
+        --box: #9c3a2d;
+        --box-dark: #7e2c21;
+        --cell: #fff8ec;
+        --cell-empty: #f3e3cd;
+        --tool: #fff3df;
+        --line: #e8d5bd;
+        --shadow: rgba(90, 50, 20, 0.18);
+      }
+      @media (prefers-color-scheme: dark) {
+        :root {
+          --bg: #251a14;
+          --panel: #37261c;
+          --ink: #f7ead9;
+          --ink-soft: #c9ab90;
+          --accent: #e2603f;
+          --accent-ink: #ffffff;
+          --accent2: #4cb96e;
+          --gold: #f5bc35;
+          --box: #7c2d21;
+          --box-dark: #5f2016;
+          --cell: #4a3423;
+          --cell-empty: #3d2b1e;
+          --tool: #413023;
+          --line: #5a4230;
+          --shadow: rgba(0, 0, 0, 0.45);
+        }
+      }
+      * { box-sizing: border-box; }
+      html, body { margin: 0; padding: 0; }
+      body {
+        background: var(--bg);
+        color: var(--ink);
+        font-family: "Hiragino Maru Gothic ProN", "Hiragino Kaku Gothic ProN", "Yu Gothic UI", "Yu Gothic", system-ui, sans-serif;
+        -webkit-tap-highlight-color: transparent;
+      }
+      .app { max-width: 540px; margin: 0 auto; padding: 14px 14px 28px; }
+      [hidden] { display: none !important; }
+
+      /* ---------- start screen ---------- */
+      .start-hero { text-align: center; padding: 10px 0 4px; }
+      .start-hero h1 { font-size: 34px; margin: 6px 0 2px; letter-spacing: 0.04em; }
+      .start-hero p { margin: 0; color: var(--ink-soft); font-size: 17px; }
+      .mini-bento {
+        margin: 16px auto 4px; width: min(78vw, 320px);
+        background: var(--box); border-radius: 22px; padding: 12px;
+        display: grid; grid-template-columns: repeat(3, 1fr); gap: 9px;
+        box-shadow: 0 6px 18px var(--shadow);
+      }
+      .mini-bento .mini-cell { background: var(--cell); border-radius: 13px; aspect-ratio: 1; display: grid; place-items: center; padding: 9%; }
+      .mini-bento svg { width: 100%; height: 100%; }
+      .mode-btn {
+        display: block; width: 100%; margin-top: 14px; padding: 14px 16px 12px;
+        border-radius: 18px; border: 3px solid var(--accent);
+        background: var(--accent); color: var(--accent-ink);
+        font: inherit; cursor: pointer; text-align: center;
+      }
+      .mode-btn.sub { background: var(--panel); color: var(--ink); border-color: var(--accent2); }
+      .mode-btn .mode-name { display: block; font-size: 27px; font-weight: 700; line-height: 1.2; }
+      .mode-btn .mode-desc { display: block; font-size: 15px; opacity: 0.92; margin-top: 2px; }
+      .mode-btn .mode-best { display: block; font-size: 14px; margin-top: 6px; opacity: 0.85; }
+      .mode-btn:active { transform: scale(0.98); }
+
+      .parents {
+        margin-top: 26px; background: var(--panel); border: 1px solid var(--line);
+        border-radius: 16px; padding: 16px 18px; font-size: 14.5px; line-height: 1.75;
+      }
+      .parents h2 { font-size: 16px; margin: 0 0 6px; }
+      .parents p { margin: 0 0 8px; }
+      .parents p:last-child { margin-bottom: 0; }
+
+      /* ---------- game screen ---------- */
+      /* Fixed-height top area: the board below never moves. */
+      .topbar {
+        height: 104px; flex: none;
+        display: flex; align-items: center; gap: 10px;
+        padding: 6px 2px;
+      }
+      .count-wrap { display: flex; align-items: baseline; gap: 4px; min-width: 118px; }
+      .count-num { font-size: 58px; font-weight: 800; line-height: 1; color: var(--accent); font-variant-numeric: tabular-nums; }
+      .count-den { font-size: 26px; font-weight: 700; color: var(--ink-soft); }
+      .top-mid { flex: 1; text-align: center; }
+      .elapsed { font-size: 27px; font-weight: 700; font-variant-numeric: tabular-nums; color: var(--ink); }
+      .elapsed-label { font-size: 13px; color: var(--ink-soft); }
+      .quit-btn {
+        font: inherit; font-size: 16px; padding: 10px 14px; border-radius: 999px;
+        border: 2px solid var(--line); background: var(--panel); color: var(--ink); cursor: pointer;
+      }
+      .board-zone { position: relative; }
+      .bento {
+        background: linear-gradient(180deg, var(--box), var(--box-dark));
+        border-radius: 26px; padding: 14px;
+        display: grid; grid-template-columns: repeat(3, 1fr); gap: 10px;
+        box-shadow: 0 8px 22px var(--shadow), inset 0 2px 0 rgba(255,255,255,0.18);
+      }
+      .cell {
+        aspect-ratio: 1; border: none; border-radius: 16px; padding: 8%;
+        background: var(--cell-empty); cursor: pointer; display: grid; place-items: center;
+        box-shadow: inset 0 2px 6px rgba(90, 50, 20, 0.18);
+        font: inherit;
+      }
+      .cell.filled { background: var(--cell); }
+      .cell svg { width: 100%; height: 100%; pointer-events: none; }
+      .cell .ghost { opacity: 0.3; filter: saturate(0.35); }
+      .cell.pop { animation: pop 0.35s ease; }
+      @keyframes pop { 0% { transform: scale(0.82); } 55% { transform: scale(1.07); } 100% { transform: scale(1); } }
+      .cell.shake { animation: shake 0.45s ease; }
+      @keyframes shake { 0%,100% { transform: translateX(0); } 25% { transform: translateX(-5px); } 75% { transform: translateX(5px); } }
+      .cell.hint-cell { animation: cellglow 0.9s ease-in-out infinite alternate; }
+      @keyframes cellglow { from { box-shadow: inset 0 0 0 3px rgba(242,176,30,0.35); } to { box-shadow: inset 0 0 0 5px var(--gold), 0 0 14px var(--gold); } }
+
+      .lid {
+        position: absolute; inset: 0; z-index: 5; border-radius: 26px;
+        background: linear-gradient(180deg, #b5493a, #8c3226);
+        box-shadow: 0 10px 24px var(--shadow), inset 0 2px 0 rgba(255,255,255,0.25);
+        display: grid; place-items: center;
+        transform: translateY(-112%); opacity: 0; pointer-events: none;
+        transition: transform 0.55s cubic-bezier(0.3, 0.9, 0.4, 1), opacity 0.3s ease;
+      }
+      .lid::after {
+        content: ""; width: 92px; height: 20px; border-radius: 999px;
+        background: rgba(0,0,0,0.22); box-shadow: inset 0 2px 3px rgba(0,0,0,0.3);
+      }
+      .lid.closed { transform: translateY(0); opacity: 1; }
+
+      .toolbox {
+        margin-top: 16px; background: var(--panel); border: 1px solid var(--line);
+        border-radius: 20px; padding: 12px;
+        display: grid; grid-template-columns: repeat(4, 1fr); gap: 10px;
+      }
+      .tool-btn {
+        aspect-ratio: 1; border: 3px solid transparent; border-radius: 16px; padding: 9%;
+        background: var(--tool); cursor: pointer; display: grid; place-items: center; font: inherit;
+        transition: transform 0.12s ease, border-color 0.12s ease, box-shadow 0.12s ease;
+      }
+      .tool-btn svg { width: 100%; height: 100%; pointer-events: none; }
+      .tool-btn.selected { border-color: var(--gold); transform: translateY(-5px); box-shadow: 0 8px 14px var(--shadow); }
+      .toolbox.hint-glow .tool-btn { animation: toolglow 0.9s ease-in-out infinite alternate; }
+      @keyframes toolglow { from { box-shadow: 0 0 0 2px rgba(242,176,30,0.3); } to { box-shadow: 0 0 0 4px var(--gold), 0 0 16px var(--gold); } }
+      .toolbox.nudge { animation: shake 0.4s ease; }
+
+      .fly { position: fixed; z-index: 60; pointer-events: none; }
+      .fly svg { width: 100%; height: 100%; }
+
+      #confetti { position: fixed; inset: 0; pointer-events: none; z-index: 70; overflow: hidden; }
+      .confetti-piece { position: absolute; top: -4vh; border-radius: 3px; animation: fall linear forwards; }
+      @keyframes fall { to { transform: translate(var(--dx), 108vh) rotate(var(--rot)); } }
+
+      /* ---------- result ---------- */
+      .overlay {
+        position: fixed; inset: 0; z-index: 80; background: rgba(40, 20, 8, 0.45);
+        display: grid; place-items: center; padding: 16px;
+      }
+      .result-card {
+        background: var(--panel); border-radius: 22px; padding: 20px 22px 18px;
+        width: min(88vw, 330px); text-align: center; box-shadow: 0 14px 34px var(--shadow);
+      }
+      .result-card .stars { font-size: 44px; letter-spacing: 0.08em; line-height: 1.1; color: var(--gold); }
+      .result-card .stars .off { color: var(--line); }
+      .result-card .r-time { font-size: 25px; font-weight: 700; margin-top: 6px; }
+      .result-card .r-sub { font-size: 17px; color: var(--ink-soft); margin-top: 2px; }
+      .result-card .r-new { font-size: 18px; font-weight: 700; color: var(--accent); margin-top: 8px; }
+      .result-card .r-btn {
+        display: block; width: 100%; margin-top: 12px; padding: 13px; border-radius: 14px;
+        font: inherit; font-size: 21px; font-weight: 700; cursor: pointer;
+        border: 3px solid var(--accent); background: var(--accent); color: var(--accent-ink);
+      }
+      .result-card .r-btn.ghost-btn { background: transparent; color: var(--ink); border-color: var(--line); font-size: 17px; }
+
+      @media (prefers-reduced-motion: reduce) {
+        .cell.pop, .cell.shake, .toolbox.nudge { animation: none; }
+        .cell.hint-cell, .toolbox.hint-glow .tool-btn { animation: none; box-shadow: 0 0 0 4px var(--gold); }
+        .lid { transition: none; }
+      }
+    </style>
+  </head>
+  <body>
+    <!-- Food artwork (hand-drawn SVG symbols) -->
+    <svg width="0" height="0" style="position:absolute" aria-hidden="true">
+      <defs>
+        <symbol id="f-tamago" viewBox="0 0 100 100">
+          <rect x="17" y="27" width="66" height="46" rx="13" fill="#f6c945"/>
+          <rect x="17" y="27" width="66" height="46" rx="13" fill="none" stroke="#dd9f1a" stroke-width="3.5"/>
+          <rect x="27" y="36" width="46" height="28" rx="9" fill="#f9dc7a"/>
+          <circle cx="50" cy="50" r="9" fill="#ef9f27"/>
+          <circle cx="50" cy="50" r="4" fill="#f9dc7a"/>
+        </symbol>
+        <symbol id="f-tako" viewBox="0 0 100 100">
+          <path d="M41 52 q-7 13 -14 17" stroke="#e2483d" stroke-width="8" stroke-linecap="round" fill="none"/>
+          <path d="M47 54 q-3 13 -7 19" stroke="#e2483d" stroke-width="8" stroke-linecap="round" fill="none"/>
+          <path d="M53 54 q3 13 7 19" stroke="#e2483d" stroke-width="8" stroke-linecap="round" fill="none"/>
+          <path d="M59 52 q7 13 14 17" stroke="#e2483d" stroke-width="8" stroke-linecap="round" fill="none"/>
+          <rect x="36" y="14" width="28" height="42" rx="14" fill="#e2483d"/>
+          <ellipse cx="43" cy="30" rx="3.4" ry="4.4" fill="#fff"/>
+          <ellipse cx="57" cy="30" rx="3.4" ry="4.4" fill="#fff"/>
+          <circle cx="43" cy="31" r="1.9" fill="#40231c"/>
+          <circle cx="57" cy="31" r="1.9" fill="#40231c"/>
+          <ellipse cx="41" cy="21" rx="5" ry="3" fill="#ff8a7a" opacity="0.8"/>
+        </symbol>
+        <symbol id="f-broccoli" viewBox="0 0 100 100">
+          <path d="M43 52 h14 l4 30 q1 6 -6 6 h-10 q-7 0 -6 -6 z" fill="#a9cf6e"/>
+          <circle cx="30" cy="44" r="15" fill="#3e9b4f"/>
+          <circle cx="50" cy="32" r="18" fill="#4cab5c"/>
+          <circle cx="70" cy="44" r="15" fill="#3e9b4f"/>
+          <circle cx="39" cy="54" r="14" fill="#57b25e"/>
+          <circle cx="61" cy="54" r="14" fill="#57b25e"/>
+          <circle cx="44" cy="28" r="3" fill="#7cc98a"/>
+          <circle cx="60" cy="42" r="3" fill="#7cc98a"/>
+          <circle cx="33" cy="50" r="2.6" fill="#7cc98a"/>
+        </symbol>
+        <symbol id="f-tomato" viewBox="0 0 100 100">
+          <circle cx="50" cy="57" r="31" fill="#e23b2e"/>
+          <ellipse cx="38" cy="45" rx="9" ry="6" fill="#ffffff" opacity="0.35" transform="rotate(-24 38 45)"/>
+          <path d="M50 24 l4.5 7.5 9 -3.5 -4 8 8.5 3.5 -9.5 2.5 -2.5 8 -6 -6.5 -6 6.5 -2.5 -8 -9.5 -2.5 8.5 -3.5 -4 -8 9 3.5 z" fill="#3e9b4f"/>
+          <rect x="47" y="12" width="6" height="12" rx="3" fill="#2f7d3d"/>
+        </symbol>
+        <symbol id="f-onigiri" viewBox="0 0 100 100">
+          <path d="M50 13 L83 76 Q86 87 74 87 L26 87 Q14 87 17 76 Z" fill="#ffffff" stroke="#d9d2c4" stroke-width="3"/>
+          <circle cx="41" cy="47" r="3" fill="#3a2a1e"/>
+          <circle cx="59" cy="47" r="3" fill="#3a2a1e"/>
+          <path d="M45 56 q5 4 10 0" stroke="#3a2a1e" stroke-width="2.6" stroke-linecap="round" fill="none"/>
+          <rect x="37" y="60" width="26" height="27" rx="4" fill="#2f3542"/>
+        </symbol>
+        <symbol id="f-karaage" viewBox="0 0 100 100">
+          <circle cx="37" cy="60" r="19" fill="#d98a2b"/>
+          <circle cx="59" cy="42" r="21" fill="#e09a38"/>
+          <circle cx="65" cy="66" r="18" fill="#d98a2b"/>
+          <circle cx="45" cy="76" r="14" fill="#e09a38"/>
+          <circle cx="52" cy="36" r="3" fill="#b96f1c" opacity="0.65"/>
+          <circle cx="66" cy="58" r="3.4" fill="#b96f1c" opacity="0.65"/>
+          <circle cx="36" cy="66" r="3" fill="#b96f1c" opacity="0.65"/>
+          <circle cx="58" cy="76" r="2.6" fill="#b96f1c" opacity="0.65"/>
+          <circle cx="30" cy="50" r="2.6" fill="#f2bc66"/>
+        </symbol>
+        <symbol id="f-ebi" viewBox="0 0 100 100">
+          <path d="M74 26 l16 -13 -3 15 11 2 -13 7 -2 12 -9 -11 z" fill="#e2574c"/>
+          <path d="M28 68 Q24 32 56 22 Q84 14 88 36 Q91 52 76 56 Q90 62 84 77 Q78 91 60 85 Q34 79 28 68 Z" fill="#f2a33c" stroke="#d97f1e" stroke-width="3"/>
+          <circle cx="48" cy="38" r="3" fill="#d97f1e" opacity="0.7"/>
+          <circle cx="66" cy="66" r="3.2" fill="#d97f1e" opacity="0.7"/>
+          <circle cx="42" cy="62" r="2.6" fill="#d97f1e" opacity="0.7"/>
+          <circle cx="70" cy="34" r="2.6" fill="#d97f1e" opacity="0.7"/>
+        </symbol>
+        <symbol id="f-ichigo" viewBox="0 0 100 100">
+          <path d="M50 90 Q19 63 23 41 Q26 24 41 24 Q48 24 50 31 Q52 24 59 24 Q74 24 77 41 Q81 63 50 90 Z" fill="#e23b4e"/>
+          <ellipse cx="34" cy="42" rx="2.2" ry="3.4" fill="#ffd9de"/>
+          <ellipse cx="50" cy="52" rx="2.2" ry="3.4" fill="#ffd9de"/>
+          <ellipse cx="66" cy="42" rx="2.2" ry="3.4" fill="#ffd9de"/>
+          <ellipse cx="42" cy="66" rx="2.2" ry="3.4" fill="#ffd9de"/>
+          <ellipse cx="59" cy="68" rx="2.2" ry="3.4" fill="#ffd9de"/>
+          <path d="M50 30 Q38 16 26 20 Q34 32 46 33 Q32 30 30 40 Q42 40 48 34 Q46 44 52 46 Q56 38 54 33 Q62 40 72 39 Q68 29 56 32 Q68 30 74 19 Q60 15 50 30 Z" fill="#3e9b4f"/>
+          <rect x="47" y="8" width="6" height="12" rx="3" fill="#2f7d3d"/>
+        </symbol>
+      </defs>
+    </svg>
+
+    <main class="app">
+      <!-- ===== start screen ===== -->
+      <section id="screen-start">
+        <div class="start-hero">
+          <h1>おべんとうを つめる</h1>
+          <p>おかずを タップして つめよう</p>
+          <div class="mini-bento" aria-hidden="true">
+            <div class="mini-cell"><svg><use href="#f-tamago"/></svg></div>
+            <div class="mini-cell"><svg><use href="#f-onigiri"/></svg></div>
+            <div class="mini-cell"><svg><use href="#f-tako"/></svg></div>
+            <div class="mini-cell"><svg><use href="#f-broccoli"/></svg></div>
+            <div class="mini-cell"><svg><use href="#f-tomato"/></svg></div>
+            <div class="mini-cell"><svg><use href="#f-karaage"/></svg></div>
+          </div>
+        </div>
+
+        <button class="mode-btn" id="btn-normal" type="button" aria-label="ふつう モードで あそぶ">
+          <span class="mode-name">ふつう</span>
+          <span class="mode-desc">すきな おかずを じゆうに つめよう</span>
+          <span class="mode-best" id="best-normal">きろく： まだ なし</span>
+        </button>
+        <button class="mode-btn sub" id="btn-hard" type="button" aria-label="むずかしい モードで あそぶ">
+          <span class="mode-name">むずかしい</span>
+          <span class="mode-desc">おてほんと おなじに つめよう</span>
+          <span class="mode-best" id="best-hard">きろく： まだ なし</span>
+        </button>
+
+        <div class="parents">
+          <h2>保護者の方へ</h2>
+          <p>このゲームは、お弁当箱のマスにおかずを詰める日常の動作を遊びにしたものです。6つのマスが全部埋まると完成するので、「空間を埋める感覚」や「あと少しで全部埋まる」という見通しを持つ練習になります。入れた数が上に大きく数え上がる表示は、数への興味のきっかけにもなります。</p>
+          <p>「むずかしい」では、各マスにうすく見本のおかずが示され、同じおかずを選んで同じマスに入れるので、見本との照合（同じ・違うに気づく力）を育てます。おかずをタップしてからマスをタップする2ステップの操作は、手先の細かな動きと「次はどれをどこへ」という順序立ての練習にもなります。</p>
+          <p>制限時間や罰はなく、間違えたらマスをタップして取り出し、やり直せます。星や記録は大人の方の目安として付けたもので、お子さんは自由に詰める楽しさを味わってください。</p>
+        </div>
+      </section>
+
+      <!-- ===== game screen ===== -->
+      <section id="screen-game" hidden>
+        <div class="topbar">
+          <div class="count-wrap" aria-live="polite" aria-label="つめた かず">
+            <span class="count-num" id="count-num">0</span>
+            <span class="count-den">/ 6</span>
+          </div>
+          <div class="top-mid">
+            <div class="elapsed" id="elapsed">0:00</div>
+            <div class="elapsed-label">じかん</div>
+          </div>
+          <button class="quit-btn" id="btn-quit" type="button" aria-label="やめて はじめに もどる">もどる</button>
+        </div>
+
+        <div class="board-zone" id="board-zone">
+          <div class="bento" id="bento" role="group" aria-label="おべんとうばこ"></div>
+          <div class="lid" id="lid" aria-hidden="true"></div>
+        </div>
+
+        <div class="toolbox" id="toolbox" role="group" aria-label="おかず"></div>
+      </section>
+    </main>
+
+    <div id="confetti" aria-hidden="true"></div>
+
+    <!-- ===== result ===== -->
+    <div class="overlay" id="result-overlay" hidden>
+      <div class="result-card" role="dialog" aria-modal="true" aria-label="けっか">
+        <div class="stars" id="r-stars"></div>
+        <div class="r-time" id="r-time"></div>
+        <div class="r-sub" id="r-sub"></div>
+        <div class="r-new" id="r-new" hidden>あたらしい きろく！</div>
+        <button class="r-btn" id="btn-again" type="button">もういちど</button>
+        <button class="r-btn ghost-btn" id="btn-home" type="button">はじめに もどる</button>
+      </div>
+    </div>
+
+    <script>
+      "use strict";
+      var FOODS = [
+        { id: "tamago",   name: "たまごやき" },
+        { id: "tako",     name: "たこ ういんなー" },
+        { id: "broccoli", name: "ぶろっこりー" },
+        { id: "tomato",   name: "とまと" },
+        { id: "onigiri",  name: "おにぎり" },
+        { id: "karaage",  name: "からあげ" },
+        { id: "ebi",      name: "えびふらい" },
+        { id: "ichigo",   name: "いちご" }
+      ];
+      var CELLS = 6;
+      var BEST_KEY = { normal: "obento-tsumeru-best-v1-normal", hard: "obento-tsumeru-best-v1-hard" };
+      /* Star rules:
+         normal: 3 stars = within 45s, 2 stars = within 90s, else 1.
+         hard:   3 stars = within 90s and 0 removals, 2 stars = within 180s and <=3 removals, else 1. */
+      var reduced = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+
+      var $ = function (id) { return document.getElementById(id); };
+      var screenStart = $("screen-start"), screenGame = $("screen-game");
+      var bentoEl = $("bento"), toolboxEl = $("toolbox"), lidEl = $("lid");
+      var countEl = $("count-num"), elapsedEl = $("elapsed");
+      var overlayEl = $("result-overlay"), confettiEl = $("confetti");
+
+      var mode = "normal";
+      var cells = [];        // foodId or null, length 6
+      var target = [];       // hard mode: foodId per cell
+      var selected = null;   // selected foodId (hard mode)
+      var removals = 0;
+      var placed = 0;
+      var startAt = 0;       // ms timestamp of first placement; 0 = not started
+      var timerInt = null;
+      var finished = false;
+      var idleTimer = null;
+      var cellBtns = [], toolBtns = {};
+
+      /* ---------- audio (Web Audio, created on first tap) ---------- */
+      var AC = null, master = null;
+      function audio() {
+        if (!AC) {
+          try {
+            AC = new (window.AudioContext || window.webkitAudioContext)();
+            master = AC.createGain(); master.gain.value = 0.5; master.connect(AC.destination);
+          } catch (e) { AC = null; }
+        }
+        if (AC && AC.state === "suspended") { AC.resume(); }
+        return AC;
+      }
+      function tone(freq, delay, dur, type, vol, slideTo) {
+        if (!audio()) return;
+        var t = AC.currentTime + (delay || 0);
+        var o = AC.createOscillator(), g = AC.createGain();
+        o.type = type || "sine"; o.frequency.setValueAtTime(freq, t);
+        if (slideTo) { o.frequency.exponentialRampToValueAtTime(slideTo, t + dur); }
+        g.gain.setValueAtTime(0.0001, t);
+        g.gain.exponentialRampToValueAtTime(vol || 0.16, t + 0.015);
+        g.gain.exponentialRampToValueAtTime(0.0001, t + dur);
+        o.connect(g); g.connect(master); o.start(t); o.stop(t + dur + 0.05);
+      }
+      function placeSound(foodId) {
+        var idx = FOODS.findIndex(function (f) { return f.id === foodId; });
+        var base = 470 + (idx < 0 ? 0 : idx) * 42;
+        tone(base, 0, 0.13, "triangle", 0.2, base * 0.62);   // pon
+        tone(base * 1.5, 0.02, 0.07, "sine", 0.07);
+      }
+      function selectSound() { tone(720, 0, 0.06, "sine", 0.08); }
+      function removeSound() { tone(320, 0, 0.13, "triangle", 0.13, 190); }
+      function lidSound() { tone(150, 0, 0.16, "square", 0.12, 80); tone(90, 0.01, 0.2, "sine", 0.2, 55); }
+      function fanfare() {
+        var notes = [523.25, 659.25, 783.99, 1046.5];
+        for (var i = 0; i < notes.length; i++) { tone(notes[i], i * 0.12, 0.22, "triangle", 0.16); }
+        tone(523.25, 0.5, 0.5, "triangle", 0.1); tone(659.25, 0.5, 0.5, "triangle", 0.1); tone(1046.5, 0.5, 0.55, "triangle", 0.13);
+      }
+
+      /* ---------- best records ---------- */
+      function loadBest(m) {
+        try { var raw = localStorage.getItem(BEST_KEY[m]); return raw ? JSON.parse(raw) : null; }
+        catch (e) { return window._memBest ? window._memBest[m] || null : null; }
+      }
+      function saveBest(m, rec) {
+        try { localStorage.setItem(BEST_KEY[m], JSON.stringify(rec)); }
+        catch (e) { window._memBest = window._memBest || {}; window._memBest[m] = rec; }
+      }
+      function isBetter(rec, old) {
+        if (!old) return true;
+        if (rec.sec !== old.sec) return rec.sec < old.sec;
+        return rec.removals < old.removals;
+      }
+      function fmtTime(sec) {
+        if (sec < 60) return sec + "びょう";
+        var m = Math.floor(sec / 60), s = sec % 60;
+        return m + "ふん" + (s ? " " + s + "びょう" : "");
+      }
+      function fmtClock(sec) {
+        var m = Math.floor(sec / 60), s = sec % 60;
+        return m + ":" + (s < 10 ? "0" : "") + s;
+      }
+      function refreshBestLabels() {
+        var bn = loadBest("normal"), bh = loadBest("hard");
+        $("best-normal").textContent = "きろく： " + (bn ? fmtTime(bn.sec) : "まだ なし");
+        $("best-hard").textContent = "きろく： " + (bh ? fmtTime(bh.sec) + "・とりだし " + bh.removals + "かい" : "まだ なし");
+      }
+
+      /* ---------- build board & toolbox ---------- */
+      function svgUse(foodId, cls) {
+        return '<svg class="' + (cls || "") + '" aria-hidden="true"><use href="#f-' + foodId + '"/></svg>';
+      }
+      function buildBoard() {
+        bentoEl.innerHTML = ""; cellBtns = [];
+        for (var i = 0; i < CELLS; i++) {
+          (function (i) {
+            var b = document.createElement("button");
+            b.type = "button"; b.className = "cell";
+            b.setAttribute("aria-label", (i + 1) + "ばんめの ます");
+            b.addEventListener("click", function () { onCellTap(i); });
+            bentoEl.appendChild(b); cellBtns.push(b);
+          })(i);
+        }
+      }
+      function buildToolbox() {
+        toolboxEl.innerHTML = ""; toolBtns = {};
+        FOODS.forEach(function (f) {
+          var b = document.createElement("button");
+          b.type = "button"; b.className = "tool-btn";
+          b.setAttribute("aria-label", f.name + " を つめる");
+          b.innerHTML = svgUse(f.id);
+          b.addEventListener("click", function () { onToolTap(f.id); });
+          toolboxEl.appendChild(b); toolBtns[f.id] = b;
+        });
+      }
+      function renderCell(i) {
+        var b = cellBtns[i];
+        if (cells[i]) {
+          b.innerHTML = svgUse(cells[i]);
+          b.classList.add("filled");
+          var nm = FOODS.find(function (f) { return f.id === cells[i]; }).name;
+          b.setAttribute("aria-label", (i + 1) + "ばんめの ます：" + nm + "（タップで とりだす）");
+        } else {
+          b.classList.remove("filled");
+          if (mode === "hard" && target[i]) {
+            b.innerHTML = svgUse(target[i], "ghost");
+            var tn = FOODS.find(function (f) { return f.id === target[i]; }).name;
+            b.setAttribute("aria-label", (i + 1) + "ばんめの ます：" + tn + " の ばしょ");
+          } else {
+            b.innerHTML = "";
+            b.setAttribute("aria-label", (i + 1) + "ばんめの ます");
+          }
+        }
+      }
+      function renderAll() { for (var i = 0; i < CELLS; i++) renderCell(i); countEl.textContent = placed; }
+
+      /* ---------- fly animation ---------- */
+      function fly(foodId, fromEl, toEl, done) {
+        if (reduced || !fromEl || !toEl) { done(); return; }
+        var a = fromEl.getBoundingClientRect(), b = toEl.getBoundingClientRect();
+        var size = Math.min(b.width, b.height) * 0.84;
+        var el = document.createElement("div");
+        el.className = "fly"; el.innerHTML = svgUse(foodId);
+        el.style.width = size + "px"; el.style.height = size + "px";
+        el.style.left = (a.left + a.width / 2 - size / 2) + "px";
+        el.style.top = (a.top + a.height / 2 - size / 2) + "px";
+        document.body.appendChild(el);
+        var dx = (b.left + b.width / 2) - (a.left + a.width / 2);
+        var dy = (b.top + b.height / 2) - (a.top + a.height / 2);
+        requestAnimationFrame(function () {
+          el.style.transition = "transform 0.45s cubic-bezier(0.25, 0.8, 0.35, 1.15)";
+          el.style.transform = "translate(" + dx + "px," + dy + "px)";
+        });
+        setTimeout(function () { el.remove(); done(); }, 470);
+      }
+
+      /* ---------- idle hint (about 7s) ---------- */
+      function clearHints() {
+        toolboxEl.classList.remove("hint-glow");
+        cellBtns.forEach(function (b) { b.classList.remove("hint-cell"); });
+      }
+      function poke() {
+        clearHints();
+        if (idleTimer) clearTimeout(idleTimer);
+        if (finished || screenGame.hidden) return;
+        idleTimer = setTimeout(function () {
+          if (finished) return;
+          if (mode === "hard" && selected) {
+            for (var i = 0; i < CELLS; i++) {
+              if (!cells[i] && target[i] === selected) { cellBtns[i].classList.add("hint-cell"); return; }
+            }
+          }
+          toolboxEl.classList.add("hint-glow");
+        }, 7000);
+      }
+
+      /* ---------- timer ---------- */
+      function elapsedSec() { return startAt ? Math.floor((Date.now() - startAt) / 1000) : 0; }
+      function startTimerIfNeeded() {
+        if (startAt) return;
+        startAt = Date.now();
+        timerInt = setInterval(function () { elapsedEl.textContent = fmtClock(elapsedSec()); }, 250);
+      }
+      function stopTimer() { if (timerInt) { clearInterval(timerInt); timerInt = null; } }
+
+      /* ---------- game flow ---------- */
+      function startGame(m) {
+        audio();
+        mode = m; finished = false; removals = 0; placed = 0; selected = null;
+        cells = [null, null, null, null, null, null];
+        startAt = 0; stopTimer(); elapsedEl.textContent = "0:00";
+        lidEl.classList.remove("closed");
+        overlayEl.hidden = true;
+        if (mode === "hard") {
+          var pool = FOODS.map(function (f) { return f.id; });
+          for (var i = pool.length - 1; i > 0; i--) {
+            var j = Math.floor(Math.random() * (i + 1)), t = pool[i]; pool[i] = pool[j]; pool[j] = t;
+          }
+          target = pool.slice(0, CELLS);
+        } else { target = []; }
+        Object.keys(toolBtns).forEach(function (k) { toolBtns[k].classList.remove("selected"); });
+        renderAll();
+        screenStart.hidden = true; screenGame.hidden = false;
+        poke();
+      }
+      function goHome() {
+        stopTimer(); if (idleTimer) clearTimeout(idleTimer);
+        overlayEl.hidden = true; screenGame.hidden = true; screenStart.hidden = false;
+        refreshBestLabels();
+      }
+      function setSelected(foodId) {
+        selected = foodId;
+        Object.keys(toolBtns).forEach(function (k) { toolBtns[k].classList.toggle("selected", k === foodId); });
+      }
+      function onToolTap(foodId) {
+        if (finished) return;
+        audio(); poke();
+        if (mode === "hard") {
+          if (selected === foodId) { setSelected(null); }
+          else { setSelected(foodId); selectSound(); }
+          return;
+        }
+        var idx = cells.indexOf(null);
+        if (idx < 0) return;
+        doPlace(idx, foodId, toolBtns[foodId]);
+      }
+      function onCellTap(i) {
+        if (finished) return;
+        audio(); poke();
+        if (cells[i]) { doRemove(i); return; }
+        if (mode === "hard") {
+          if (selected) { doPlace(i, selected, toolBtns[selected]); }
+          else {
+            toolboxEl.classList.remove("nudge"); void toolboxEl.offsetWidth;
+            toolboxEl.classList.add("nudge"); selectSound();
+          }
+        }
+      }
+      function doPlace(i, foodId, fromEl) {
+        cells[i] = foodId; placed++;
+        if (mode === "hard" && selected === foodId) setSelected(null);
+        startTimerIfNeeded();
+        countEl.textContent = placed;
+        fly(foodId, fromEl, cellBtns[i], function () {
+          renderCell(i);
+          cellBtns[i].classList.remove("pop"); void cellBtns[i].offsetWidth;
+          cellBtns[i].classList.add("pop");
+        });
+        placeSound(foodId);
+        poke();
+        checkComplete();
+      }
+      function doRemove(i) {
+        var foodId = cells[i];
+        cells[i] = null; placed--; removals++;
+        countEl.textContent = placed;
+        var cell = cellBtns[i];
+        fly(foodId, cell, toolBtns[foodId], function () { renderCell(i); });
+        renderCell(i);
+        removeSound();
+      }
+      function checkComplete() {
+        if (placed < CELLS) return;
+        if (mode === "hard") {
+          var wrong = [];
+          for (var i = 0; i < CELLS; i++) { if (cells[i] !== target[i]) wrong.push(i); }
+          if (wrong.length) {
+            tone(220, 0, 0.15, "sine", 0.09, 170);
+            wrong.forEach(function (i) {
+              cellBtns[i].classList.remove("shake"); void cellBtns[i].offsetWidth;
+              cellBtns[i].classList.add("shake");
+            });
+            return;
+          }
+        }
+        finish();
+      }
+      function starsFor(sec) {
+        if (mode === "hard") {
+          if (sec <= 90 && removals === 0) return 3;
+          if (sec <= 180 && removals <= 3) return 2;
+          return 1;
+        }
+        if (sec <= 45) return 3;
+        if (sec <= 90) return 2;
+        return 1;
+      }
+      function finish() {
+        finished = true; stopTimer(); clearHints();
+        if (idleTimer) clearTimeout(idleTimer);
+        var sec = elapsedSec();
+        var rec = { sec: sec, removals: removals };
+        var old = loadBest(mode);
+        var isNew = isBetter(rec, old);
+        if (isNew) saveBest(mode, rec);
+        setTimeout(function () {
+          lidEl.classList.add("closed"); lidSound();
+          setTimeout(function () {
+            fanfare(); confetti();
+            setTimeout(function () {
+              lidEl.classList.remove("closed");
+              showResult(sec, isNew);
+            }, 1000);
+          }, 620);
+        }, 380);
+      }
+      function showResult(sec, isNew) {
+        var st = starsFor(sec), html = "";
+        for (var i = 0; i < 3; i++) { html += i < st ? "★" : '<span class="off">★</span>'; }
+        $("r-stars").innerHTML = html;
+        $("r-time").textContent = fmtTime(sec);
+        $("r-sub").textContent = mode === "hard" ? "とりだし " + removals + "かい" : "6こ つめたよ";
+        $("r-new").hidden = !isNew;
+        overlayEl.hidden = false;
+        refreshBestLabels();
+      }
+      function confetti() {
+        if (reduced) return;
+        var colors = ["#e23b2e", "#f2b01e", "#3e9b4f", "#f2a33c", "#4cab5c", "#e2603f"];
+        for (var i = 0; i < 42; i++) {
+          var p = document.createElement("div");
+          p.className = "confetti-piece";
+          var sz = 6 + Math.random() * 7;
+          p.style.width = sz + "px"; p.style.height = sz * (0.5 + Math.random() * 0.8) + "px";
+          p.style.left = Math.random() * 100 + "vw";
+          p.style.background = colors[i % colors.length];
+          p.style.setProperty("--dx", (Math.random() * 24 - 12) + "vw");
+          p.style.setProperty("--rot", (Math.random() * 720 - 360) + "deg");
+          p.style.animationDuration = (1.4 + Math.random() * 1.1) + "s";
+          p.style.animationDelay = (Math.random() * 0.35) + "s";
+          confettiEl.appendChild(p);
+        }
+        setTimeout(function () { confettiEl.innerHTML = ""; }, 3400);
+      }
+
+      /* ---------- wiring ---------- */
+      buildBoard(); buildToolbox(); refreshBestLabels();
+      $("btn-normal").addEventListener("click", function () { startGame("normal"); });
+      $("btn-hard").addEventListener("click", function () { startGame("hard"); });
+      $("btn-quit").addEventListener("click", function () { audio(); goHome(); });
+      $("btn-again").addEventListener("click", function () { overlayEl.hidden = true; startGame(mode); });
+      $("btn-home").addEventListener("click", function () { goHome(); });
+      document.addEventListener("pointerdown", function () { if (!screenGame.hidden && !finished) poke(); }, true);
+    </script>
+  </body>
+</html>

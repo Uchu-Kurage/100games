@@ -1,0 +1,800 @@
+<!doctype html>
+<html lang="ja">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+    <meta name="color-scheme" content="light dark" />
+    <link rel="icon" href="data:," />
+    <title>スープを まぜる</title>
+    <style>
+      button { min-height: 3rem; }
+      :root{
+        --bg:#fdfcf9;
+        --surface:#ffffff;
+        --ink:#2b2118;
+        --ink-soft:#6b5d4f;
+        --line:#e7ddd0;
+        --accent:#e4572e;
+        --accent-dark:#c7431f;
+        --accent-soft:#fdeee7;
+        --gold:#f2b01e;
+        --green:#5a9367;
+        --pot-metal:#6e747e;
+        --shadow:0 6px 24px rgba(90,50,20,.12);
+      }
+      @media (prefers-color-scheme: dark){
+        :root{
+          --bg:#171310;
+          --surface:#241d18;
+          --ink:#f5ead9;
+          --ink-soft:#c4b096;
+          --line:#3d322a;
+          --accent:#f0764a;
+          --accent-dark:#f0764a;
+          --accent-soft:#3a241a;
+          --gold:#ffc93c;
+          --green:#7fb98a;
+          --pot-metal:#8a9099;
+          --shadow:0 6px 24px rgba(0,0,0,.45);
+        }
+      }
+      *{ box-sizing:border-box; }
+      html,body{ margin:0; padding:0; }
+      body{
+        background:var(--bg);
+        color:var(--ink);
+        font-family:"Hiragino Maru Gothic ProN","Hiragino Sans","Yu Gothic UI","Yu Gothic",sans-serif;
+        -webkit-tap-highlight-color:transparent;
+      }
+      .app{ max-width:560px; margin:0 auto; padding:10px 14px 28px; }
+
+      /* ===== 上部固定エリア（高さ固定：盤面が絶対に動かない） ===== */
+      .hud{
+        height:132px;
+        display:flex; align-items:center; gap:12px;
+        background:var(--surface);
+        border:2px solid var(--line);
+        border-radius:18px;
+        padding:10px 14px;
+        box-shadow:var(--shadow);
+        overflow:hidden;
+      }
+      .gauge-wrap{ position:relative; width:84px; height:84px; flex:0 0 auto; }
+      .gauge-wrap svg{ display:block; width:84px; height:84px; }
+      .gauge-ring-bg{ stroke:var(--line); }
+      .gauge-ring-fg{ stroke:var(--accent); transition:stroke-dashoffset .15s linear; }
+      .gauge-num{
+        position:absolute; inset:0;
+        display:flex; align-items:center; justify-content:center;
+        font-size:1.35rem; font-weight:800; line-height:1;
+      }
+      .gauge-num small{ font-size:.8rem; font-weight:800; margin-left:1px; }
+      .hud-mid{ flex:1 1 auto; min-width:0; }
+      .hud-status{
+        font-size:1.05rem; font-weight:800; line-height:1.3;
+        white-space:nowrap; overflow:hidden; text-overflow:ellipsis;
+      }
+      .hud-pots{ display:flex; align-items:center; gap:6px; margin-top:8px; min-height:22px; }
+      .pot-dot{
+        width:20px; height:20px; border-radius:50%;
+        border:3px solid var(--pot-metal); background:transparent;
+      }
+      .pot-dot.now{ background:var(--accent); border-color:var(--accent-dark); }
+      .pot-dot.done{ background:var(--green); border-color:var(--green); }
+      .hud-pots-label{ font-size:.95rem; font-weight:700; color:var(--ink-soft); }
+      .hud-time{ flex:0 0 auto; text-align:right; }
+      .hud-time .t-num{ font-size:2rem; font-weight:800; line-height:1; font-variant-numeric:tabular-nums; }
+      .hud-time .t-unit{ font-size:.9rem; font-weight:700; color:var(--ink-soft); }
+
+      /* ===== 盤面エリア ===== */
+      .stage{
+        margin-top:12px;
+        min-height:470px;
+        background:var(--surface);
+        border:2px solid var(--line);
+        border-radius:22px;
+        box-shadow:var(--shadow);
+        padding:16px 14px 18px;
+        display:flex; flex-direction:column; align-items:center;
+      }
+      .panel{ width:100%; display:flex; flex-direction:column; align-items:center; }
+      [hidden]{ display:none !important; }
+
+      /* タイトル画面 */
+      .title-soup{
+        width:120px; height:120px; border-radius:50%;
+        border:12px solid var(--pot-metal);
+        background:radial-gradient(circle at 38% 34%, #f7a54e, #e06426 72%);
+        box-shadow:inset 0 0 0 5px rgba(255,255,255,.35), var(--shadow);
+        margin-top:6px;
+      }
+      h1.title{ font-size:2rem; margin:16px 0 4px; letter-spacing:.02em; text-align:center; }
+      .title-sub{ font-size:1.05rem; font-weight:700; color:var(--ink-soft); margin:0 0 18px; text-align:center; }
+      .mode-btn{
+        width:100%; max-width:400px;
+        border:3px solid var(--accent-dark);
+        background:var(--accent);
+        color:#fff;
+        border-radius:16px;
+        padding:12px 16px;
+        font-family:inherit;
+        cursor:pointer;
+        margin-top:10px;
+        text-align:center;
+      }
+      .mode-btn .m-name{ display:block; font-size:1.5rem; font-weight:800; line-height:1.2; }
+      .mode-btn .m-detail{ display:block; font-size:.95rem; font-weight:700; opacity:.92; margin-top:2px; }
+      .mode-btn.sub{
+        background:var(--surface); color:var(--ink); border-color:var(--line);
+      }
+      .mode-btn:active{ transform:scale(.98); }
+      .best-line{
+        width:100%; max-width:400px;
+        display:flex; justify-content:space-between; align-items:center;
+        font-size:1rem; font-weight:700; color:var(--ink-soft);
+        padding:6px 6px 0;
+      }
+      .best-line .b-val{ font-size:1.15rem; font-weight:800; color:var(--ink); font-variant-numeric:tabular-nums; }
+
+      /* お鍋 */
+      .pot-wrap{
+        width:min(86vw,380px); aspect-ratio:1/1;
+        touch-action:none;
+        cursor:pointer;
+        border-radius:50%;
+        outline:none;
+      }
+      .pot-wrap:focus-visible{ box-shadow:0 0 0 4px var(--gold); }
+      .pot-wrap svg{ display:block; width:100%; height:100%; }
+      .pot-wrap.bounce{ animation:potbounce .45s ease; }
+      @keyframes potbounce{ 0%{transform:scale(1)} 35%{transform:scale(1.045)} 100%{transform:scale(1)} }
+      .hint-spin{
+        transform-origin:200px 200px;
+        animation:hintrot 3.2s linear infinite;
+      }
+      @keyframes hintrot{ from{ transform:rotate(0deg);} to{ transform:rotate(360deg);} }
+      .play-note{ font-size:1rem; font-weight:700; color:var(--ink-soft); margin:12px 0 0; text-align:center; }
+
+      /* 結果カード */
+      .result-card{ width:100%; max-width:420px; text-align:center; padding-top:4px; }
+      .result-done{ font-size:1.9rem; font-weight:800; margin:2px 0 0; }
+      .stars{ font-size:3rem; line-height:1.15; letter-spacing:.08em; margin:4px 0 2px; }
+      .stars .on{ color:var(--gold); }
+      .stars .off{ color:var(--line); }
+      .result-rows{ margin:10px auto 4px; max-width:320px; }
+      .result-row{
+        display:flex; justify-content:space-between; align-items:baseline;
+        padding:7px 4px; border-bottom:2px dashed var(--line);
+        font-size:1.05rem; font-weight:700; color:var(--ink-soft);
+      }
+      .result-row .r-val{ font-size:1.45rem; font-weight:800; color:var(--ink); font-variant-numeric:tabular-nums; }
+      .new-record{
+        display:inline-block; margin-top:10px;
+        background:var(--accent-soft); color:var(--accent-dark);
+        font-weight:800; font-size:1.05rem;
+        padding:6px 16px; border-radius:999px;
+      }
+      .result-btns{ width:100%; max-width:400px; margin-top:14px; }
+
+      /* 保護者欄 */
+      .parents{
+        margin-top:14px;
+        background:var(--surface);
+        border:2px solid var(--line);
+        border-radius:18px;
+        padding:14px 16px 6px;
+      }
+      .parents h2{ font-size:1.05rem; margin:0 0 8px; }
+      .parents p{ font-size:.92rem; line-height:1.75; color:var(--ink-soft); margin:0 0 10px; }
+      .parents p b{ color:var(--ink); }
+
+      #confetti{ position:fixed; inset:0; pointer-events:none; z-index:60; }
+      @media (prefers-reduced-motion: reduce){
+        .hint-spin{ animation:none; }
+        .pot-wrap.bounce{ animation:none; }
+        .mode-btn:active{ transform:none; }
+      }
+    </style>
+  </head>
+  <body>
+    <div class="app">
+
+      <!-- 上部固定エリア -->
+      <header class="hud" aria-label="すすみぐあい">
+        <div class="gauge-wrap" role="img" aria-label="まざりぐあい">
+          <svg viewBox="0 0 84 84" aria-hidden="true">
+            <circle class="gauge-ring-bg" cx="42" cy="42" r="34" fill="none" stroke-width="10"/>
+            <circle id="gaugeRing" class="gauge-ring-fg" cx="42" cy="42" r="34" fill="none" stroke-width="10"
+              stroke-linecap="round" stroke-dasharray="213.6" stroke-dashoffset="213.6"
+              transform="rotate(-90 42 42)"/>
+          </svg>
+          <div class="gauge-num"><span id="gaugeNum">0</span><small>%</small></div>
+        </div>
+        <div class="hud-mid">
+          <div class="hud-status" id="hudStatus">えらんでね</div>
+          <div class="hud-pots" id="hudPots" aria-hidden="true"></div>
+        </div>
+        <div class="hud-time" aria-label="じかん">
+          <div class="t-num" id="timeNum">0</div>
+          <div class="t-unit">びょう</div>
+        </div>
+      </header>
+
+      <!-- 盤面 -->
+      <main class="stage">
+
+        <!-- タイトル画面 -->
+        <section class="panel" id="startPanel">
+          <div class="title-soup" aria-hidden="true"></div>
+          <h1 class="title">スープを まぜる</h1>
+          <p class="title-sub">ゆびで ぐるぐる まわして まぜよう</p>
+
+          <button type="button" class="mode-btn" id="btnNormal" aria-label="ふつうではじめる">
+            <span class="m-name">ふつう</span>
+            <span class="m-detail">おなべ 1つ</span>
+          </button>
+          <div class="best-line"><span>きろく（ふつう）</span><span class="b-val" id="bestNormal">まだ ない</span></div>
+
+          <button type="button" class="mode-btn sub" id="btnHard" aria-label="むずかしいではじめる">
+            <span class="m-name">むずかしい</span>
+            <span class="m-detail">おなべ 2つ ・ はやさ くらべ</span>
+          </button>
+          <div class="best-line"><span>きろく（むずかしい）</span><span class="b-val" id="bestHard">まだ ない</span></div>
+        </section>
+
+        <!-- プレイ画面 -->
+        <section class="panel" id="playPanel" hidden>
+          <div class="pot-wrap" id="potWrap" tabindex="0" role="application"
+               aria-label="おなべの なか。ゆびで ぐるぐる えんを かくように なぞると まざります">
+            <svg id="potSvg" viewBox="0 0 400 400" aria-hidden="true">
+              <defs>
+                <radialGradient id="soupGrad" cx="42%" cy="38%" r="75%">
+                  <stop offset="0%" style="stop-color:var(--u1)"/>
+                  <stop offset="100%" style="stop-color:var(--u2)"/>
+                </radialGradient>
+                <radialGradient id="steelGrad" cx="38%" cy="34%" r="80%">
+                  <stop offset="0%" stop-color="#e8ebef"/>
+                  <stop offset="100%" stop-color="#9aa0a8"/>
+                </radialGradient>
+                <clipPath id="soupClip"><circle cx="200" cy="200" r="138"/></clipPath>
+              </defs>
+
+              <!-- 取っ手 -->
+              <rect x="2" y="180" width="52" height="40" rx="18" fill="#565b66"/>
+              <rect x="346" y="180" width="52" height="40" rx="18" fill="#565b66"/>
+              <!-- 鍋本体（真上から） -->
+              <circle cx="200" cy="200" r="170" fill="#6e747e"/>
+              <circle cx="200" cy="200" r="170" fill="none" stroke="#454a53" stroke-width="4"/>
+              <circle cx="200" cy="200" r="156" fill="#8a9099"/>
+
+              <g clip-path="url(#soupClip)">
+                <!-- 下地 -->
+                <circle cx="200" cy="200" r="138" style="fill:var(--base)"/>
+                <!-- 均一なスープ（進行で現れる） -->
+                <circle id="uniformLayer" cx="200" cy="200" r="138" fill="url(#soupGrad)" opacity="0"/>
+                <!-- 分かれた色（進行で消える） -->
+                <g id="patchGroup">
+                  <ellipse cx="148" cy="148" rx="72" ry="48" style="fill:var(--p1)" transform="rotate(-20 148 148)"/>
+                  <ellipse cx="258" cy="138" rx="62" ry="54" style="fill:var(--p2)"/>
+                  <ellipse cx="242" cy="262" rx="76" ry="50" style="fill:var(--p3)"/>
+                  <ellipse cx="138" cy="258" rx="58" ry="46" style="fill:var(--p4)"/>
+                  <ellipse cx="202" cy="198" rx="54" ry="42" style="fill:var(--p5)"/>
+                </g>
+                <!-- 渦 -->
+                <g id="swirlGroup" fill="none" stroke="#fff7ea" stroke-width="7" stroke-linecap="round" opacity="0.18">
+                  <path d="M200 200 m -88 0 a 88 88 0 0 1 62 -62"/>
+                  <path d="M200 200 m -56 0 a 56 56 0 0 0 40 40"/>
+                  <path d="M200 200 m -26 0 a 26 26 0 0 1 18 -18"/>
+                </g>
+                <!-- 具材（一緒に回る） -->
+                <g id="ingGroup">
+                  <g transform="translate(148 128)">
+                    <circle r="14" fill="#f08a2e" stroke="#d96f14" stroke-width="3"/>
+                    <circle r="6" fill="#f7b267"/>
+                  </g>
+                  <g transform="translate(258 118)">
+                    <ellipse rx="17" ry="12" fill="#ebd29a" stroke="#d9bc72" stroke-width="3" transform="rotate(20)"/>
+                  </g>
+                  <g transform="translate(118 238)">
+                    <circle cx="-8" cy="4" r="10" fill="#6fa85c"/>
+                    <circle cx="9" cy="2" r="11" fill="#5f9c4e"/>
+                    <circle cx="0" cy="-9" r="9" fill="#7cb56a"/>
+                  </g>
+                  <g transform="translate(272 252)">
+                    <circle r="13" fill="none" stroke="#f3e9f5" stroke-width="6"/>
+                    <circle r="5" fill="none" stroke="#e4d4ea" stroke-width="3"/>
+                  </g>
+                  <g transform="translate(200 292)">
+                    <path d="M-15 0 a15 11 0 0 1 30 0 z" fill="#b5654a"/>
+                    <rect x="-5" y="0" width="10" height="11" rx="3" fill="#e8dcc8"/>
+                  </g>
+                  <g transform="translate(288 186)">
+                    <circle r="12" fill="#f08a2e" stroke="#d96f14" stroke-width="3"/>
+                    <circle r="5" fill="#f7b267"/>
+                  </g>
+                  <g transform="translate(132 182)">
+                    <ellipse rx="14" ry="10" fill="#ebd29a" stroke="#d9bc72" stroke-width="3" transform="rotate(-15)"/>
+                  </g>
+                  <g transform="translate(214 92)">
+                    <circle cx="-7" cy="3" r="9" fill="#6fa85c"/>
+                    <circle cx="8" cy="1" r="10" fill="#5f9c4e"/>
+                    <circle cx="0" cy="-8" r="8" fill="#7cb56a"/>
+                  </g>
+                </g>
+              </g>
+
+              <!-- ふちの光沢 -->
+              <circle cx="200" cy="200" r="163" fill="none" stroke="rgba(255,255,255,.35)" stroke-width="4"/>
+
+              <!-- ヒント：ふちに沿って回る光 -->
+              <g id="hintGroup" hidden>
+                <g class="hint-spin">
+                  <circle cx="200" cy="200" r="150" fill="none" stroke="#f2b01e" stroke-width="5"
+                          stroke-dasharray="26 916" stroke-linecap="round" opacity="0.95"/>
+                  <circle cx="200" cy="50" r="11" fill="#f2b01e" stroke="#fff3c4" stroke-width="4"/>
+                </g>
+              </g>
+
+              <!-- おたま -->
+              <g id="ladle" transform="translate(262 148)">
+                <g transform="rotate(-38)">
+                  <rect x="14" y="-7" width="102" height="14" rx="7" fill="#b08968" stroke="#8a6547" stroke-width="2"/>
+                </g>
+                <circle r="28" fill="url(#steelGrad)" stroke="#7a7f87" stroke-width="3"/>
+                <circle r="19" style="fill:var(--u2)" opacity="0.85"/>
+              </g>
+            </svg>
+          </div>
+          <p class="play-note">おなべの なかを ぐるぐる まわしてね</p>
+        </section>
+
+        <!-- 結果画面 -->
+        <section class="panel" id="resultPanel" hidden>
+          <div class="result-card">
+            <p class="result-done">できた！</p>
+            <div class="stars" id="stars" aria-label="ほしの かず"></div>
+            <div class="result-rows">
+              <div class="result-row"><span>じかん</span><span class="r-val" id="resTime">0 びょう</span></div>
+              <div class="result-row"><span>きれいに まわせた</span><span class="r-val" id="resClean">0%</span></div>
+              <div class="result-row"><span>きろく</span><span class="r-val" id="resBest">—</span></div>
+            </div>
+            <span class="new-record" id="newRecord" hidden>きろく こうしん！</span>
+            <div class="result-btns">
+              <button type="button" class="mode-btn" id="btnAgain" aria-label="もういちど あそぶ">
+                <span class="m-name">もういちど</span>
+              </button>
+              <button type="button" class="mode-btn sub" id="btnHome" aria-label="さいしょに もどる">
+                <span class="m-name">さいしょに もどる</span>
+              </button>
+            </div>
+          </div>
+        </section>
+      </main>
+
+      <!-- 保護者の方へ -->
+      <section class="parents" aria-label="保護者の方へ">
+        <h2>保護者の方へ（教育的観点）</h2>
+        <p><b>手首の回転運動：</b>お鍋の中を円を描くようになぞる操作は、手首をぐるぐる回す動きそのものです。書字や道具操作の土台になる、滑らかな円運動の練習になります。</p>
+        <p><b>変化の観察：</b>分かれていた色が少しずつなじみ、全体が均一な色に変わっていく様子を、自分の手の動きと結びつけて観察できます。「混ぜると変わる」という因果の理解につながります。</p>
+        <p><b>お手伝い体験：</b>料理の「混ぜる」は子どもが参加しやすいお手伝いの一つです。具材が一緒に回る演出で、実際のお鍋の中の様子を思い浮かべながら遊べます。</p>
+        <p><b>大人の方へ：</b>「むずかしい」は2つのお鍋を順番に仕上げるモードです。合計タイムに加え、逆回転や直線的な動きが少ないほど上がる「きれいに回せた割合」で星が決まります。速さと丁寧さの両立が自己ベスト更新の鍵です。</p>
+      </section>
+    </div>
+
+    <canvas id="confetti" width="0" height="0" aria-hidden="true"></canvas>
+
+    <script>
+    (function(){
+      "use strict";
+
+      /* =========================================================
+         星ランクの基準（ここに明記）
+         ふつう（お鍋1つ・必要回転 5周）:
+           星3 = 40秒以内 / 星2 = 90秒以内 / それ以外は星1
+         むずかしい（お鍋2つ・必要回転 各7周）:
+           星3 = 合計90秒以内 かつ きれいな円の割合60%以上
+           星2 = 合計180秒以内 かつ きれいな円の割合30%以上
+           それ以外は星1
+         きれいな円の割合 = 回転方向の一貫性 × 円らしさ（弧の長さ÷軌跡の長さ）
+         ========================================================= */
+      var REQUIRED = { normal: Math.PI * 2 * 5, hard: Math.PI * 2 * 7 };
+      var BEST_KEYS = { normal: "soup-mazeru-best-v1-normal", hard: "soup-mazeru-best-v1-hard" };
+
+      var THEMES = [
+        { base:"#e8833a", u1:"#f7a54e", u2:"#e06426",
+          patches:["#d94f26","#f6c453","#c1440e","#7fb069","#f2e3b3"] },
+        { base:"#c97b2d", u1:"#dfa04a", u2:"#b96a25",
+          patches:["#8a5a2b","#e9c46a","#a44a24","#5f7161","#f4e1b6"] }
+      ];
+
+      var $ = function(id){ return document.getElementById(id); };
+      var startPanel=$("startPanel"), playPanel=$("playPanel"), resultPanel=$("resultPanel");
+      var potWrap=$("potWrap"), potSvg=$("potSvg"), ladle=$("ladle");
+      var uniformLayer=$("uniformLayer"), patchGroup=$("patchGroup"),
+          swirlGroup=$("swirlGroup"), ingGroup=$("ingGroup"), hintGroup=$("hintGroup");
+      var gaugeRing=$("gaugeRing"), gaugeNum=$("gaugeNum"),
+          hudStatus=$("hudStatus"), hudPots=$("hudPots"), timeNum=$("timeNum");
+      var RING_C = 213.6;
+
+      var reduced = window.matchMedia && window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+
+      /* ---------- 状態 ---------- */
+      var mode="normal", potsTotal=1, potIndex=0;
+      var playing=false, finished=false;
+      var potAbs=0;                 // このお鍋の累積回転（絶対値）
+      var gNet=0, gAbs=0, gArc=0, gPath=0;  // 全お鍋を通じた集計（きれいさ判定用）
+      var rotDeg=0;                 // 見た目の回転角
+      var prevAngle=null, prevX=0, prevY=0, prevT=0;
+      var pointerDown=false;
+      var vel=0;                    // 角速度の平滑値（音と渦用）
+      var startStamp=null, elapsedSec=0;
+      var lastAct=Date.now();
+      var ladleX=262, ladleY=148;
+
+      /* ---------- ベスト記録 ---------- */
+      function loadBest(m){
+        try{
+          var v = window.localStorage.getItem(BEST_KEYS[m]);
+          if(v===null) return null;
+          var n = parseFloat(v);
+          return isFinite(n) && n>=0 ? n : null;
+        }catch(e){ return null; }
+      }
+      function saveBest(m, sec){
+        try{ window.localStorage.setItem(BEST_KEYS[m], String(sec)); }catch(e){ /* その場限り */ }
+      }
+      function fmtTime(sec){
+        if(sec===null || sec===undefined) return "まだ ない";
+        return String(Math.round(sec)) + " びょう";
+      }
+      function refreshBestLines(){
+        $("bestNormal").textContent = fmtTime(loadBest("normal"));
+        $("bestHard").textContent = fmtTime(loadBest("hard"));
+      }
+
+      /* ---------- 音（Web Audio：タップ起点で初期化） ---------- */
+      var actx=null, stirGain=null, stirFilter=null, stirLevel=0;
+      function ensureAudio(){
+        if(actx){
+          if(actx.state==="suspended"){ actx.resume(); }
+          return;
+        }
+        try{
+          var AC = window.AudioContext || window.webkitAudioContext;
+          if(!AC) return;
+          actx = new AC();
+          // 混ぜる音：ノイズをローパスに通した柔らかい音。速さで音量と明るさが変わる
+          var len = actx.sampleRate;
+          var buf = actx.createBuffer(1, len, actx.sampleRate);
+          var d = buf.getChannelData(0);
+          for(var i=0;i<len;i++){ d[i] = Math.random()*2-1; }
+          var src = actx.createBufferSource();
+          src.buffer = buf; src.loop = true;
+          stirFilter = actx.createBiquadFilter();
+          stirFilter.type = "lowpass"; stirFilter.frequency.value = 380; stirFilter.Q.value = 0.4;
+          stirGain = actx.createGain(); stirGain.gain.value = 0;
+          src.connect(stirFilter); stirFilter.connect(stirGain); stirGain.connect(actx.destination);
+          src.start();
+        }catch(e){ actx=null; }
+      }
+      function tone(freq, t0, dur, type, vol){
+        if(!actx) return;
+        var o = actx.createOscillator(), g = actx.createGain();
+        o.type = type; o.frequency.value = freq;
+        var s = actx.currentTime + t0;
+        g.gain.setValueAtTime(0.0001, s);
+        g.gain.exponentialRampToValueAtTime(vol, s+0.02);
+        g.gain.exponentialRampToValueAtTime(0.0001, s+dur);
+        o.connect(g); g.connect(actx.destination);
+        o.start(s); o.stop(s+dur+0.05);
+      }
+      function chime(){ tone(659.25,0,0.35,"sine",0.12); tone(783.99,0.1,0.35,"sine",0.12); tone(1046.5,0.2,0.5,"sine",0.12); }
+      function fanfare(){
+        var notes=[523.25,659.25,783.99,1046.5];
+        for(var i=0;i<notes.length;i++){ tone(notes[i], i*0.13, 0.34, "triangle", 0.13); }
+        tone(1318.5, 0.55, 0.55, "triangle", 0.11);
+      }
+
+      /* ---------- テーマ適用 ---------- */
+      function applyTheme(idx){
+        var t = THEMES[idx % THEMES.length];
+        potSvg.style.setProperty("--base", t.base);
+        potSvg.style.setProperty("--u1", t.u1);
+        potSvg.style.setProperty("--u2", t.u2);
+        var blobs = patchGroup.children;
+        for(var i=0;i<blobs.length;i++){
+          blobs[i].style.fill = t.patches[i % t.patches.length];
+        }
+      }
+
+      /* ---------- HUD ---------- */
+      function renderPots(){
+        hudPots.innerHTML = "";
+        for(var i=0;i<potsTotal;i++){
+          var dot = document.createElement("span");
+          dot.className = "pot-dot" + (i<potIndex ? " done" : (i===potIndex ? " now" : ""));
+          hudPots.appendChild(dot);
+        }
+        var lab = document.createElement("span");
+        lab.className = "hud-pots-label";
+        lab.textContent = potsTotal>1 ? ("おなべ " + (Math.min(potIndex+1,potsTotal)) + " / " + potsTotal) : "おなべ 1つ";
+        hudPots.appendChild(lab);
+      }
+      function renderProgress(){
+        var p = Math.min(1, potAbs / REQUIRED[mode]);
+        gaugeNum.textContent = String(Math.floor(p*100));
+        gaugeRing.style.strokeDashoffset = String(RING_C * (1-p));
+        uniformLayer.setAttribute("opacity", String(p));
+        patchGroup.setAttribute("opacity", String(Math.max(0, 1 - p*1.05)));
+        patchGroup.setAttribute("transform", "rotate(" + (rotDeg*0.45) + " 200 200)");
+        ingGroup.setAttribute("transform", "rotate(" + (rotDeg*0.85) + " 200 200)");
+        swirlGroup.setAttribute("transform", "rotate(" + (rotDeg*1.15) + " 200 200)");
+      }
+      function setLadle(x, y, angDeg){
+        ladleX = x; ladleY = y;
+        ladle.setAttribute("transform",
+          "translate(" + x + " " + y + ") rotate(" + (angDeg||0) + ")");
+      }
+
+      /* ---------- ゲーム進行 ---------- */
+      function showPanel(which){
+        startPanel.hidden = which!=="start";
+        playPanel.hidden = which!=="play";
+        resultPanel.hidden = which!=="result";
+      }
+      function startGame(m){
+        ensureAudio();
+        mode = m;
+        potsTotal = (m==="hard") ? 2 : 1;
+        potIndex = 0;
+        potAbs = 0; gNet=0; gAbs=0; gArc=0; gPath=0; rotDeg=0; vel=0;
+        prevAngle = null; pointerDown = false;
+        startStamp = null; elapsedSec = 0;
+        timeNum.textContent = "0";
+        playing = true; finished = false;
+        lastAct = Date.now();
+        hintGroup.hidden = true;
+        applyTheme(0);
+        renderPots(); renderProgress();
+        setLadle(262,148,-20);
+        hudStatus.textContent = "ぐるぐる まわしてね";
+        showPanel("play");
+        potWrap.focus({ preventScroll:true });
+      }
+      function cleanPercent(){
+        if(gAbs<=0 || gPath<=0) return 0;
+        var consistency = Math.abs(gNet) / gAbs;
+        var circularity = Math.min(1, gArc / gPath);
+        return Math.round(consistency * circularity * 100);
+      }
+      function starsFor(sec, clean){
+        if(mode==="normal"){
+          if(sec<=40) return 3;
+          if(sec<=90) return 2;
+          return 1;
+        }
+        if(sec<=90 && clean>=60) return 3;
+        if(sec<=180 && clean>=30) return 2;
+        return 1;
+      }
+      function completePot(){
+        if(potIndex < potsTotal-1){
+          chime();
+          potIndex++;
+          potAbs = 0; prevAngle = null;
+          applyTheme(potIndex);
+          renderPots(); renderProgress();
+          hudStatus.textContent = "つぎの おなべ！";
+          lastAct = Date.now();
+          if(!reduced){
+            potWrap.classList.remove("bounce");
+            void potWrap.offsetWidth;
+            potWrap.classList.add("bounce");
+          }
+          return;
+        }
+        finishGame();
+      }
+      function finishGame(){
+        finished = true; playing = false; pointerDown = false;
+        hintGroup.hidden = true;
+        var sec = startStamp ? (Date.now()-startStamp)/1000 : elapsedSec;
+        var clean = cleanPercent();
+        var stars = starsFor(sec, clean);
+        var prev = loadBest(mode);
+        var isNew = (prev===null || sec < prev);
+        if(isNew) saveBest(mode, sec);
+        var best = loadBest(mode);
+        if(best===null) best = sec; // 保存できない環境では今回の記録を表示
+
+        var st = "";
+        for(var i=0;i<3;i++){
+          st += '<span class="' + (i<stars ? "on" : "off") + '">★</span>';
+        }
+        $("stars").innerHTML = st;
+        $("stars").setAttribute("aria-label", "ほし " + stars + "つ");
+        $("resTime").textContent = String(Math.round(sec)) + " びょう";
+        $("resClean").textContent = String(clean) + "%";
+        $("resBest").textContent = fmtTime(best);
+        $("newRecord").hidden = !isNew;
+        hudStatus.textContent = "できた！";
+        renderProgress();
+        fanfare();
+        if(!reduced) launchConfetti();
+        showPanel("result");
+        refreshBestLines();
+      }
+
+      /* ---------- 混ぜる操作 ---------- */
+      function svgPoint(evt){
+        var r = potWrap.getBoundingClientRect();
+        return {
+          x: (evt.clientX - r.left) / r.width * 400,
+          y: (evt.clientY - r.top) / r.height * 400
+        };
+      }
+      function wrapPi(a){
+        while(a > Math.PI) a -= Math.PI*2;
+        while(a < -Math.PI) a += Math.PI*2;
+        return a;
+      }
+      function addRotation(delta, radius, dist){
+        var ad = Math.abs(delta);
+        potAbs += ad;
+        gNet += delta; gAbs += ad;
+        gArc += ad * radius; gPath += dist;
+        rotDeg += delta * 180 / Math.PI;
+        renderProgress();
+        if(potAbs >= REQUIRED[mode]){ completePot(); }
+      }
+      potWrap.addEventListener("pointerdown", function(evt){
+        ensureAudio();
+        if(!playing || finished) return;
+        evt.preventDefault();
+        try{ potWrap.setPointerCapture(evt.pointerId); }catch(e){}
+        pointerDown = true;
+        lastAct = Date.now();
+        hintGroup.hidden = true;
+        if(startStamp===null){ startStamp = Date.now(); }
+        var pt = svgPoint(evt);
+        var dx = pt.x-200, dy = pt.y-200;
+        var rad = Math.hypot(dx,dy);
+        prevAngle = rad > 10 ? Math.atan2(dy,dx) : null;
+        prevX = pt.x; prevY = pt.y; prevT = performance.now();
+        if(rad <= 165) setLadle(Math.max(70,Math.min(330,pt.x)), Math.max(70,Math.min(330,pt.y)), -20);
+      });
+      potWrap.addEventListener("pointermove", function(evt){
+        if(!playing || finished || !pointerDown) return;
+        var pt = svgPoint(evt);
+        var dx = pt.x-200, dy = pt.y-200;
+        var rad = Math.hypot(dx,dy);
+        var now = performance.now();
+        var dt = Math.max(1, now - prevT) / 1000;
+        var dist = Math.hypot(pt.x-prevX, pt.y-prevY);
+        if(rad <= 168){
+          setLadle(Math.max(70,Math.min(330,pt.x)), Math.max(70,Math.min(330,pt.y)),
+                   Math.atan2(pt.y-prevY, pt.x-prevX) * 180/Math.PI + 90 - 128);
+        }
+        if(prevAngle!==null && rad > 34){
+          var ang = Math.atan2(dy,dx);
+          var delta = wrapPi(ang - prevAngle);
+          if(Math.abs(delta) > 0.001){
+            vel = vel*0.65 + (Math.abs(delta)/dt)*0.35;
+            addRotation(delta, rad, dist);
+            lastAct = Date.now();
+            hintGroup.hidden = true;
+          }
+          prevAngle = ang;
+        } else if(rad <= 34){
+          prevAngle = null;
+        }
+        prevX = pt.x; prevY = pt.y; prevT = now;
+      });
+      function endPointer(){
+        pointerDown = false; prevAngle = null;
+      }
+      potWrap.addEventListener("pointerup", endPointer);
+      potWrap.addEventListener("pointercancel", endPointer);
+
+      // キーボードでも回せる（矢印キー）
+      potWrap.addEventListener("keydown", function(evt){
+        if(!playing || finished) return;
+        var dir = 0;
+        if(evt.key==="ArrowRight" || evt.key==="ArrowDown") dir = 1;
+        else if(evt.key==="ArrowLeft" || evt.key==="ArrowUp") dir = -1;
+        else return;
+        evt.preventDefault();
+        ensureAudio();
+        if(startStamp===null){ startStamp = Date.now(); }
+        lastAct = Date.now(); hintGroup.hidden = true;
+        vel = 4;
+        addRotation(dir * 0.32, 100, 0.32*100);
+        var a = (rotDeg % 360) * Math.PI/180;
+        setLadle(200 + Math.cos(a)*88, 200 + Math.sin(a)*88, rotDeg % 360);
+      });
+
+      /* ---------- ループ：タイマー・音・渦 ---------- */
+      setInterval(function(){
+        if(playing && !finished && startStamp!==null){
+          elapsedSec = (Date.now()-startStamp)/1000;
+          timeNum.textContent = String(Math.floor(elapsedSec));
+        }
+        if(playing && !finished && Date.now()-lastAct > 7000){
+          hintGroup.hidden = false;
+        }
+      }, 250);
+
+      function raf(){
+        vel *= 0.94;
+        if(actx && stirGain){
+          var target = (playing && pointerDown) ? Math.min(0.085, vel * 0.011) : 0;
+          stirLevel += (target - stirLevel) * 0.18;
+          stirGain.gain.value = stirLevel;
+          if(stirFilter){ stirFilter.frequency.value = 320 + Math.min(500, vel*55); }
+        }
+        var swirlOp = 0.14 + Math.min(0.5, vel*0.055);
+        swirlGroup.setAttribute("opacity", String(Math.min(0.7, swirlOp)));
+        requestAnimationFrame(raf);
+      }
+      requestAnimationFrame(raf);
+
+      /* ---------- 紙吹雪 ---------- */
+      var confCanvas = $("confetti"), confCtx = confCanvas.getContext("2d");
+      function launchConfetti(){
+        confCanvas.width = window.innerWidth;
+        confCanvas.height = window.innerHeight;
+        var colors = ["#e4572e","#f2b01e","#5a9367","#f6c453","#f08a2e","#7fb069"];
+        var parts = [];
+        for(var i=0;i<90;i++){
+          parts.push({
+            x: Math.random()*confCanvas.width,
+            y: -20 - Math.random()*confCanvas.height*0.35,
+            w: 7+Math.random()*7, h: 5+Math.random()*6,
+            vy: 1.6+Math.random()*2.4, vx: -0.7+Math.random()*1.4,
+            rot: Math.random()*Math.PI, vr: -0.12+Math.random()*0.24,
+            color: colors[i % colors.length]
+          });
+        }
+        var start = performance.now();
+        (function step(now){
+          var t = now - start;
+          confCtx.clearRect(0,0,confCanvas.width,confCanvas.height);
+          var alive = false;
+          for(var j=0;j<parts.length;j++){
+            var p = parts[j];
+            p.x += p.vx; p.y += p.vy; p.rot += p.vr;
+            if(p.y < confCanvas.height + 24) alive = true;
+            confCtx.save();
+            confCtx.translate(p.x, p.y);
+            confCtx.rotate(p.rot);
+            confCtx.fillStyle = p.color;
+            confCtx.fillRect(-p.w/2, -p.h/2, p.w, p.h);
+            confCtx.restore();
+          }
+          if(alive && t < 5200){ requestAnimationFrame(step); }
+          else { confCtx.clearRect(0,0,confCanvas.width,confCanvas.height); }
+        })(start);
+      }
+
+      /* ---------- ボタン ---------- */
+      $("btnNormal").addEventListener("click", function(){ startGame("normal"); });
+      $("btnHard").addEventListener("click", function(){ startGame("hard"); });
+      $("btnAgain").addEventListener("click", function(){ startGame(mode); });
+      $("btnHome").addEventListener("click", function(){
+        ensureAudio();
+        playing = false; finished = false;
+        hudStatus.textContent = "えらんでね";
+        gaugeNum.textContent = "0";
+        gaugeRing.style.strokeDashoffset = String(RING_C);
+        timeNum.textContent = "0";
+        hudPots.innerHTML = "";
+        refreshBestLines();
+        showPanel("start");
+      });
+
+      refreshBestLines();
+      renderProgress();
+    })();
+    </script>
+  </body>
+</html>

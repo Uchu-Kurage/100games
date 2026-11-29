@@ -1,0 +1,705 @@
+<!doctype html>
+<html lang="ja">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+    <meta name="color-scheme" content="light dark" />
+    <link rel="icon" href="data:," />
+    <title>パンに ジャムを ぬる</title>
+    <style>
+      :root {
+        --bg: #fff6ec;
+        --panel: #fffdf8;
+        --bar-bg: #fffdf8;
+        --ink: #4a3421;
+        --ink-soft: #8a6a4d;
+        --accent: #d9382c;
+        --accent-ink: #ffffff;
+        --accent-soft: #ffe7e0;
+        --gold: #f2a007;
+        --line: #f0ddc2;
+        --plate: #dcebf5;
+        --plate-line: #b9d2e4;
+        --shadow: 0 4px 14px rgba(122, 72, 20, 0.14);
+      }
+      @media (prefers-color-scheme: dark) {
+        :root {
+          --bg: #221812;
+          --panel: #2f2119;
+          --bar-bg: #2a1e15;
+          --ink: #f6e9d7;
+          --ink-soft: #c9a87f;
+          --accent: #ff7a68;
+          --accent-ink: #2a130d;
+          --accent-soft: #4c2a20;
+          --gold: #ffbf47;
+          --line: #4d3722;
+          --plate: #33505f;
+          --plate-line: #48707f;
+          --shadow: 0 4px 14px rgba(0, 0, 0, 0.4);
+        }
+      }
+      * { box-sizing: border-box; }
+      [hidden] { display: none !important; }
+      html, body { margin: 0; padding: 0; }
+      body {
+        background: var(--bg);
+        color: var(--ink);
+        font-family: "Hiragino Maru Gothic ProN", "Hiragino Sans", "Yu Gothic", "Noto Sans JP", sans-serif;
+        -webkit-tap-highlight-color: transparent;
+      }
+      main { max-width: 560px; margin: 0 auto; }
+      button {
+        font-family: inherit;
+        color: inherit;
+        cursor: pointer;
+        touch-action: manipulation;
+      }
+
+      /* ---------- スタート画面 ---------- */
+      #startView { padding: 18px 18px 34px; text-align: center; }
+      .hero { width: min(64vw, 250px); margin: 4px auto 0; display: block; }
+      h1 { font-size: 30px; margin: 8px 0 2px; letter-spacing: 0.04em; }
+      .lead { margin: 0 0 18px; font-size: 16px; color: var(--ink-soft); }
+      .mode-btns { display: flex; flex-direction: column; gap: 12px; max-width: 340px; margin: 0 auto; }
+      .mode-btn {
+        border-radius: 18px;
+        border: 3px solid var(--accent);
+        padding: 12px 16px 10px;
+        min-height: 64px;
+        display: flex; flex-direction: column; align-items: center; gap: 2px;
+        box-shadow: var(--shadow);
+      }
+      .mode-btn .mode-name { font-size: 25px; font-weight: 700; line-height: 1.15; }
+      .mode-btn .mode-sub { font-size: 14px; opacity: 0.85; }
+      #btnNormal { background: var(--panel); color: var(--ink); }
+      #btnNormal .mode-sub { color: var(--ink-soft); }
+      #btnHard { background: var(--accent); color: var(--accent-ink); }
+      .best-box {
+        max-width: 340px; margin: 16px auto 0;
+        background: var(--panel); border: 2px solid var(--line); border-radius: 14px;
+        padding: 10px 14px; font-size: 15px; line-height: 1.9; text-align: left;
+      }
+      .best-box .best-num { font-weight: 700; font-size: 18px; }
+      .parents {
+        max-width: 430px; margin: 22px auto 0; text-align: left;
+        background: var(--panel); border: 2px solid var(--line); border-radius: 14px;
+        padding: 14px 16px;
+      }
+      .parents h2 { font-size: 17px; margin: 0 0 6px; }
+      .parents p { font-size: 14px; line-height: 1.75; margin: 0; }
+
+      /* ---------- ゲーム画面 ---------- */
+      #gameView { user-select: none; -webkit-user-select: none; -webkit-touch-callout: none; }
+      .topbar {
+        height: 118px; /* 固定: この高さは絶対に変えない（盤面の位置が動かないため） */
+        background: var(--bar-bg);
+        border-bottom: 2px solid var(--line);
+        display: grid;
+        grid-template-columns: 96px 1fr 96px;
+        padding: 10px 12px 8px;
+        gap: 4px;
+      }
+      .tb-left { text-align: left; }
+      .count { font-size: 30px; font-weight: 700; line-height: 1.1; white-space: nowrap; }
+      .flavor { font-size: 15px; margin-top: 5px; display: flex; align-items: center; gap: 6px; white-space: nowrap; }
+      .flavor .dot { width: 16px; height: 16px; border-radius: 50%; background: #e5484d; flex: none; box-shadow: inset 0 -3px 4px rgba(0,0,0,0.18); }
+      .tb-center { text-align: center; min-width: 0; }
+      .pct { font-size: 46px; font-weight: 800; line-height: 1.05; white-space: nowrap; }
+      .pct .pct-unit { font-size: 24px; font-weight: 700; margin-left: 2px; }
+      .pct.ready { color: #2e9e4f; }
+      @media (prefers-color-scheme: dark) { .pct.ready { color: #7ddb96; } }
+      .pct.pop { animation: pop 0.45s ease; }
+      @keyframes pop { 0% { transform: scale(1); } 35% { transform: scale(1.22); } 100% { transform: scale(1); } }
+      .msg { font-size: 17px; font-weight: 700; height: 24px; line-height: 24px; color: var(--accent); white-space: nowrap; overflow: hidden; }
+      .tb-right { text-align: right; display: flex; flex-direction: column; align-items: flex-end; }
+      .time { font-size: 19px; font-weight: 700; height: 26px; line-height: 26px; white-space: nowrap; }
+      .time .time-unit { font-size: 13px; font-weight: 400; color: var(--ink-soft); }
+      .back-btn {
+        margin-top: 6px; min-height: 38px; min-width: 76px;
+        background: var(--panel); border: 2px solid var(--line); border-radius: 12px;
+        font-size: 15px; padding: 4px 10px;
+      }
+      .board-wrap {
+        position: relative;
+        width: min(94vw, 440px);
+        aspect-ratio: 1 / 1;
+        margin: 8px auto 0;
+      }
+      @media (max-height: 560px) { .board-wrap { width: min(94vw, 320px); } }
+      .board-wrap svg.plate-bread { position: absolute; inset: 0; width: 100%; height: 100%; display: block; }
+      #jamCanvas { position: absolute; inset: 0; width: 100%; height: 100%; display: block; touch-action: none; }
+      .hint-glow {
+        position: absolute; width: 96px; height: 96px; border-radius: 50%;
+        transform: translate(-50%, -50%);
+        background: radial-gradient(circle, rgba(255, 205, 60, 0.85) 0%, rgba(255, 205, 60, 0) 68%);
+        pointer-events: none;
+        animation: glowpulse 1.1s ease-in-out infinite alternate;
+      }
+      @keyframes glowpulse { from { opacity: 0.3; } to { opacity: 0.75; } }
+      .howto { text-align: center; font-size: 15px; color: var(--ink-soft); margin: 10px 0 20px; }
+      @media (prefers-reduced-motion: reduce) {
+        .pct.pop { animation: none; }
+        .hint-glow { animation: none; opacity: 0.55; }
+      }
+
+      /* ---------- 結果カード ---------- */
+      .overlay {
+        position: fixed; inset: 0; z-index: 50;
+        background: rgba(58, 34, 8, 0.48);
+        display: flex; align-items: center; justify-content: center;
+        padding: 16px;
+      }
+      .result-card {
+        background: var(--panel); color: var(--ink);
+        border-radius: 20px; padding: 20px 22px 18px;
+        width: min(88vw, 340px); text-align: center;
+        box-shadow: 0 10px 34px rgba(0, 0, 0, 0.3);
+      }
+      .stars { font-size: 42px; letter-spacing: 6px; color: var(--gold); line-height: 1.15; }
+      .stars .off { color: var(--line); }
+      .result-msg { font-size: 23px; font-weight: 800; margin: 6px 0 2px; }
+      .result-line { font-size: 17px; margin: 4px 0 0; }
+      .result-line .num { font-size: 22px; font-weight: 800; }
+      .result-best { font-size: 16px; font-weight: 700; color: var(--accent); min-height: 24px; margin: 6px 0 0; }
+      .result-btns { display: flex; gap: 10px; margin-top: 14px; }
+      .result-btns button { flex: 1; min-height: 50px; border-radius: 14px; font-size: 18px; font-weight: 700; }
+      #btnAgain { background: var(--accent); color: var(--accent-ink); border: 3px solid var(--accent); }
+      #btnHome { background: var(--panel); color: var(--ink); border: 3px solid var(--line); }
+      #confettiCanvas { position: fixed; inset: 0; z-index: 70; pointer-events: none; }
+    </style>
+  </head>
+  <body>
+    <main>
+      <!-- スタート画面 -->
+      <section id="startView">
+        <svg class="hero" viewBox="0 0 360 360" aria-hidden="true">
+          <ellipse cx="180" cy="322" rx="152" ry="20" fill="var(--plate)" stroke="var(--plate-line)" stroke-width="3" />
+          <path d="M70 300 L70 152 C70 96 122 54 180 54 C238 54 290 96 290 152 L290 300 Q290 316 274 316 L86 316 Q70 316 70 300 Z" fill="#cf9450" />
+          <path d="M89 293 L89 156 C89 108 130 73 180 73 C230 73 271 108 271 156 L271 293 Q271 298 266 298 L94 298 Q89 298 89 293 Z" fill="#f8e7c2" />
+          <path d="M118 246 C104 196 128 128 180 118 C234 108 262 168 252 228 C244 276 202 294 168 286 C134 278 130 282 118 246 Z" fill="#e5484d" />
+          <path d="M140 190 C150 160 175 140 205 138" fill="none" stroke="#ff8f96" stroke-width="10" stroke-linecap="round" opacity="0.7" />
+        </svg>
+        <h1>パンに ジャムを ぬる</h1>
+        <p class="lead">ゆびで なぞって じゃむを ぬろう</p>
+        <div class="mode-btns">
+          <button type="button" class="mode-btn" id="btnNormal" aria-label="ふつうで あそぶ">
+            <span class="mode-name">ふつう</span>
+            <span class="mode-sub">ぱん 3 まい</span>
+          </button>
+          <button type="button" class="mode-btn" id="btnHard" aria-label="むずかしいで あそぶ">
+            <span class="mode-name">むずかしい</span>
+            <span class="mode-sub">ぱん 5 まい</span>
+          </button>
+        </div>
+        <div class="best-box" aria-label="いままでの きろく">
+          <div>ふつうの きろく：<span class="best-num" id="bestNormal">まだ ない</span></div>
+          <div>むずかしいの きろく：<span class="best-num" id="bestHard">まだ ない</span></div>
+        </div>
+        <section class="parents">
+          <h2>保護者の方へ（教育的観点）</h2>
+          <p>このゲームは、朝食でパンにジャムを塗るという身近な生活動作を題材にしています。指でなぞって塗り広げる動きは、手先の巧緻性や力加減の練習になります。また、全体を見渡して塗り残しを探すことで、観察力や注意の向け方を育てます。「95%塗れたら完成」という分かりやすいゴールが、最後までやり切る達成感につながります。実際の朝食のお手伝いにも興味を持つきっかけになれば幸いです。</p>
+        </section>
+      </section>
+
+      <!-- ゲーム画面 -->
+      <section id="gameView" hidden>
+        <div class="topbar">
+          <div class="tb-left">
+            <div class="count" id="countText">1 / 3</div>
+            <div class="flavor"><span class="dot" id="flavorDot"></span><span id="flavorText">いちご</span></div>
+          </div>
+          <div class="tb-center">
+            <div class="pct" id="pctText">0<span class="pct-unit">%</span></div>
+            <div class="msg" id="msgText" role="status"></div>
+          </div>
+          <div class="tb-right">
+            <div class="time" id="timeText"></div>
+            <button type="button" class="back-btn" id="btnBack" aria-label="さいしょに もどる">もどる</button>
+          </div>
+        </div>
+        <div class="board-wrap" id="boardWrap">
+          <svg class="plate-bread" viewBox="0 0 360 360" aria-hidden="true">
+            <ellipse cx="180" cy="322" rx="152" ry="20" fill="var(--plate)" stroke="var(--plate-line)" stroke-width="3" />
+            <path d="M70 300 L70 152 C70 96 122 54 180 54 C238 54 290 96 290 152 L290 300 Q290 316 274 316 L86 316 Q70 316 70 300 Z" fill="#cf9450" />
+            <path d="M89 293 L89 156 C89 108 130 73 180 73 C230 73 271 108 271 156 L271 293 Q271 298 266 298 L94 298 Q89 298 89 293 Z" fill="#f8e7c2" />
+            <circle cx="140" cy="200" r="5" fill="#eedcae" />
+            <circle cx="215" cy="150" r="4" fill="#eedcae" />
+            <circle cx="205" cy="245" r="5" fill="#eedcae" />
+            <circle cx="150" cy="120" r="3.5" fill="#eedcae" />
+          </svg>
+          <canvas id="jamCanvas" width="720" height="720" role="img" aria-label="ゆびで なぞって じゃむを ぬる ところ"></canvas>
+          <div class="hint-glow" id="hintGlow" hidden></div>
+        </div>
+        <p class="howto">ゆびで なぞって ぬってね</p>
+      </section>
+
+      <!-- 結果カード -->
+      <div class="overlay" id="resultOverlay" hidden>
+        <div class="result-card" role="dialog" aria-label="けっか">
+          <div class="stars" id="resultStars">★★★</div>
+          <p class="result-msg">ぜんぶ できた！</p>
+          <p class="result-line">じかん <span class="num" id="resultTime">0</span> びょう</p>
+          <p class="result-line">ぬれた わりあい <span class="num" id="resultAvg">0</span>%</p>
+          <p class="result-best" id="resultBest"></p>
+          <div class="result-btns">
+            <button type="button" id="btnAgain">もういちど</button>
+            <button type="button" id="btnHome">もどる</button>
+          </div>
+        </div>
+      </div>
+      <canvas id="confettiCanvas" hidden></canvas>
+    </main>
+
+    <script>
+      (function () {
+        'use strict';
+
+        /* ============ 定数 ============ */
+        var VIEW = 360;          // 盤面の論理サイズ
+        var BACKING = 720;       // キャンバスの実ピクセル
+        var SCALE = BACKING / VIEW;
+        var COMPLETE_AT = 0.95;  // 95%以上ぬれたら完成
+        var BRUSH = 34;          // ブラシの太さ（論理px）
+        var INNER_D = 'M89 293 L89 156 C89 108 130 73 180 73 C230 73 271 108 271 156 L271 293 Q271 298 266 298 L94 298 Q89 298 89 293 Z';
+        var FLAVORS = [
+          { name: 'いちご', color: '#e5484d', gloss: '#ff9aa0' },
+          { name: 'みかん', color: '#ef8f1c', gloss: '#ffc06a' },
+          { name: 'ぶどう', color: '#8b5bb5', gloss: '#c39be0' }
+        ];
+        var TOTALS = { normal: 3, hard: 5 };
+        var BEST_KEYS = { normal: 'jamu-nuru-best-v1-normal', hard: 'jamu-nuru-best-v1-hard' };
+        var REDUCED = window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+
+        /* 星の基準（大人層）
+           ふつう:     星3 = 120秒以内 かつ 全枚96%以上 / 星2 = 240秒以内 かつ 全枚95%以上
+           むずかしい: 星3 =  90秒以内 かつ 全枚97%以上 / 星2 = 150秒以内 かつ 全枚95%以上
+           それ以外は星1。ベストはモード別に最速タイムを保存する。 */
+
+        /* ============ 要素 ============ */
+        var $ = function (id) { return document.getElementById(id); };
+        var startView = $('startView'), gameView = $('gameView');
+        var countText = $('countText'), pctText = $('pctText'), msgText = $('msgText'),
+            timeText = $('timeText'), flavorText = $('flavorText'), flavorDot = $('flavorDot');
+        var canvas = $('jamCanvas'), jctx = canvas.getContext('2d', { willReadFrequently: true });
+        var hintGlow = $('hintGlow');
+        var overlay = $('resultOverlay');
+
+        /* ============ 塗り領域のマスク ============ */
+        var innerPath = new Path2D(INNER_D);
+        var maskC = document.createElement('canvas');
+        maskC.width = BACKING; maskC.height = BACKING;
+        var mctx = maskC.getContext('2d');
+        mctx.scale(SCALE, SCALE);
+        mctx.fillStyle = '#ffffff';
+        mctx.fill(innerPath);
+        var maskData = mctx.getImageData(0, 0, BACKING, BACKING).data;
+
+        // サンプル点（6pxおき）と、ヒント用の4x4マス
+        var STEP = 6, CELL = BACKING / 4;
+        var samples = []; // {a: alphaのインデックス, cx, cy, x, y}
+        for (var sy = 3; sy < BACKING; sy += STEP) {
+          for (var sx = 3; sx < BACKING; sx += STEP) {
+            var ai = (sy * BACKING + sx) * 4 + 3;
+            if (maskData[ai] > 128) {
+              samples.push({ a: ai, cx: Math.min(3, (sx / CELL) | 0), cy: Math.min(3, (sy / CELL) | 0), x: sx, y: sy });
+            }
+          }
+        }
+        var totalSamples = samples.length;
+        var cellStats = []; // 直近の計算結果: {cov, ux, uy, un} マスごとの被覆率と未塗り重心
+
+        function computeCoverage() {
+          var data = jctx.getImageData(0, 0, BACKING, BACKING).data;
+          var hit = 0, i, s;
+          var cells = [];
+          for (i = 0; i < 16; i++) cells.push({ hit: 0, tot: 0, ux: 0, uy: 0, un: 0 });
+          for (i = 0; i < samples.length; i++) {
+            s = samples[i];
+            var c = cells[s.cy * 4 + s.cx];
+            c.tot++;
+            if (data[s.a] > 110) { hit++; c.hit++; }
+            else { c.ux += s.x; c.uy += s.y; c.un++; }
+          }
+          cellStats = cells;
+          return hit / totalSamples;
+        }
+
+        /* ============ 状態 ============ */
+        var S = {
+          mode: 'normal', idx: 0, coverages: [],
+          coverage: 0, crossed: false,
+          painting: false, busy: false, finished: false, playing: false,
+          started: false, startT: 0,
+          lastX: 0, lastY: 0, lastMoveT: 0, lastCheck: 0, lastSnd: 0,
+          idleTimer: null, timerInt: null
+        };
+
+        function flavor() { return FLAVORS[S.idx % FLAVORS.length]; }
+
+        /* ============ 音（Web Audio・タップ起点で初期化） ============ */
+        var actx = null, master = null, noiseBuf = null;
+        function ensureAudio() {
+          try {
+            if (!actx) {
+              var AC = window.AudioContext || window.webkitAudioContext;
+              if (!AC) return;
+              actx = new AC();
+              master = actx.createGain();
+              master.gain.value = 0.55;
+              master.connect(actx.destination);
+              noiseBuf = actx.createBuffer(1, actx.sampleRate * 0.5, actx.sampleRate);
+              var d = noiseBuf.getChannelData(0);
+              for (var i = 0; i < d.length; i++) d[i] = Math.random() * 2 - 1;
+            }
+            if (actx.state === 'suspended') actx.resume();
+          } catch (e) { /* 音が出ない環境ではそのまま遊べる */ }
+        }
+        function tone(freq, delay, dur, type, vol) {
+          if (!actx) return;
+          try {
+            var t0 = actx.currentTime + delay;
+            var o = actx.createOscillator(), g = actx.createGain();
+            o.type = type || 'sine';
+            o.frequency.value = freq;
+            g.gain.setValueAtTime(0.0001, t0);
+            g.gain.exponentialRampToValueAtTime(vol || 0.14, t0 + 0.02);
+            g.gain.exponentialRampToValueAtTime(0.0001, t0 + dur);
+            o.connect(g); g.connect(master);
+            o.start(t0); o.stop(t0 + dur + 0.05);
+          } catch (e) {}
+        }
+        // ぬる音: なぞる速さで音程と大きさが少し変わる（柔らかいノイズ）
+        function paintSound(speed) {
+          if (!actx || !noiseBuf) return;
+          var now = performance.now();
+          if (now - S.lastSnd < 60) return;
+          S.lastSnd = now;
+          try {
+            var sp = Math.min(speed, 1600);
+            var src = actx.createBufferSource();
+            src.buffer = noiseBuf;
+            src.playbackRate.value = 0.7 + Math.random() * 0.2;
+            var f = actx.createBiquadFilter();
+            f.type = 'bandpass';
+            f.frequency.value = 320 + sp * 0.45;
+            f.Q.value = 0.7;
+            var g = actx.createGain();
+            var t0 = actx.currentTime;
+            var vol = 0.05 + (sp / 1600) * 0.08;
+            g.gain.setValueAtTime(vol, t0);
+            g.gain.exponentialRampToValueAtTime(0.0001, t0 + 0.1);
+            src.connect(f); f.connect(g); g.connect(master);
+            src.start(t0); src.stop(t0 + 0.12);
+          } catch (e) {}
+        }
+        function cueSound() { tone(880, 0, 0.14, 'sine', 0.1); tone(1174.66, 0.08, 0.2, 'sine', 0.1); }
+        function completeSound() {
+          var notes = [523.25, 659.25, 783.99, 1046.5];
+          for (var i = 0; i < notes.length; i++) tone(notes[i], i * 0.07, 0.22, 'triangle', 0.15);
+        }
+        function fanfareSound() {
+          var seq = [523.25, 659.25, 783.99, 1046.5, 783.99, 1046.5, 1318.5];
+          for (var i = 0; i < seq.length; i++) tone(seq[i], i * 0.11, 0.3, 'triangle', 0.16);
+          tone(523.25, 0.8, 0.55, 'triangle', 0.1);
+          tone(659.25, 0.8, 0.55, 'triangle', 0.1);
+          tone(783.99, 0.8, 0.55, 'triangle', 0.1);
+        }
+
+        /* ============ ベスト記録 ============ */
+        function loadBest(mode) {
+          try {
+            var v = window.localStorage.getItem(BEST_KEYS[mode]);
+            var n = v === null ? null : parseFloat(v);
+            return (n !== null && isFinite(n) && n > 0) ? n : null;
+          } catch (e) { return null; }
+        }
+        function saveBest(mode, sec) {
+          try { window.localStorage.setItem(BEST_KEYS[mode], String(sec)); } catch (e) { /* 保存できない環境ではその場限り */ }
+        }
+        function refreshBestLabels() {
+          var bn = loadBest('normal'), bh = loadBest('hard');
+          $('bestNormal').textContent = bn === null ? 'まだ ない' : bn + ' びょう';
+          $('bestHard').textContent = bh === null ? 'まだ ない' : bh + ' びょう';
+        }
+
+        /* ============ 表示 ============ */
+        function setPct(c) {
+          pctText.innerHTML = Math.round(c * 100) + '<span class="pct-unit">%</span>';
+          pctText.classList.toggle('ready', c >= COMPLETE_AT);
+        }
+        function setMsg(t) { msgText.textContent = t; }
+        function updateTop() {
+          countText.textContent = (S.idx + 1) + ' / ' + TOTALS[S.mode];
+          flavorText.textContent = flavor().name;
+          flavorDot.style.background = flavor().color;
+        }
+        function elapsedSec() {
+          return S.started ? Math.max(0, Math.round((performance.now() - S.startT) / 1000)) : 0;
+        }
+        function tickTime() {
+          if (S.mode === 'hard' && S.started && !S.finished) {
+            timeText.innerHTML = elapsedSec() + '<span class="time-unit"> びょう</span>';
+          }
+        }
+
+        /* ============ ヒント（約7秒 無操作で塗り残しの多い場所が光る） ============ */
+        function hideHint() { hintGlow.hidden = true; }
+        function resetIdle() {
+          if (S.idleTimer) clearTimeout(S.idleTimer);
+          hideHint();
+          if (!S.playing || S.busy || S.finished) return;
+          S.idleTimer = setTimeout(showHint, 7000);
+        }
+        function showHint() {
+          if (!S.playing || S.busy || S.finished || S.painting) return;
+          computeCoverage();
+          if (S.coverage >= COMPLETE_AT) return;
+          var best = null, bestCov = 2;
+          for (var i = 0; i < 16; i++) {
+            var c = cellStats[i];
+            if (c.tot < 8) continue;
+            var cov = c.hit / c.tot;
+            if (cov < bestCov) { bestCov = cov; best = c; }
+          }
+          if (!best || best.un === 0) return;
+          var px = (best.ux / best.un) / BACKING * 100;
+          var py = (best.uy / best.un) / BACKING * 100;
+          hintGlow.style.left = px + '%';
+          hintGlow.style.top = py + '%';
+          hintGlow.hidden = false;
+        }
+
+        /* ============ ぬる操作 ============ */
+        function toBoard(e) {
+          var r = canvas.getBoundingClientRect();
+          return { x: (e.clientX - r.left) / r.width * VIEW, y: (e.clientY - r.top) / r.height * VIEW };
+        }
+        function drawDot(x, y) {
+          var f = flavor();
+          jctx.fillStyle = f.color;
+          jctx.beginPath(); jctx.arc(x, y, BRUSH / 2, 0, Math.PI * 2); jctx.fill();
+          jctx.fillStyle = f.gloss; jctx.globalAlpha = 0.35;
+          jctx.beginPath(); jctx.arc(x - BRUSH * 0.12, y - BRUSH * 0.12, BRUSH * 0.22, 0, Math.PI * 2); jctx.fill();
+          jctx.globalAlpha = 1;
+        }
+        function drawStroke(x0, y0, x1, y1) {
+          var f = flavor();
+          jctx.strokeStyle = f.color;
+          jctx.lineWidth = BRUSH; jctx.lineCap = 'round'; jctx.lineJoin = 'round';
+          jctx.beginPath(); jctx.moveTo(x0, y0); jctx.lineTo(x1, y1); jctx.stroke();
+          jctx.strokeStyle = f.gloss; jctx.globalAlpha = 0.3; jctx.lineWidth = BRUSH * 0.42;
+          jctx.beginPath(); jctx.moveTo(x0, y0 - BRUSH * 0.1); jctx.lineTo(x1, y1 - BRUSH * 0.1); jctx.stroke();
+          jctx.globalAlpha = 1;
+        }
+        function startTimerIfNeeded() {
+          if (!S.started) { S.started = true; S.startT = performance.now(); }
+        }
+        function updateCoverage(force) {
+          var now = performance.now();
+          if (!force && now - S.lastCheck < 110) return;
+          S.lastCheck = now;
+          S.coverage = computeCoverage();
+          setPct(S.coverage);
+          if (S.coverage >= COMPLETE_AT && !S.crossed) {
+            S.crossed = true;
+            cueSound();
+          }
+          if (S.coverage >= 0.995 && S.painting) {
+            endStroke();
+            completeBread();
+          }
+        }
+        function beginStroke(e) {
+          if (!S.playing || S.busy || S.finished) return;
+          ensureAudio();
+          var p = toBoard(e);
+          S.painting = true;
+          try { canvas.setPointerCapture(e.pointerId); } catch (err) {}
+          jctx.save();
+          jctx.clip(innerPath);
+          drawDot(p.x, p.y);
+          S.lastX = p.x; S.lastY = p.y; S.lastMoveT = performance.now();
+          startTimerIfNeeded();
+          resetIdle();
+          paintSound(200);
+          updateCoverage(true);
+        }
+        function moveStroke(e) {
+          if (!S.painting) return;
+          var p = toBoard(e);
+          var now = performance.now();
+          var dt = Math.max(1, now - S.lastMoveT);
+          var dist = Math.sqrt((p.x - S.lastX) * (p.x - S.lastX) + (p.y - S.lastY) * (p.y - S.lastY));
+          var speed = dist / dt * 1000; // 論理px/秒
+          if (dist > 0.5) {
+            drawStroke(S.lastX, S.lastY, p.x, p.y);
+            paintSound(speed);
+          }
+          S.lastX = p.x; S.lastY = p.y; S.lastMoveT = now;
+          updateCoverage(false);
+        }
+        function endStroke() {
+          if (!S.painting) return;
+          S.painting = false;
+          try { jctx.restore(); } catch (err) {}
+          updateCoverage(true);
+          if (S.coverage >= COMPLETE_AT && !S.busy && !S.finished) completeBread();
+          else resetIdle();
+        }
+        canvas.addEventListener('pointerdown', beginStroke);
+        canvas.addEventListener('pointermove', moveStroke);
+        canvas.addEventListener('pointerup', endStroke);
+        canvas.addEventListener('pointercancel', endStroke);
+
+        /* ============ 進行 ============ */
+        function clearJam() {
+          jctx.save();
+          jctx.setTransform(1, 0, 0, 1, 0, 0);
+          jctx.clearRect(0, 0, BACKING, BACKING);
+          jctx.restore();
+        }
+        function setupCanvasTransform() { jctx.setTransform(SCALE, 0, 0, SCALE, 0, 0); }
+
+        function completeBread() {
+          if (S.busy || S.finished) return;
+          S.busy = true;
+          if (S.idleTimer) clearTimeout(S.idleTimer);
+          hideHint();
+          S.coverages.push(S.coverage);
+          completeSound();
+          setMsg('できた！');
+          pctText.classList.remove('pop'); void pctText.offsetWidth; pctText.classList.add('pop');
+          var last = S.idx >= TOTALS[S.mode] - 1;
+          setTimeout(function () {
+            if (last) finishSet();
+            else nextBread();
+          }, 1000);
+        }
+        function nextBread() {
+          S.idx++;
+          S.coverage = 0; S.crossed = false;
+          clearJam();
+          setPct(0);
+          setMsg('');
+          updateTop();
+          S.busy = false;
+          resetIdle();
+        }
+        function calcStars(mode, sec, covs) {
+          var minCov = Math.min.apply(null, covs);
+          if (mode === 'hard') {
+            if (sec <= 90 && minCov >= 0.97) return 3;
+            if (sec <= 150 && minCov >= 0.95) return 2;
+            return 1;
+          }
+          if (sec <= 120 && minCov >= 0.96) return 3;
+          if (sec <= 240 && minCov >= 0.95) return 2;
+          return 1;
+        }
+        function finishSet() {
+          S.finished = true;
+          if (S.timerInt) { clearInterval(S.timerInt); S.timerInt = null; }
+          var sec = elapsedSec();
+          var stars = calcStars(S.mode, sec, S.coverages);
+          var avg = S.coverages.reduce(function (a, b) { return a + b; }, 0) / S.coverages.length;
+          var prevBest = loadBest(S.mode);
+          var isNew = prevBest === null || sec < prevBest;
+          if (isNew) saveBest(S.mode, sec);
+          var starHtml = '';
+          for (var i = 0; i < 3; i++) starHtml += i < stars ? '★' : '<span class="off">★</span>';
+          $('resultStars').innerHTML = starHtml;
+          $('resultTime').textContent = sec;
+          $('resultAvg').textContent = Math.round(avg * 100);
+          $('resultBest').textContent = isNew ? 'きろく こうしん！' : ('きろく ' + prevBest + ' びょう');
+          overlay.hidden = false;
+          fanfareSound();
+          launchConfetti();
+        }
+        function startSet(mode) {
+          ensureAudio();
+          S.mode = mode;
+          S.idx = 0; S.coverages = [];
+          S.coverage = 0; S.crossed = false;
+          S.painting = false; S.busy = false; S.finished = false; S.playing = true;
+          S.started = false;
+          clearJam();
+          setPct(0);
+          setMsg('');
+          updateTop();
+          timeText.innerHTML = mode === 'hard' ? '0<span class="time-unit"> びょう</span>' : '';
+          startView.hidden = true;
+          overlay.hidden = true;
+          gameView.hidden = false;
+          if (S.timerInt) clearInterval(S.timerInt);
+          S.timerInt = setInterval(tickTime, 250);
+          resetIdle();
+          window.scrollTo(0, 0);
+        }
+        function goHome() {
+          S.playing = false; S.painting = false; S.finished = false;
+          if (S.timerInt) { clearInterval(S.timerInt); S.timerInt = null; }
+          if (S.idleTimer) clearTimeout(S.idleTimer);
+          hideHint();
+          overlay.hidden = true;
+          gameView.hidden = true;
+          startView.hidden = false;
+          refreshBestLabels();
+          window.scrollTo(0, 0);
+        }
+
+        $('btnNormal').addEventListener('click', function () { startSet('normal'); });
+        $('btnHard').addEventListener('click', function () { startSet('hard'); });
+        $('btnBack').addEventListener('click', function () { ensureAudio(); goHome(); });
+        $('btnAgain').addEventListener('click', function () { startSet(S.mode); });
+        $('btnHome').addEventListener('click', function () { ensureAudio(); goHome(); });
+
+        /* ============ 紙吹雪（最後の1枚の完成時・動きを減らす設定では止める） ============ */
+        var confettiC = $('confettiCanvas'), cctx = confettiC.getContext('2d');
+        var confettiRun = false;
+        function launchConfetti() {
+          if (REDUCED) return;
+          var W = window.innerWidth, H = window.innerHeight;
+          confettiC.width = W; confettiC.height = H;
+          confettiC.hidden = false;
+          var colors = ['#e5484d', '#ef8f1c', '#8b5bb5', '#f2a007', '#2e9e4f', '#f8e7c2'];
+          var pieces = [];
+          for (var i = 0; i < 90; i++) {
+            pieces.push({
+              x: Math.random() * W, y: -20 - Math.random() * H * 0.35,
+              w: 6 + Math.random() * 6, h: 8 + Math.random() * 8,
+              vy: 2 + Math.random() * 2.6, vx: -1 + Math.random() * 2,
+              rot: Math.random() * Math.PI, vr: -0.12 + Math.random() * 0.24,
+              color: colors[i % colors.length]
+            });
+          }
+          confettiRun = true;
+          var start = performance.now();
+          (function frame(now) {
+            if (!confettiRun) return;
+            var t = now - start;
+            cctx.clearRect(0, 0, W, H);
+            var alive = false;
+            for (var i = 0; i < pieces.length; i++) {
+              var p = pieces[i];
+              p.x += p.vx + Math.sin((t / 300) + i) * 0.6;
+              p.y += p.vy; p.rot += p.vr;
+              if (p.y < H + 30) alive = true;
+              cctx.save();
+              cctx.translate(p.x, p.y); cctx.rotate(p.rot);
+              cctx.fillStyle = p.color;
+              cctx.fillRect(-p.w / 2, -p.h / 2, p.w, p.h);
+              cctx.restore();
+            }
+            if (alive && t < 4200) requestAnimationFrame(frame);
+            else { confettiRun = false; confettiC.hidden = true; cctx.clearRect(0, 0, W, H); }
+          })(start);
+        }
+
+        /* ============ 初期化 ============ */
+        setupCanvasTransform();
+        refreshBestLabels();
+      })();
+    </script>
+  </body>
+</html>

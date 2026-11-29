@@ -1,0 +1,904 @@
+<!doctype html>
+<html lang="ja">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+    <meta name="color-scheme" content="light dark" />
+    <link rel="icon" href="data:," />
+    <title>みかんを むく</title>
+    <style>
+      :root {
+        --bg: #fff8ef;
+        --card: #ffffff;
+        --ink: #3d2b16;
+        --ink-soft: #7a5c38;
+        --line: #f0dcbc;
+        --accent: #f5820b;
+        --accent-deep: #cf6a00;
+        --accent-soft: #ffe7c4;
+        --gold: #ffb400;
+        --good: #4d9b47;
+        --shadow: 0 6px 18px rgba(160, 95, 20, 0.16);
+      }
+      @media (prefers-color-scheme: dark) {
+        :root {
+          --bg: #211510;
+          --card: #2f2015;
+          --ink: #f7e8d5;
+          --ink-soft: #c9a87e;
+          --line: #4c3420;
+          --accent: #ff9a2e;
+          --accent-deep: #ffb35c;
+          --accent-soft: #453014;
+          --gold: #ffc93c;
+          --good: #7cc474;
+          --shadow: 0 6px 18px rgba(0, 0, 0, 0.45);
+        }
+      }
+      * { box-sizing: border-box; }
+      body {
+        margin: 0;
+        background: var(--bg);
+        color: var(--ink);
+        font-family: "Hiragino Maru Gothic ProN", "Hiragino Sans", "Yu Gothic", "YuGothic", sans-serif;
+        -webkit-tap-highlight-color: transparent;
+      }
+      button {
+        font-family: inherit;
+        cursor: pointer;
+        color: inherit;
+      }
+      button:focus-visible, [tabindex]:focus-visible {
+        outline: 3px solid var(--accent);
+        outline-offset: 2px;
+      }
+      .app {
+        max-width: 520px;
+        margin: 0 auto;
+        min-height: 100dvh;
+        display: flex;
+        flex-direction: column;
+        padding: 10px 14px 20px;
+      }
+
+      /* ---------- タイトル画面 ---------- */
+      .title-screen {
+        flex: 1;
+        display: flex;
+        flex-direction: column;
+        align-items: center;
+        padding-top: 18px;
+      }
+      .title-icon { width: 96px; height: 96px; }
+      h1.game-title {
+        margin: 10px 0 4px;
+        font-size: 34px;
+        letter-spacing: 0.04em;
+      }
+      .title-sub {
+        margin: 0 0 22px;
+        color: var(--ink-soft);
+        font-size: 15px;
+      }
+      .mode-list {
+        width: 100%;
+        max-width: 340px;
+        display: flex;
+        flex-direction: column;
+        gap: 14px;
+      }
+      .mode-btn {
+        min-height: 68px;
+        border: 2px solid var(--line);
+        border-radius: 16px;
+        background: var(--card);
+        box-shadow: var(--shadow);
+        padding: 10px 16px;
+        display: flex;
+        flex-direction: column;
+        align-items: center;
+        gap: 2px;
+      }
+      .mode-btn:active { transform: scale(0.98); }
+      .mode-name { font-size: 24px; font-weight: 700; color: var(--accent-deep); }
+      .mode-desc { font-size: 14px; color: var(--ink-soft); }
+      .mode-best { font-size: 13px; color: var(--ink-soft); }
+      .mode-best b { color: var(--ink); font-size: 15px; }
+      .parents {
+        margin-top: 30px;
+        width: 100%;
+        max-width: 420px;
+        background: var(--card);
+        border: 1px solid var(--line);
+        border-radius: 14px;
+        padding: 14px 16px;
+        font-size: 13.5px;
+        line-height: 1.75;
+        color: var(--ink-soft);
+      }
+      .parents h2 {
+        margin: 0 0 6px;
+        font-size: 14.5px;
+        color: var(--ink);
+        font-family: "Hiragino Sans", "Yu Gothic", sans-serif;
+      }
+      .parents p { margin: 0; font-family: "Hiragino Sans", "Yu Gothic", sans-serif; }
+
+      /* ---------- ゲーム画面：上部は固定の高さ ---------- */
+      .topbar {
+        height: 108px;
+        flex: 0 0 auto;
+        display: flex;
+        flex-direction: column;
+      }
+      .toprow {
+        height: 72px;
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        gap: 8px;
+      }
+      .smallbtn {
+        min-height: 40px;
+        min-width: 64px;
+        padding: 6px 12px;
+        border-radius: 999px;
+        border: 2px solid var(--line);
+        background: var(--card);
+        font-size: 15px;
+        font-weight: 700;
+        color: var(--ink-soft);
+      }
+      .countbox {
+        display: flex;
+        align-items: baseline;
+        gap: 4px;
+        min-width: 110px;
+        justify-content: center;
+      }
+      .countbox .cnum {
+        font-size: 46px;
+        font-weight: 800;
+        line-height: 1;
+        color: var(--accent-deep);
+        font-variant-numeric: tabular-nums;
+      }
+      .countbox .cunit { font-size: 17px; font-weight: 700; color: var(--ink-soft); }
+      .sideinfo {
+        min-width: 76px;
+        display: flex;
+        flex-direction: column;
+        align-items: flex-end;
+        gap: 3px;
+      }
+      .dots { font-size: 15px; letter-spacing: 3px; line-height: 1; }
+      .dots .d-done { color: var(--good); }
+      .dots .d-now { color: var(--accent); }
+      .dots .d-todo { color: var(--line); }
+      .timer {
+        font-size: 15px;
+        color: var(--ink-soft);
+        font-variant-numeric: tabular-nums;
+      }
+      .timer b { font-size: 19px; color: var(--ink); }
+      .msg {
+        height: 30px;
+        line-height: 30px;
+        text-align: center;
+        font-size: 18px;
+        font-weight: 700;
+        color: var(--accent-deep);
+        white-space: nowrap;
+        overflow: hidden;
+      }
+
+      /* ---------- 盤面 ---------- */
+      .boardwrap {
+        flex: 1;
+        display: flex;
+        align-items: flex-start;
+        justify-content: center;
+        padding-top: 4px;
+        position: relative;
+      }
+      .boardwrap svg {
+        width: min(94vw, 430px);
+        height: auto;
+        overflow: visible;
+        transition: opacity 0.25s ease;
+        touch-action: manipulation;
+        user-select: none;
+        -webkit-user-select: none;
+      }
+      .boardwrap.fading svg { opacity: 0; }
+      .boardwrap.shake svg { animation: shake 0.32s ease; }
+      @keyframes shake {
+        0%, 100% { transform: translateX(0); }
+        25% { transform: translateX(-6px); }
+        75% { transform: translateX(6px); }
+      }
+      #mikanAll.celebrate {
+        animation: bounce 0.6s ease;
+        transform-box: view-box;
+        transform-origin: 200px 170px;
+      }
+      @keyframes bounce {
+        0% { transform: scale(1); }
+        40% { transform: scale(1.055); }
+        100% { transform: scale(1); }
+      }
+      .petal {
+        cursor: pointer;
+        transition: transform 0.6s cubic-bezier(0.34, 1.25, 0.5, 1);
+        transform-box: view-box;
+      }
+      .petal .peelpath {
+        transition: fill 0.5s ease;
+        stroke: #dd7a06;
+        stroke-width: 2;
+        stroke-linejoin: round;
+      }
+      .petal.peeled { cursor: default; }
+      .petal.peeled .peelpath { fill: #ffe0ae; stroke: #eab676; }
+      .petal.guide .peelpath {
+        filter: drop-shadow(0 0 9px rgba(255, 176, 32, 0.95)) drop-shadow(0 0 20px rgba(255, 150, 0, 0.55));
+        animation: guidepulse 1.15s ease-in-out infinite;
+      }
+      .petal.hint .peelpath {
+        filter: drop-shadow(0 0 12px rgba(255, 196, 0, 1)) drop-shadow(0 0 26px rgba(255, 170, 0, 0.75));
+        animation: guidepulse 0.7s ease-in-out infinite;
+      }
+      @keyframes guidepulse {
+        0%, 100% { filter: drop-shadow(0 0 6px rgba(255, 176, 32, 0.75)); }
+        50% { filter: drop-shadow(0 0 15px rgba(255, 186, 0, 1)) drop-shadow(0 0 26px rgba(255, 160, 0, 0.65)); }
+      }
+      .petal:focus { outline: none; }
+      .petal:focus-visible { outline: none; }
+      .petal:focus-visible .peelpath {
+        filter: drop-shadow(0 0 10px rgba(255, 176, 32, 0.95));
+      }
+      #fruitLayer .seg { transition: transform 0.55s ease; transform-box: view-box; }
+      .notrans .petal, .notrans #fruitLayer .seg { transition: none !important; }
+
+      /* ---------- 結果カード ---------- */
+      .result {
+        width: 100%;
+        max-width: 330px;
+        background: var(--card);
+        border: 2px solid var(--line);
+        border-radius: 20px;
+        box-shadow: var(--shadow);
+        padding: 18px 18px 16px;
+        text-align: center;
+        margin-top: 10px;
+      }
+      .result .stars {
+        font-size: 40px;
+        letter-spacing: 6px;
+        line-height: 1.15;
+        color: var(--gold);
+        text-shadow: 0 2px 0 rgba(160, 95, 20, 0.25);
+      }
+      .result .stars .off { color: var(--line); text-shadow: none; }
+      .result .rtime { margin-top: 6px; font-size: 17px; color: var(--ink-soft); }
+      .result .rtime b {
+        font-size: 32px;
+        color: var(--ink);
+        font-variant-numeric: tabular-nums;
+      }
+      .result .rmiss { margin-top: 2px; font-size: 15px; color: var(--ink-soft); }
+      .result .rbest { margin-top: 8px; font-size: 15px; font-weight: 700; color: var(--accent-deep); min-height: 22px; }
+      .result .rbtns {
+        margin-top: 12px;
+        display: flex;
+        gap: 10px;
+        justify-content: center;
+      }
+      .bigbtn {
+        min-height: 52px;
+        padding: 10px 22px;
+        border-radius: 999px;
+        border: none;
+        background: var(--accent);
+        color: #fff;
+        font-size: 19px;
+        font-weight: 800;
+        box-shadow: var(--shadow);
+      }
+      .bigbtn:active { transform: scale(0.97); }
+      .ghostbtn {
+        min-height: 52px;
+        padding: 10px 18px;
+        border-radius: 999px;
+        border: 2px solid var(--line);
+        background: var(--card);
+        font-size: 16px;
+        font-weight: 700;
+        color: var(--ink-soft);
+      }
+      #confetti {
+        position: fixed;
+        inset: 0;
+        width: 100%;
+        height: 100%;
+        pointer-events: none;
+        z-index: 50;
+      }
+      [hidden] { display: none !important; }
+
+      @media (prefers-reduced-motion: reduce) {
+        .petal { transition-duration: 0.01s; }
+        .petal.guide .peelpath, .petal.hint .peelpath { animation: none; }
+        #mikanAll.celebrate { animation: none; }
+        .boardwrap.shake svg { animation: none; }
+        .boardwrap svg { transition: none; }
+      }
+    </style>
+  </head>
+  <body>
+    <div class="app">
+
+      <!-- タイトル画面 -->
+      <section id="titleScreen" class="title-screen" aria-label="タイトル">
+        <svg class="title-icon" viewBox="0 0 100 100" aria-hidden="true">
+          <circle cx="50" cy="56" r="38" fill="#ff9617" />
+          <circle cx="50" cy="56" r="38" fill="none" stroke="#dd7a06" stroke-width="2.5" />
+          <ellipse cx="36" cy="42" rx="11" ry="7" fill="#ffb35c" opacity="0.8" transform="rotate(-24 36 42)" />
+          <rect x="46.5" y="12" width="7" height="11" rx="3" fill="#7a4a21" />
+          <path d="M53 16 Q72 6 80 14 Q72 25 54 21 Z" fill="#4d9b47" />
+        </svg>
+        <h1 class="game-title">みかんを むく</h1>
+        <p class="title-sub">かわを さわって むこう</p>
+
+        <div class="mode-list">
+          <button type="button" class="mode-btn" id="modeNormal">
+            <span class="mode-name">ふつう</span>
+            <span class="mode-desc">みかん 2こ</span>
+            <span class="mode-best" id="bestNormal">きろく： まだ</span>
+          </button>
+          <button type="button" class="mode-btn" id="modeHard">
+            <span class="mode-name">むずかしい</span>
+            <span class="mode-desc">みかん 4こ ・ みを さわると いたっ</span>
+            <span class="mode-best" id="bestHard">きろく： まだ</span>
+          </button>
+        </div>
+
+        <div class="parents">
+          <h2>保護者の方へ</h2>
+          <p>みかんの皮をむく動きは、指先でつまんで引く力加減や、もう一方の手で支える両手の協応につながります。皮を1枚ずつはがしていくことで「部分が集まって全体になる」ことに気づいたり、皮の枚数や房の数を数えたりする経験にもなります。みかんは冬においしい季節の食べ物です。本物のみかんをむくときも、皮の匂いや房の分かれ方を一緒に観察してみてください。「むずかしい」では実を傷つけないよう、そっと触る注意力も育ちます。</p>
+        </div>
+      </section>
+
+      <!-- ゲーム画面 -->
+      <section id="gameScreen" hidden aria-label="ゲーム">
+        <div class="topbar">
+          <div class="toprow">
+            <button type="button" class="smallbtn" id="backBtn" aria-label="タイトルに もどる">もどる</button>
+            <div class="countbox" aria-hidden="true">
+              <span class="cnum" id="countNum">0</span><span class="cunit">まい</span>
+            </div>
+            <div class="sideinfo">
+              <div class="dots" id="dots" aria-hidden="true"></div>
+              <div class="timer"><b id="timeNum">0</b> びょう</div>
+            </div>
+          </div>
+          <div class="msg" id="msg" aria-live="polite"></div>
+        </div>
+
+        <div class="boardwrap" id="boardWrap">
+          <svg id="board" viewBox="0 0 400 400" role="group" aria-label="みかん">
+            <g id="mikanAll">
+              <g id="fruitLayer"></g>
+              <g id="peelLayer"></g>
+            </g>
+          </svg>
+
+          <div class="result" id="resultCard" hidden>
+            <div class="stars" id="resStars" aria-label="ほし"></div>
+            <div class="rtime"><b id="resTime">0</b> びょう</div>
+            <div class="rmiss" id="resMiss"></div>
+            <div class="rbest" id="resBest"></div>
+            <div class="rbtns">
+              <button type="button" class="bigbtn" id="againBtn">もういちど</button>
+              <button type="button" class="ghostbtn" id="toTitleBtn">もどる</button>
+            </div>
+          </div>
+        </div>
+      </section>
+    </div>
+
+    <canvas id="confetti" hidden></canvas>
+
+    <script>
+    (function () {
+      "use strict";
+
+      /* ===== 基本設定 =====
+         皮は6枚。はがす順番のおすすめは「てっぺん→右上→左上→右下→左下→下」。
+         星の基準:
+           ふつう（みかん2こ・皮12枚、ミスなし）: 星3=60秒以内 / 星2=120秒以内 / それ以外は星1
+           むずかしい（みかん4こ・皮24枚）: 星3=90秒以内かつミス2回以内 /
+                                              星2=180秒以内かつミス6回以内 / それ以外は星1
+         ベストは「最速タイム、同タイムならミスが少ない方」をモード別に保存する。 */
+      var CX = 200, CY = 170, R = 100;
+      var ORDER = [0, 1, 5, 2, 4, 3];
+      var PEEL_COLORS = ["#ff9e1b", "#ff8f0d", "#ffa92e", "#ff9617", "#ff8a05", "#ffa125"];
+      var SEG_COLORS = ["#ffd9a3", "#ffe4bb"];
+      var MODES = {
+        normal: { total: 2, key: "mikan-muku-best-v1-normal" },
+        hard:   { total: 4, key: "mikan-muku-best-v1-hard" }
+      };
+      var reducedMotion = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+
+      function starsFor(mode, sec, miss) {
+        if (mode === "hard") {
+          if (sec <= 90 && miss <= 2) return 3;
+          if (sec <= 180 && miss <= 6) return 2;
+          return 1;
+        }
+        if (sec <= 60) return 3;
+        if (sec <= 120) return 2;
+        return 1;
+      }
+
+      /* ===== 状態 ===== */
+      var mode = "normal";
+      var mikanIndex = 0;        // 何こ目か（0始まり）
+      var peeled = [];           // 今のみかんの皮6枚のはがれ状態
+      var peelCount = 0;         // 今のみかんではがした枚数
+      var misses = 0;            // むずかしいで実をタップした回数
+      var startTime = null;      // 最初の1枚をはがした時刻（セット開始）
+      var timerId = null;
+      var idleId = null;
+      var locked = false;        // 完成演出中は操作を受け付けない
+      var playing = false;
+
+      /* ===== DOM ===== */
+      function el(id) { return document.getElementById(id); }
+      var titleScreen = el("titleScreen"), gameScreen = el("gameScreen");
+      var boardWrap = el("boardWrap"), board = el("board");
+      var fruitLayer = el("fruitLayer"), peelLayer = el("peelLayer"), mikanAll = el("mikanAll");
+      var countNum = el("countNum"), timeNum = el("timeNum"), msg = el("msg"), dots = el("dots");
+      var resultCard = el("resultCard");
+
+      /* ===== 音（Web Audio・タップ起点で初期化） ===== */
+      var actx = null, master = null;
+      function ensureAudio() {
+        if (actx) {
+          if (actx.state === "suspended") { actx.resume(); }
+          return;
+        }
+        try {
+          var AC = window.AudioContext || window.webkitAudioContext;
+          if (!AC) return;
+          actx = new AC();
+          master = actx.createGain();
+          master.gain.value = 0.5;
+          master.connect(actx.destination);
+        } catch (e) { actx = null; }
+      }
+      document.addEventListener("pointerdown", ensureAudio, { passive: true });
+
+      function tone(freq, delay, dur, type, vol, slideTo) {
+        if (!actx || !master) return;
+        try {
+          var t0 = actx.currentTime + delay;
+          var o = actx.createOscillator(), g = actx.createGain();
+          o.type = type;
+          o.frequency.setValueAtTime(freq, t0);
+          if (slideTo) o.frequency.exponentialRampToValueAtTime(slideTo, t0 + dur);
+          g.gain.setValueAtTime(0.0001, t0);
+          g.gain.exponentialRampToValueAtTime(vol, t0 + 0.015);
+          g.gain.exponentialRampToValueAtTime(0.0001, t0 + dur);
+          o.connect(g); g.connect(master);
+          o.start(t0); o.stop(t0 + dur + 0.05);
+        } catch (e) {}
+      }
+      function peelSound(n) {
+        if (!actx || !master) return;
+        try {
+          // ペリッという柔らかい音: 短いノイズ＋小さな下降音。はがすたびに少し高くなる。
+          var dur = 0.09;
+          var buf = actx.createBuffer(1, actx.sampleRate * dur, actx.sampleRate);
+          var d = buf.getChannelData(0);
+          for (var i = 0; i < d.length; i++) d[i] = (Math.random() * 2 - 1) * (1 - i / d.length);
+          var src = actx.createBufferSource(); src.buffer = buf;
+          var bp = actx.createBiquadFilter(); bp.type = "bandpass";
+          bp.frequency.value = 750 + n * 70; bp.Q.value = 1.1;
+          var g = actx.createGain(); g.gain.value = 0.22;
+          src.connect(bp); bp.connect(g); g.connect(master);
+          src.start();
+        } catch (e) {}
+        tone(300 + n * 18, 0, 0.09, "sine", 0.10, 180);
+      }
+      function missSound() { tone(150, 0, 0.18, "sine", 0.14, 95); }
+      function completeSound() {
+        tone(523, 0, 0.16, "triangle", 0.16);
+        tone(659, 0.09, 0.16, "triangle", 0.16);
+        tone(784, 0.18, 0.24, "triangle", 0.17);
+      }
+      function fanfare() {
+        var notes = [523, 659, 784, 1047];
+        for (var i = 0; i < notes.length; i++) tone(notes[i], i * 0.12, 0.22, "triangle", 0.17);
+        tone(523, 0.52, 0.55, "triangle", 0.13);
+        tone(659, 0.52, 0.55, "triangle", 0.13);
+        tone(784, 0.52, 0.55, "triangle", 0.13);
+        tone(1047, 0.52, 0.6, "triangle", 0.16);
+      }
+
+      /* ===== ベスト記録（localStorage・ダメな環境ではメモリのみ） ===== */
+      var memBest = {};
+      function loadBest(m) {
+        try {
+          var s = window.localStorage.getItem(MODES[m].key);
+          if (s) return JSON.parse(s);
+        } catch (e) {}
+        return memBest[m] || null;
+      }
+      function saveBest(m, rec) {
+        memBest[m] = rec;
+        try { window.localStorage.setItem(MODES[m].key, JSON.stringify(rec)); } catch (e) {}
+      }
+      function isBetter(rec, old) {
+        if (!old) return true;
+        if (rec.time !== old.time) return rec.time < old.time;
+        return rec.miss < old.miss;
+      }
+      function refreshBestLabels() {
+        var bn = loadBest("normal"), bh = loadBest("hard");
+        el("bestNormal").innerHTML = bn
+          ? "きろく： <b>" + bn.time + " びょう</b>"
+          : "きろく： まだ";
+        el("bestHard").innerHTML = bh
+          ? "きろく： <b>" + bh.time + " びょう</b>（いたっ " + bh.miss + " かい）"
+          : "きろく： まだ";
+      }
+
+      /* ===== みかん（SVG）を組み立てる ===== */
+      var NS = "http://www.w3.org/2000/svg";
+      function pol(cx, cy, r, a) { return [cx + r * Math.cos(a), cy + r * Math.sin(a)]; }
+      function segPath(a0, a1) {
+        var p0 = pol(CX, CY, R, a0), p1 = pol(CX, CY, R, a1);
+        return "M " + CX + " " + CY + " L " + p0[0].toFixed(1) + " " + p0[1].toFixed(1) +
+               " A " + R + " " + R + " 0 0 1 " + p1[0].toFixed(1) + " " + p1[1].toFixed(1) + " Z";
+      }
+      function petalPath(a0, a1) {
+        var p0 = pol(CX, CY, R, a0), p1 = pol(CX, CY, R, a1);
+        var c0 = pol(CX, CY, R * 0.55, a0 - 0.14), c1 = pol(CX, CY, R * 0.55, a1 + 0.14);
+        return "M " + CX + " " + CY +
+               " Q " + c0[0].toFixed(1) + " " + c0[1].toFixed(1) + " " + p0[0].toFixed(1) + " " + p0[1].toFixed(1) +
+               " A " + R + " " + R + " 0 0 1 " + p1[0].toFixed(1) + " " + p1[1].toFixed(1) +
+               " Q " + c1[0].toFixed(1) + " " + c1[1].toFixed(1) + " " + CX + " " + CY + " Z";
+      }
+      var petalEls = [], segEls = [], petalRot = [];
+
+      function buildBoard() {
+        var i, a, g, p;
+        // 実（房）: 皮の下に6つの房
+        for (i = 0; i < 6; i++) {
+          a = (-90 + i * 60) * Math.PI / 180;
+          p = document.createElementNS(NS, "path");
+          p.setAttribute("d", segPath(a - Math.PI / 6, a + Math.PI / 6));
+          p.setAttribute("fill", SEG_COLORS[i % 2]);
+          p.setAttribute("stroke", "#fff6e6");
+          p.setAttribute("stroke-width", "4");
+          p.classList.add("seg");
+          fruitLayer.appendChild(p);
+          segEls.push(p);
+        }
+        var center = document.createElementNS(NS, "circle");
+        center.setAttribute("cx", CX); center.setAttribute("cy", CY);
+        center.setAttribute("r", 15); center.setAttribute("fill", "#fff3da");
+        fruitLayer.appendChild(center);
+
+        // 皮6枚
+        for (i = 0; i < 6; i++) {
+          a = (-90 + i * 60) * Math.PI / 180;
+          var a0 = a - 30.5 * Math.PI / 180, a1 = a + 30.5 * Math.PI / 180;
+          g = document.createElementNS(NS, "g");
+          g.classList.add("petal");
+          g.setAttribute("tabindex", "0");
+          g.setAttribute("role", "button");
+          g.setAttribute("aria-label", "みかんの かわを むく");
+          var hinge = pol(CX, CY, R, a);
+          g.style.transformOrigin = hinge[0].toFixed(1) + "px " + hinge[1].toFixed(1) + "px";
+          p = document.createElementNS(NS, "path");
+          p.setAttribute("d", petalPath(a0, a1));
+          p.setAttribute("fill", PEEL_COLORS[i]);
+          p.classList.add("peelpath");
+          g.appendChild(p);
+          if (i === 0) {
+            // てっぺんの皮にはヘタと葉っぱも一緒に付ける
+            var stem = document.createElementNS(NS, "circle");
+            stem.setAttribute("cx", CX); stem.setAttribute("cy", CY - R + 3);
+            stem.setAttribute("r", 7); stem.setAttribute("fill", "#7a4a21");
+            g.appendChild(stem);
+            var leaf = document.createElementNS(NS, "path");
+            leaf.setAttribute("d", "M " + (CX + 3) + " " + (CY - R + 1) +
+              " Q " + (CX + 24) + " " + (CY - R - 12) + " " + (CX + 33) + " " + (CY - R - 4) +
+              " Q " + (CX + 22) + " " + (CY - R + 7) + " " + (CX + 3) + " " + (CY - R + 1) + " Z");
+            leaf.setAttribute("fill", "#4d9b47");
+            g.appendChild(leaf);
+          }
+          // はがれたときに先端が一番下に来る回転方向を選ぶ
+          var vx = CX - hinge[0], vy = CY - hinge[1];
+          function tipY(phi) {
+            var r = phi * Math.PI / 180;
+            return hinge[1] + vx * Math.sin(r) + vy * Math.cos(r);
+          }
+          function tipX(phi) {
+            var r = phi * Math.PI / 180;
+            return hinge[0] + vx * Math.cos(r) - vy * Math.sin(r);
+          }
+          var yPlus = tipY(150), yMinus = tipY(-150), rot;
+          if (Math.abs(yPlus - yMinus) < 2) {
+            rot = (hinge[0] >= CX ? (tipX(150) >= tipX(-150) ? 150 : -150)
+                                  : (tipX(150) <= tipX(-150) ? 150 : -150));
+          } else {
+            rot = yPlus > yMinus ? 150 : -150;
+          }
+          petalRot.push(rot);
+          (function (idx, grp) {
+            grp.addEventListener("click", function () { peelPetal(idx); });
+            grp.addEventListener("keydown", function (ev) {
+              if (ev.key === "Enter" || ev.key === " ") { ev.preventDefault(); peelPetal(idx); }
+            });
+          })(i, g);
+          peelLayer.appendChild(g);
+          petalEls.push(g);
+        }
+        // 実をタップした判定（むずかしいだけミスになる）
+        fruitLayer.addEventListener("click", function () { fruitTap(); });
+      }
+
+      /* ===== 表示の更新 ===== */
+      function suggested() {
+        for (var i = 0; i < ORDER.length; i++) if (!peeled[ORDER[i]]) return ORDER[i];
+        return -1;
+      }
+      function updateGuide() {
+        for (var i = 0; i < 6; i++) petalEls[i].classList.remove("guide", "hint");
+        var s = suggested();
+        if (s < 0) return;
+        // ふつうは常時つぎの皮が光る。むずかしいは最初の1枚だけ案内する。
+        if (mode === "normal" || peelCount === 0) petalEls[s].classList.add("guide");
+      }
+      function updateDots() {
+        var total = MODES[mode].total, html = "";
+        for (var i = 0; i < total; i++) {
+          var cls = i < mikanIndex ? "d-done" : (i === mikanIndex ? "d-now" : "d-todo");
+          html += '<span class="' + cls + '">●</span>';
+        }
+        dots.innerHTML = html;
+      }
+      function setMsg(t) { msg.textContent = t; }
+
+      /* ===== ヒント（約7秒無操作で金色に光る） ===== */
+      function resetIdle() {
+        if (idleId) { clearTimeout(idleId); idleId = null; }
+        if (!playing || locked) return;
+        idleId = setTimeout(function () {
+          var s = suggested();
+          if (s >= 0 && playing && !locked) {
+            petalEls[s].classList.remove("guide");
+            petalEls[s].classList.add("hint");
+          }
+        }, 7000);
+      }
+
+      /* ===== タイマー ===== */
+      function elapsedSec() {
+        if (!startTime) return 0;
+        return Math.floor((Date.now() - startTime) / 1000);
+      }
+      function startTimer() {
+        stopTimer();
+        timerId = setInterval(function () { timeNum.textContent = elapsedSec(); }, 250);
+      }
+      function stopTimer() { if (timerId) { clearInterval(timerId); timerId = null; } }
+
+      /* ===== ゲームの進行 ===== */
+      function resetMikan() {
+        peeled = [false, false, false, false, false, false];
+        peelCount = 0;
+        countNum.textContent = "0";
+        boardWrap.classList.add("notrans");
+        for (var i = 0; i < 6; i++) {
+          petalEls[i].classList.remove("peeled", "guide", "hint");
+          petalEls[i].style.transform = "";
+          petalEls[i].setAttribute("aria-label", "みかんの かわを むく");
+          segEls[i].style.transform = "";
+        }
+        // 強制リフローでトランジション無効を確定させてから戻す
+        void board.getBoundingClientRect();
+        boardWrap.classList.remove("notrans");
+        updateDots();
+        updateGuide();
+        resetIdle();
+      }
+
+      function peelPetal(idx) {
+        ensureAudio();
+        if (!playing || locked || peeled[idx]) return;
+        if (!startTime) { startTime = Date.now(); startTimer(); }
+        peeled[idx] = true;
+        peelCount++;
+        var g = petalEls[idx];
+        g.classList.remove("guide", "hint");
+        g.classList.add("peeled");
+        g.style.transform = "rotate(" + petalRot[idx] + "deg)";
+        g.setAttribute("aria-label", "むけた かわ");
+        countNum.textContent = peelCount;
+        peelSound(peelCount + mikanIndex * 6);
+        if (peelCount >= 6) { completeMikan(); return; }
+        updateGuide();
+        resetIdle();
+      }
+
+      function fruitTap() {
+        if (!playing || locked) return;
+        if (mode !== "hard") return; // ふつうは実をタップしても何も起きない（罰なし）
+        ensureAudio();
+        misses++;
+        missSound();
+        setMsg("いたっ！");
+        if (!reducedMotion) {
+          boardWrap.classList.remove("shake");
+          void boardWrap.offsetWidth;
+          boardWrap.classList.add("shake");
+        }
+        setTimeout(function () { if (playing && !locked) setMsg(""); }, 1200);
+        resetIdle();
+      }
+
+      function completeMikan() {
+        locked = true;
+        completeSound();
+        setMsg("できた！");
+        // 実が房に分かれて少し開く
+        for (var i = 0; i < 6; i++) {
+          var a = (-90 + i * 60) * Math.PI / 180;
+          segEls[i].style.transform =
+            "translate(" + (7 * Math.cos(a)).toFixed(1) + "px," + (7 * Math.sin(a)).toFixed(1) + "px)";
+        }
+        if (!reducedMotion) {
+          mikanAll.classList.remove("celebrate");
+          void mikanAll.getBoundingClientRect;
+          mikanAll.classList.add("celebrate");
+        }
+        setTimeout(function () {
+          mikanAll.classList.remove("celebrate");
+          if (mikanIndex + 1 < MODES[mode].total) {
+            mikanIndex++;
+            boardWrap.classList.add("fading");
+            setTimeout(function () {
+              resetMikan();
+              setMsg("");
+              boardWrap.classList.remove("fading");
+              locked = false;
+              resetIdle();
+            }, 260);
+          } else {
+            finishSet();
+          }
+        }, 1150);
+      }
+
+      function finishSet() {
+        playing = false;
+        stopTimer();
+        if (idleId) { clearTimeout(idleId); idleId = null; }
+        var sec = elapsedSec();
+        var stars = starsFor(mode, sec, misses);
+        var rec = { time: sec, miss: misses };
+        var old = loadBest(mode);
+        var isNew = isBetter(rec, old);
+        if (isNew) saveBest(mode, rec);
+
+        fanfare();
+        launchConfetti();
+
+        var starHtml = "";
+        for (var i = 0; i < 3; i++) {
+          starHtml += i < stars ? "★" : '<span class="off">★</span>';
+        }
+        el("resStars").innerHTML = starHtml;
+        el("resTime").textContent = sec;
+        el("resMiss").textContent = mode === "hard" ? "いたっ " + misses + " かい" : "";
+        el("resBest").textContent = isNew
+          ? "きろく こうしん！"
+          : (old ? "きろく： " + old.time + " びょう" : "");
+        setMsg("");
+        board.setAttribute("hidden", "");
+        resultCard.hidden = false;
+        refreshBestLabels();
+      }
+
+      function startSet(m) {
+        ensureAudio();
+        mode = m;
+        mikanIndex = 0;
+        misses = 0;
+        startTime = null;
+        locked = false;
+        playing = true;
+        stopTimer();
+        timeNum.textContent = "0";
+        titleScreen.hidden = true;
+        gameScreen.hidden = false;
+        resultCard.hidden = true;
+        board.removeAttribute("hidden");
+        resetMikan();
+        setMsg("かわを むこう！");
+        setTimeout(function () { if (playing && !locked) setMsg(""); }, 2200);
+      }
+
+      function toTitle() {
+        playing = false;
+        locked = false;
+        stopTimer();
+        if (idleId) { clearTimeout(idleId); idleId = null; }
+        gameScreen.hidden = true;
+        titleScreen.hidden = false;
+        refreshBestLabels();
+      }
+
+      /* ===== 紙吹雪（動きを減らす設定では出さない） ===== */
+      var cvs = el("confetti"), cctx = cvs.getContext("2d");
+      var pieces = [], confettiRaf = null, confettiUntil = 0;
+      function launchConfetti() {
+        if (reducedMotion) return;
+        cvs.width = window.innerWidth; cvs.height = window.innerHeight;
+        cvs.hidden = false;
+        var colors = ["#ff9e1b", "#ffbf69", "#4d9b47", "#ffd60a", "#ff7d9c", "#fff3da"];
+        pieces = [];
+        for (var i = 0; i < 110; i++) {
+          pieces.push({
+            x: Math.random() * cvs.width,
+            y: -20 - Math.random() * cvs.height * 0.35,
+            w: 6 + Math.random() * 6, h: 8 + Math.random() * 8,
+            vy: 1.6 + Math.random() * 2.4, vx: -0.8 + Math.random() * 1.6,
+            rot: Math.random() * Math.PI, vr: -0.12 + Math.random() * 0.24,
+            color: colors[i % colors.length]
+          });
+        }
+        confettiUntil = Date.now() + 2300;
+        if (confettiRaf) cancelAnimationFrame(confettiRaf);
+        confettiStep();
+      }
+      function confettiStep() {
+        cctx.clearRect(0, 0, cvs.width, cvs.height);
+        var alive = false;
+        for (var i = 0; i < pieces.length; i++) {
+          var p = pieces[i];
+          p.x += p.vx; p.y += p.vy; p.rot += p.vr;
+          if (p.y < cvs.height + 24) alive = true;
+          cctx.save();
+          cctx.translate(p.x, p.y); cctx.rotate(p.rot);
+          cctx.fillStyle = p.color;
+          cctx.fillRect(-p.w / 2, -p.h / 2, p.w, p.h);
+          cctx.restore();
+        }
+        if (alive && Date.now() < confettiUntil + 1200) {
+          confettiRaf = requestAnimationFrame(confettiStep);
+        } else {
+          cctx.clearRect(0, 0, cvs.width, cvs.height);
+          cvs.hidden = true;
+          confettiRaf = null;
+        }
+      }
+
+      /* ===== イベント ===== */
+      el("modeNormal").addEventListener("click", function () { startSet("normal"); });
+      el("modeHard").addEventListener("click", function () { startSet("hard"); });
+      el("backBtn").addEventListener("click", toTitle);
+      el("toTitleBtn").addEventListener("click", toTitle);
+      el("againBtn").addEventListener("click", function () { startSet(mode); });
+      boardWrap.addEventListener("pointerdown", function () { if (playing) resetIdle(); });
+
+      buildBoard();
+      refreshBestLabels();
+    })();
+    </script>
+  </body>
+</html>

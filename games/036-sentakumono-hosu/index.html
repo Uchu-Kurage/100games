@@ -1,0 +1,694 @@
+<!doctype html>
+<html lang="ja">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+    <meta name="color-scheme" content="light dark" />
+    <link rel="icon" href="data:," />
+    <title>せんたくもの ほす</title>
+    <style>
+      button, [role="button"], select, summary, input:not([type="checkbox"], [type="radio"]) { min-height: 2rem; }
+      * { box-sizing: border-box; }
+      :root {
+        --sky1: #a8dcff;
+        --sky2: #e8f7ff;
+        --ground: #ffe9c9;
+        --ink: #23405a;
+        --ink-soft: #4a6a86;
+        --panel: #ffffff;
+        --panel-line: #cfe3f2;
+        --accent: #ff8a3d;
+        --accent-dark: #e06f1f;
+        --gold: #ffcf3f;
+        --gold-glow: rgba(255, 190, 30, 0.85);
+        --good: #3fae5a;
+        --line-color: #8a6a45;
+        --pole: #b08954;
+        --basket: #f2b25c;
+        --basket-dark: #d18f33;
+        --shadow: rgba(35, 64, 90, 0.18);
+      }
+      @media (prefers-color-scheme: dark) {
+        :root {
+          --sky1: #173d5c;
+          --sky2: #0e2a42;
+          --ground: #2c4257;
+          --ink: #eaf4ff;
+          --ink-soft: #a9c4dc;
+          --panel: #1d3448;
+          --panel-line: #33506b;
+          --accent: #ffa25e;
+          --accent-dark: #ff8a3d;
+          --gold: #ffd94d;
+          --gold-glow: rgba(255, 200, 40, 0.8);
+          --good: #6fce85;
+          --line-color: #c9a06a;
+          --pole: #c9a06a;
+          --basket: #c98d3e;
+          --basket-dark: #a06c26;
+          --shadow: rgba(0, 0, 0, 0.45);
+        }
+      }
+      html, body { height: 100%; }
+      body {
+        margin: 0;
+        font-family: "Hiragino Maru Gothic ProN", "Hiragino Sans", "Noto Sans JP", "Yu Gothic", sans-serif;
+        color: var(--ink);
+        background: var(--sky2);
+        -webkit-tap-highlight-color: transparent;
+      }
+      .view { display: none; }
+      .view.active { display: flex; flex-direction: column; min-height: 100dvh; }
+
+      /* ---------- スタート画面 ---------- */
+      #startView { align-items: center; padding: 20px 16px 32px; background: linear-gradient(180deg, var(--sky1), var(--sky2) 70%); overflow-y: auto; }
+      .title-art { width: min(320px, 80vw); margin-top: 8px; }
+      h1.game-title { font-size: 2rem; margin: 10px 0 2px; letter-spacing: 0.08em; text-align: center; }
+      .title-sub { margin: 0 0 18px; color: var(--ink-soft); font-size: 1rem; }
+      .mode-buttons { display: flex; gap: 14px; flex-wrap: wrap; justify-content: center; width: 100%; max-width: 430px; }
+      .mode-btn {
+        flex: 1 1 170px; min-height: 92px; border: none; border-radius: 20px; cursor: pointer;
+        background: var(--panel); color: var(--ink); box-shadow: 0 4px 0 var(--panel-line), 0 8px 16px var(--shadow);
+        font-family: inherit; padding: 12px 10px;
+      }
+      .mode-btn:active { transform: translateY(3px); box-shadow: 0 1px 0 var(--panel-line); }
+      .mode-btn .mode-name { display: block; font-size: 1.6rem; font-weight: 700; }
+      .mode-btn .mode-desc { display: block; font-size: 0.95rem; color: var(--ink-soft); margin-top: 4px; }
+      .mode-btn.hard .mode-name { color: var(--accent-dark); }
+      .best-box {
+        margin-top: 18px; background: var(--panel); border: 2px solid var(--panel-line); border-radius: 16px;
+        padding: 10px 18px; font-size: 1.05rem; line-height: 1.7; min-width: min(320px, 86vw); text-align: center;
+      }
+      .best-box .best-num { font-size: 1.35rem; font-weight: 700; }
+      .parent-box {
+        margin-top: 22px; max-width: 560px; background: var(--panel); border-radius: 16px;
+        border: 2px solid var(--panel-line); padding: 16px 20px; font-size: 0.95rem; line-height: 1.8; color: var(--ink);
+      }
+      .parent-box h2 { font-size: 1.05rem; margin: 0 0 6px; }
+      .parent-box p { margin: 0 0 8px; }
+      .parent-box p:last-child { margin-bottom: 0; }
+
+      /* ---------- ゲーム画面 ---------- */
+      #gameView { background: linear-gradient(180deg, var(--sky1), var(--sky2)); }
+      /* 上部エリア: 高さ固定。中の表示が変わっても盤面は動かない */
+      #topArea {
+        flex: 0 0 auto; height: 118px; padding: 8px 14px 6px;
+        display: flex; flex-direction: column; gap: 4px;
+      }
+      .top-row { display: flex; align-items: center; justify-content: space-between; gap: 10px; height: 58px; }
+      .count-wrap { display: flex; align-items: baseline; gap: 8px; }
+      .count-label { font-size: 1rem; color: var(--ink-soft); }
+      .count-num { font-size: 2.6rem; font-weight: 800; line-height: 1; min-width: 2.2ch; text-align: right; }
+      .count-total { font-size: 1.3rem; color: var(--ink-soft); font-weight: 700; }
+      .top-right { text-align: right; }
+      .mode-tag { font-size: 1rem; font-weight: 700; background: var(--panel); border: 2px solid var(--panel-line); border-radius: 999px; padding: 3px 12px; display: inline-block; }
+      .time-label { font-size: 0.95rem; color: var(--ink-soft); margin-top: 2px; }
+      .time-label .time-num { font-size: 1.15rem; font-weight: 700; color: var(--ink); }
+      /* お手本の並び順（むずかしい用に場所を常に確保） */
+      #orderStrip { height: 42px; display: flex; align-items: center; gap: 4px; overflow: hidden; }
+      #orderStrip .order-cap { font-size: 0.85rem; color: var(--ink-soft); margin-right: 1px; white-space: nowrap; flex: 0 0 auto; }
+      .order-item {
+        height: 38px; max-width: 38px; border-radius: 10px; background: var(--panel); flex: 1 1 0; min-width: 0;
+        border: 2px solid var(--panel-line); display: flex; align-items: center; justify-content: center;
+      }
+      .order-item svg { width: 29px; height: 29px; }
+      .order-item.next { border-color: var(--accent); box-shadow: 0 0 0 2px var(--accent); }
+      .order-item.done { opacity: 0.35; }
+      #orderStrip.normal-mode .order-item, #orderStrip.normal-mode .order-cap { visibility: hidden; }
+
+      /* 盤面（物干し） */
+      #board {
+        position: relative; flex: 1 1 auto; min-height: 240px; margin: 0 10px;
+        border-radius: 18px; overflow: hidden;
+        background: linear-gradient(180deg, rgba(255,255,255,0.25), rgba(255,255,255,0) 40%);
+      }
+      .sun { position: absolute; top: 12px; right: 16px; width: 52px; height: 52px; border-radius: 50%; background: #ffd94d; box-shadow: 0 0 24px rgba(255, 210, 60, 0.8); }
+      .cloud { position: absolute; background: rgba(255,255,255,0.85); border-radius: 999px; }
+      @media (prefers-color-scheme: dark) { .cloud { background: rgba(255,255,255,0.14); } .sun { background: #f4e3a1; box-shadow: 0 0 18px rgba(244,227,161,0.5); } }
+      .cloud.c1 { top: 18px; left: 8%; width: 92px; height: 26px; }
+      .cloud.c2 { top: 44px; left: 22%; width: 60px; height: 20px; }
+      .pole { position: absolute; top: 26px; bottom: 46px; width: 9px; border-radius: 5px; background: var(--pole); }
+      .pole.left { left: 4.5%; }
+      .pole.right { right: 4.5%; }
+      .pole::after { content: ""; position: absolute; top: -8px; left: 50%; transform: translateX(-50%); width: 20px; height: 9px; border-radius: 5px; background: var(--pole); }
+      #clothesLine { position: absolute; top: 34px; left: 4.5%; right: 4.5%; height: 5px; border-radius: 3px; background: var(--line-color); }
+      .railing { position: absolute; left: 0; right: 0; bottom: 0; height: 44px; border-top: 6px solid var(--pole); background: repeating-linear-gradient(90deg, var(--pole) 0 6px, transparent 6px 54px); opacity: 0.85; }
+      #slots { position: absolute; top: 30px; left: 6.5%; right: 6.5%; display: flex; justify-content: space-between; }
+      .slot { flex: 1 1 0; display: flex; justify-content: center; }
+      .hung { position: relative; transform-origin: 50% 0; animation: sway 3.4s ease-in-out infinite; }
+      .hung svg { display: block; width: 100%; height: auto; filter: drop-shadow(0 3px 3px rgba(35,64,90,0.18)); }
+      @keyframes sway { 0%, 100% { transform: rotate(-2.4deg); } 50% { transform: rotate(2.4deg); } }
+
+      /* 洗濯かご */
+      #basketArea { flex: 0 0 auto; padding: 8px 12px calc(12px + env(safe-area-inset-bottom)); }
+      .basket {
+        background: linear-gradient(180deg, var(--basket), var(--basket-dark));
+        border-radius: 18px; padding: 12px 10px 14px;
+        box-shadow: inset 0 3px 0 rgba(255,255,255,0.35), 0 6px 14px var(--shadow);
+        transition: box-shadow 0.3s;
+      }
+      .basket.hint-glow { box-shadow: 0 0 0 4px var(--gold), 0 0 26px 8px var(--gold-glow); }
+      #basketGrid { display: grid; grid-template-columns: repeat(5, 1fr); gap: 8px; }
+      #basketGrid.hard { grid-template-columns: repeat(4, 1fr); }
+      .laundry-btn {
+        border: none; border-radius: 14px; background: var(--panel); cursor: pointer; padding: 6px 4px 4px;
+        min-height: 76px; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 1px;
+        box-shadow: 0 3px 0 var(--panel-line); font-family: inherit; color: var(--ink);
+      }
+      .laundry-btn svg { width: 52px; height: 52px; pointer-events: none; }
+      .laundry-btn .item-name { font-size: 0.8rem; color: var(--ink-soft); pointer-events: none; }
+      .laundry-btn:active { transform: translateY(2px); box-shadow: 0 1px 0 var(--panel-line); }
+      .laundry-btn.hung-done { visibility: hidden; pointer-events: none; }
+      .laundry-btn.hint-glow { box-shadow: 0 0 0 4px var(--gold), 0 0 22px 6px var(--gold-glow); }
+      .laundry-btn.shake { animation: shake 0.4s ease; }
+      @keyframes shake { 0%, 100% { transform: translateX(0); } 25% { transform: translateX(-6px); } 75% { transform: translateX(6px); } }
+      .fly-clone { position: fixed; z-index: 60; pointer-events: none; }
+      .fly-clone svg { width: 100%; height: 100%; }
+
+      /* 結果カード */
+      #resultOverlay {
+        position: fixed; inset: 0; display: none; align-items: center; justify-content: center;
+        background: rgba(20, 40, 60, 0.35); z-index: 80; padding: 16px;
+      }
+      #resultOverlay.show { display: flex; }
+      .result-card {
+        background: var(--panel); border-radius: 22px; padding: 20px 22px 18px; text-align: center;
+        width: min(340px, 92vw); max-height: 92dvh; overflow-y: auto; box-shadow: 0 14px 34px var(--shadow);
+      }
+      .result-done { font-size: 1.7rem; font-weight: 800; margin: 0 0 2px; }
+      .result-stars { font-size: 2.6rem; letter-spacing: 0.12em; color: var(--gold); line-height: 1.15; margin: 2px 0; text-shadow: 0 2px 0 rgba(180,130,0,0.35); }
+      .result-stars .off { color: var(--panel-line); text-shadow: none; }
+      .result-line { font-size: 1.15rem; margin: 3px 0; }
+      .result-line .big { font-size: 1.6rem; font-weight: 800; }
+      .result-best { font-size: 1rem; color: var(--accent-dark); font-weight: 700; min-height: 1.4em; margin: 2px 0 6px; }
+      .result-btns { display: flex; flex-direction: column; gap: 9px; margin-top: 8px; }
+      .result-btns button {
+        border: none; border-radius: 14px; min-height: 52px; font-family: inherit; font-size: 1.2rem; font-weight: 700; cursor: pointer;
+      }
+      #againBtn { background: var(--accent); color: #fff; box-shadow: 0 4px 0 var(--accent-dark); }
+      #againBtn:active { transform: translateY(3px); box-shadow: 0 1px 0 var(--accent-dark); }
+      #backBtn { background: var(--panel); color: var(--ink-soft); border: 2px solid var(--panel-line); }
+      .confetti-piece { position: fixed; top: -14px; z-index: 70; pointer-events: none; border-radius: 2px; }
+
+      @media (prefers-reduced-motion: reduce) {
+        .hung { animation: none; }
+        .laundry-btn.shake { animation: none; }
+      }
+      @media (max-width: 380px) {
+        .count-num { font-size: 2.2rem; }
+        .laundry-btn svg { width: 44px; height: 44px; }
+        .laundry-btn { min-height: 66px; }
+      }
+    </style>
+  </head>
+  <body>
+    <!-- スタート画面 -->
+    <section id="startView" class="view active" aria-label="タイトル">
+      <svg class="title-art" viewBox="0 0 320 130" aria-hidden="true">
+        <line x1="20" y1="26" x2="300" y2="26" stroke="#8a6a45" stroke-width="5" stroke-linecap="round"/>
+        <rect x="14" y="18" width="10" height="100" rx="4" fill="#b08954"/>
+        <rect x="296" y="18" width="10" height="100" rx="4" fill="#b08954"/>
+        <g>
+          <rect x="52" y="16" width="10" height="20" rx="4" fill="#f4b942" stroke="#c78f1d" stroke-width="1.5"/>
+          <rect x="102" y="16" width="10" height="20" rx="4" fill="#f4b942" stroke="#c78f1d" stroke-width="1.5"/>
+          <path d="M62 34 L46 46 L54 60 L60 54 L60 108 L94 108 L94 54 L100 60 L108 46 L92 34 Q77 46 62 34 Z" fill="#e74c3c"/>
+        </g>
+        <g>
+          <rect x="140" y="16" width="10" height="20" rx="4" fill="#5db3e8" stroke="#2f7fb8" stroke-width="1.5"/>
+          <rect x="196" y="16" width="10" height="20" rx="4" fill="#5db3e8" stroke="#2f7fb8" stroke-width="1.5"/>
+          <path d="M146 34 L212 34 L218 108 L192 108 L179 56 L166 108 L140 108 Z" fill="#3f7fbf"/>
+        </g>
+        <g>
+          <rect x="238" y="16" width="10" height="20" rx="4" fill="#7bc47f" stroke="#4a9a4f" stroke-width="1.5"/>
+          <rect x="282" y="16" width="10" height="20" rx="4" fill="#7bc47f" stroke="#4a9a4f" stroke-width="1.5"/>
+          <rect x="240" y="34" width="52" height="70" rx="6" fill="#f6c945"/>
+          <line x1="240" y1="88" x2="292" y2="88" stroke="#d9a41c" stroke-width="4"/>
+        </g>
+      </svg>
+      <h1 class="game-title">せんたくもの ほす</h1>
+      <p class="title-sub">かごの せんたくものを おして ほそう</p>
+      <div class="mode-buttons">
+        <button type="button" class="mode-btn" id="startNormal" aria-label="ふつう モードで あそぶ">
+          <span class="mode-name">ふつう</span>
+          <span class="mode-desc">5まい ・ すきな じゅんばん</span>
+        </button>
+        <button type="button" class="mode-btn hard" id="startHard" aria-label="むずかしい モードで あそぶ">
+          <span class="mode-name">むずかしい</span>
+          <span class="mode-desc">8まい ・ おてほんの じゅんばん</span>
+        </button>
+      </div>
+      <div class="best-box" id="bestBox" aria-label="いままでの きろく"></div>
+      <div class="parent-box">
+        <h2>保護者の方へ（教育的観点）</h2>
+        <p>洗濯物を干すという日常のお手伝いを、そのまま遊びにしたゲームです。洗濯物を1枚ずつ干していく中で、数を数える力と「あと何枚」という見通しを持つ力が育ちます。</p>
+        <p>「むずかしい」では、お手本の並び順を見て順番通りに干す必要があり、順序の理解や、見たものを覚えて再現する力（ワーキングメモリ）の練習になります。洗濯ばさみで留める動きは、指先でつまむ力のイメージにもつながります。</p>
+        <p>制限時間や罰はないので、お子さんが自分のペースで最後までやり切る達成感を味わえます。大人の方は、干し終わるまでの時間とミスの少なさで星ランクと自己ベストが出ますので、一緒に記録更新を目指してみてください。</p>
+      </div>
+    </section>
+
+    <!-- ゲーム画面 -->
+    <section id="gameView" class="view" aria-label="ゲーム">
+      <div id="topArea">
+        <div class="top-row">
+          <div class="count-wrap">
+            <span class="count-label">ほした かず</span>
+            <span class="count-num" id="countNum">0</span>
+            <span class="count-total" id="countTotal">/ 5</span>
+          </div>
+          <div class="top-right">
+            <span class="mode-tag" id="modeTag">ふつう</span>
+            <div class="time-label"><span class="time-num" id="timeNum">0</span> びょう</div>
+          </div>
+        </div>
+        <div id="orderStrip" aria-label="おてほんの じゅんばん"></div>
+      </div>
+      <div id="board" aria-hidden="true">
+        <div class="sun"></div>
+        <div class="cloud c1"></div>
+        <div class="cloud c2"></div>
+        <div class="pole left"></div>
+        <div class="pole right"></div>
+        <div id="clothesLine"></div>
+        <div id="slots"></div>
+        <div class="railing"></div>
+      </div>
+      <div id="basketArea">
+        <div class="basket" id="basket">
+          <div id="basketGrid" role="group" aria-label="せんたく かご"></div>
+        </div>
+      </div>
+    </section>
+
+    <!-- 結果 -->
+    <div id="resultOverlay" role="dialog" aria-label="けっか">
+      <div class="result-card">
+        <p class="result-done">できた！</p>
+        <div class="result-stars" id="resultStars" aria-label="ほしの かず"></div>
+        <p class="result-line"><span class="big" id="resultTime">0</span> びょう</p>
+        <p class="result-line" id="resultMissLine"><span class="big" id="resultMiss">0</span> かい まちがえた</p>
+        <p class="result-best" id="resultBest"></p>
+        <div class="result-btns">
+          <button type="button" id="againBtn">もういちど</button>
+          <button type="button" id="backBtn">モードを かえる</button>
+        </div>
+      </div>
+    </div>
+
+    <script>
+      "use strict";
+      var reducedMotion = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+
+      /* ---------- 洗濯物の絵（自作SVG） ---------- */
+      function shade(hex, amt) {
+        var n = parseInt(hex.slice(1), 16);
+        var r = Math.max(0, Math.min(255, (n >> 16) + amt));
+        var g = Math.max(0, Math.min(255, ((n >> 8) & 255) + amt));
+        var b = Math.max(0, Math.min(255, (n & 255) + amt));
+        return "#" + ((r << 16) | (g << 8) | b).toString(16).padStart(6, "0");
+      }
+      function pinsSVG(x1, x2, pinColor) {
+        var dark = shade(pinColor, -50);
+        return '<rect x="' + x1 + '" y="2" width="11" height="24" rx="4" fill="' + pinColor + '" stroke="' + dark + '" stroke-width="1.5"/>' +
+               '<rect x="' + x2 + '" y="2" width="11" height="24" rx="4" fill="' + pinColor + '" stroke="' + dark + '" stroke-width="1.5"/>';
+      }
+      function garmentSVG(item, withPins) {
+        var c = item.color, d = shade(c, -45), s = 'stroke="' + d + '" stroke-width="2.5" stroke-linejoin="round"';
+        var inner = "";
+        if (item.type === "shirt") {
+          inner = '<path d="M42 30 L22 44 L31 62 L39 55 L39 106 L81 106 L81 55 L89 62 L98 44 L78 30 Q60 44 42 30 Z" fill="' + c + '" ' + s + '/>' +
+                  '<path d="M48 32 Q60 42 72 32" fill="none" stroke="' + d + '" stroke-width="2.5"/>';
+          if (withPins) inner = pinsSVG(40, 69, "#f4b942") + '<g transform="translate(0,10)">' + inner + "</g>";
+        } else if (item.type === "pants") {
+          inner = '<path d="M38 26 L82 26 L89 108 L69 108 L60 54 L51 108 L31 108 Z" fill="' + c + '" ' + s + '/>' +
+                  '<rect x="36" y="22" width="48" height="11" rx="3" fill="' + d + '"/>';
+          if (withPins) inner = pinsSVG(38, 71, "#5db3e8") + '<g transform="translate(0,12)">' + inner + "</g>";
+        } else if (item.type === "towel") {
+          inner = '<rect x="30" y="26" width="60" height="78" rx="7" fill="' + c + '" ' + s + '/>' +
+                  '<line x1="30" y1="86" x2="90" y2="86" stroke="' + d + '" stroke-width="4"/>' +
+                  '<line x1="30" y1="94" x2="90" y2="94" stroke="' + d + '" stroke-width="2.5"/>';
+          if (withPins) inner = pinsSVG(34, 75, "#7bc47f") + '<g transform="translate(0,12)">' + inner + "</g>";
+        } else if (item.type === "socks") {
+          inner = '<path d="M36 24 L54 24 L54 56 Q54 63 61 67 Q72 73 67 85 Q62 96 48 91 Q35 86 36 70 Z" fill="' + c + '" ' + s + '/>' +
+                  '<path d="M64 24 L82 24 L82 56 Q82 63 89 67 Q100 73 95 85 Q90 96 76 91 Q63 86 64 70 Z" fill="' + c + '" ' + s + '/>' +
+                  '<line x1="36" y1="34" x2="54" y2="34" stroke="' + d + '" stroke-width="3"/>' +
+                  '<line x1="64" y1="34" x2="82" y2="34" stroke="' + d + '" stroke-width="3"/>';
+          if (withPins) inner = pinsSVG(38, 70, "#e88bb0") + '<g transform="translate(0,12)">' + inner + "</g>";
+        } else { /* hankachi */
+          inner = '<rect x="31" y="29" width="58" height="58" rx="6" fill="' + c + '" ' + s + '/>' +
+                  '<rect x="39" y="37" width="42" height="42" rx="4" fill="none" stroke="' + d + '" stroke-width="2" stroke-dasharray="5 4"/>' +
+                  '<circle cx="60" cy="58" r="6" fill="' + d + '" opacity="0.55"/>';
+          if (withPins) inner = pinsSVG(35, 74, "#b48ce8") + '<g transform="translate(0,12)">' + inner + "</g>";
+        }
+        return '<svg viewBox="0 0 120 120" aria-hidden="true">' + inner + "</svg>";
+      }
+
+      var CATALOG = {
+        "shirt-red":    { id: "shirt-red",    type: "shirt", color: "#e74c3c", name: "あかい しゃつ" },
+        "pants-blue":   { id: "pants-blue",   type: "pants", color: "#3f7fbf", name: "あおい ずぼん" },
+        "towel-yellow": { id: "towel-yellow", type: "towel", color: "#f6c945", name: "きいろい たおる" },
+        "socks-green":  { id: "socks-green",  type: "socks", color: "#58b368", name: "みどりの くつした" },
+        "hanka-pink":   { id: "hanka-pink",   type: "hanka", color: "#f2a7c3", name: "ももいろの はんかち" },
+        "shirt-blue":   { id: "shirt-blue",   type: "shirt", color: "#4aa3e0", name: "あおい しゃつ" },
+        "pants-green":  { id: "pants-green",  type: "pants", color: "#3fae8a", name: "みどりの ずぼん" },
+        "towel-white":  { id: "towel-white",  type: "towel", color: "#f4f6f8", name: "しろい たおる" }
+      };
+      var NORMAL_IDS = ["shirt-red", "pants-blue", "towel-yellow", "socks-green", "hanka-pink"];
+      var HARD_IDS = ["shirt-red", "pants-blue", "towel-yellow", "socks-green", "hanka-pink", "shirt-blue", "pants-green", "towel-white"];
+
+      /* 星の基準（コード内に明記）
+         ふつう(5まい): 星3 = 40びょう以内 / 星2 = 90びょう以内 / それ以外は星1（ミスなし）
+         むずかしい(8まい): 星3 = 90びょう以内 かつ ミス2かい以内 / 星2 = 180びょう以内 かつ ミス6かい以内 / それ以外は星1 */
+      function calcStars(mode, sec, miss) {
+        if (mode === "hard") {
+          if (sec <= 90 && miss <= 2) return 3;
+          if (sec <= 180 && miss <= 6) return 2;
+          return 1;
+        }
+        if (sec <= 40) return 3;
+        if (sec <= 90) return 2;
+        return 1;
+      }
+
+      /* ---------- ベスト保存（localStorage、失敗時はその場限り） ---------- */
+      var memBest = {};
+      function bestKey(mode) { return "sentakumono-hosu-best-v1-" + mode; }
+      function loadBest(mode) {
+        if (memBest[mode]) return memBest[mode];
+        try {
+          var raw = localStorage.getItem(bestKey(mode));
+          if (raw) { memBest[mode] = JSON.parse(raw); return memBest[mode]; }
+        } catch (e) {}
+        return null;
+      }
+      function saveBest(mode, rec) {
+        memBest[mode] = rec;
+        try { localStorage.setItem(bestKey(mode), JSON.stringify(rec)); } catch (e) {}
+      }
+      function isBetter(rec, old) {
+        if (!old) return true;
+        if (rec.sec !== old.sec) return rec.sec < old.sec;
+        return rec.miss < old.miss;
+      }
+
+      /* ---------- 音（Web Audio） ---------- */
+      var audioCtx = null;
+      function ensureAudio() {
+        if (!audioCtx) {
+          try { audioCtx = new (window.AudioContext || window.webkitAudioContext)(); } catch (e) { audioCtx = null; }
+        }
+        if (audioCtx && audioCtx.state === "suspended") { audioCtx.resume(); }
+      }
+      function tone(freq, t0, dur, type, vol) {
+        if (!audioCtx) return;
+        var t = audioCtx.currentTime + t0;
+        var o = audioCtx.createOscillator(), g = audioCtx.createGain();
+        o.type = type; o.frequency.setValueAtTime(freq, t);
+        g.gain.setValueAtTime(0.0001, t);
+        g.gain.exponentialRampToValueAtTime(vol, t + 0.015);
+        g.gain.exponentialRampToValueAtTime(0.0001, t + dur);
+        o.connect(g); g.connect(audioCtx.destination);
+        o.start(t); o.stop(t + dur + 0.05);
+      }
+      function noiseBurst(t0, dur, vol, freqFrom, freqTo) {
+        if (!audioCtx) return;
+        var t = audioCtx.currentTime + t0;
+        var len = Math.max(1, Math.floor(audioCtx.sampleRate * dur));
+        var buf = audioCtx.createBuffer(1, len, audioCtx.sampleRate);
+        var data = buf.getChannelData(0);
+        for (var i = 0; i < len; i++) data[i] = Math.random() * 2 - 1;
+        var src = audioCtx.createBufferSource(); src.buffer = buf;
+        var f = audioCtx.createBiquadFilter(); f.type = "bandpass"; f.Q.value = 1.1;
+        f.frequency.setValueAtTime(freqFrom, t);
+        f.frequency.exponentialRampToValueAtTime(freqTo, t + dur);
+        var g = audioCtx.createGain();
+        g.gain.setValueAtTime(0.0001, t);
+        g.gain.exponentialRampToValueAtTime(vol, t + 0.03);
+        g.gain.exponentialRampToValueAtTime(0.0001, t + dur);
+        src.connect(f); f.connect(g); g.connect(audioCtx.destination);
+        src.start(t); src.stop(t + dur + 0.05);
+      }
+      function playPachin(n) { /* 洗濯ばさみのパチン。干した回数で少し音程が上がる */
+        noiseBurst(0, 0.06, 0.20, 2600, 1800);
+        tone(620 + n * 55, 0, 0.09, "square", 0.06);
+        tone(880 + n * 60, 0.02, 0.10, "triangle", 0.10);
+      }
+      function playSwish() { noiseBurst(0.05, 0.7, 0.045, 420, 980); } /* 風のそよぎ */
+      function playWrong() { tone(196, 0, 0.16, "triangle", 0.10); tone(165, 0.05, 0.18, "triangle", 0.08); }
+      function playFanfare() {
+        var notes = [523, 659, 784, 1047];
+        for (var i = 0; i < notes.length; i++) tone(notes[i], i * 0.13, 0.34, "triangle", 0.14);
+        tone(1319, 0.55, 0.5, "triangle", 0.12);
+        noiseBurst(0.1, 1.0, 0.03, 500, 1100);
+      }
+
+      /* ---------- 状態 ---------- */
+      var $ = function (id) { return document.getElementById(id); };
+      var state = {
+        mode: "normal", items: [], order: [], hung: 0, miss: 0,
+        startAt: null, timerId: null, idleId: null, finished: false, flying: false
+      };
+
+      function shuffle(arr) {
+        var a = arr.slice();
+        for (var i = a.length - 1; i > 0; i--) {
+          var j = Math.floor(Math.random() * (i + 1));
+          var t = a[i]; a[i] = a[j]; a[j] = t;
+        }
+        return a;
+      }
+      function elapsedSec() {
+        if (!state.startAt) return 0;
+        return Math.floor((Date.now() - state.startAt) / 1000);
+      }
+      function startTimerIfNeeded() {
+        if (state.startAt) return;
+        state.startAt = Date.now();
+        state.timerId = setInterval(function () { $("timeNum").textContent = elapsedSec(); }, 500);
+      }
+      function stopTimer() { if (state.timerId) { clearInterval(state.timerId); state.timerId = null; } }
+
+      /* 約7秒無操作でヒント（かご全体 or 次の1枚が金色に光る） */
+      function resetIdle() {
+        if (state.idleId) clearTimeout(state.idleId);
+        $("basket").classList.remove("hint-glow");
+        var btns = document.querySelectorAll(".laundry-btn.hint-glow");
+        for (var i = 0; i < btns.length; i++) btns[i].classList.remove("hint-glow");
+        if (state.finished) return;
+        state.idleId = setTimeout(showHint, 7000);
+      }
+      function showHint() {
+        if (state.finished) return;
+        if (state.mode === "hard") {
+          var nextId = state.order[state.hung];
+          var btn = document.querySelector('.laundry-btn[data-id="' + nextId + '"]');
+          if (btn) btn.classList.add("hint-glow"); else $("basket").classList.add("hint-glow");
+        } else {
+          $("basket").classList.add("hint-glow");
+        }
+      }
+
+      /* ---------- 画面構築 ---------- */
+      function renderBestBox() {
+        var lines = [];
+        var modes = [["normal", "ふつう"], ["hard", "むずかしい"]];
+        for (var i = 0; i < modes.length; i++) {
+          var b = loadBest(modes[i][0]);
+          if (b) lines.push(modes[i][1] + " の きろく： <span class=\"best-num\">" + b.sec + "</span> びょう" + (modes[i][0] === "hard" ? "（まちがい " + b.miss + " かい）" : ""));
+          else lines.push(modes[i][1] + " の きろく： まだ ない");
+        }
+        $("bestBox").innerHTML = lines.join("<br>");
+      }
+      function showView(id) {
+        var views = document.querySelectorAll(".view");
+        for (var i = 0; i < views.length; i++) views[i].classList.remove("active");
+        $(id).classList.add("active");
+      }
+
+      function startGame(mode) {
+        ensureAudio();
+        state.mode = mode;
+        state.hung = 0; state.miss = 0; state.startAt = null; state.finished = false; state.flying = false;
+        stopTimer();
+        var ids = mode === "hard" ? HARD_IDS : NORMAL_IDS;
+        state.items = shuffle(ids);
+        state.order = mode === "hard" ? shuffle(ids) : ids.slice();
+
+        $("countNum").textContent = "0";
+        $("countTotal").textContent = "/ " + ids.length;
+        $("timeNum").textContent = "0";
+        $("modeTag").textContent = mode === "hard" ? "むずかしい" : "ふつう";
+        $("resultOverlay").classList.remove("show");
+
+        /* 物干しの空き位置 */
+        var slots = $("slots"); slots.innerHTML = "";
+        for (var i = 0; i < ids.length; i++) {
+          var s = document.createElement("div");
+          s.className = "slot"; s.id = "slot-" + i;
+          slots.appendChild(s);
+        }
+        /* お手本の並び順 */
+        var strip = $("orderStrip"); strip.innerHTML = "";
+        strip.className = mode === "hard" ? "" : "normal-mode";
+        strip.id = "orderStrip";
+        var cap = document.createElement("span");
+        cap.className = "order-cap"; cap.textContent = "おてほん";
+        strip.appendChild(cap);
+        for (var j = 0; j < state.order.length; j++) {
+          var oi = document.createElement("div");
+          oi.className = "order-item" + (j === 0 ? " next" : "");
+          oi.id = "order-" + j;
+          oi.innerHTML = garmentSVG(CATALOG[state.order[j]], false);
+          strip.appendChild(oi);
+        }
+        /* 洗濯かご */
+        var grid = $("basketGrid"); grid.innerHTML = "";
+        grid.className = mode === "hard" ? "hard" : "";
+        grid.id = "basketGrid";
+        state.items.forEach(function (id) {
+          var item = CATALOG[id];
+          var btn = document.createElement("button");
+          btn.type = "button";
+          btn.className = "laundry-btn";
+          btn.setAttribute("data-id", id);
+          btn.setAttribute("aria-label", item.name + "を ほす");
+          btn.innerHTML = garmentSVG(item, false) + '<span class="item-name">' + item.name.split(" ").pop() + "</span>";
+          btn.addEventListener("click", function () { onTapItem(id, btn); });
+          grid.appendChild(btn);
+        });
+
+        showView("gameView");
+        resetIdle();
+      }
+
+      function onTapItem(id, btn) {
+        ensureAudio();
+        if (state.finished || state.flying) return;
+        if (btn.classList.contains("hung-done")) return;
+        startTimerIfNeeded();
+        resetIdle();
+        if (state.mode === "hard" && id !== state.order[state.hung]) {
+          state.miss++;
+          playWrong();
+          btn.classList.remove("shake");
+          void btn.offsetWidth;
+          btn.classList.add("shake");
+          return;
+        }
+        flyToLine(id, btn);
+      }
+
+      function flyToLine(id, btn) {
+        var item = CATALOG[id];
+        var slot = $("slot-" + state.hung);
+        if (!slot) return;
+        state.flying = true;
+        var sr = slot.getBoundingClientRect();
+        var targetW = Math.max(38, Math.floor(sr.width * 0.94));
+        var doneCalled = false;
+        var done = function () {
+          if (doneCalled) return;
+          doneCalled = true;
+          btn.classList.add("hung-done");
+          var hung = document.createElement("div");
+          hung.className = "hung";
+          hung.style.width = targetW + "px";
+          hung.style.animationDelay = (Math.random() * -3) + "s";
+          hung.style.animationDuration = (3 + Math.random() * 1.4) + "s";
+          if (reducedMotion) hung.style.animation = "none";
+          hung.innerHTML = garmentSVG(item, true);
+          slot.appendChild(hung);
+          state.hung++;
+          state.flying = false;
+          $("countNum").textContent = state.hung;
+          playPachin(state.hung);
+          playSwish();
+          if (state.mode === "hard") {
+            var prev = $("order-" + (state.hung - 1));
+            if (prev) { prev.classList.remove("next"); prev.classList.add("done"); }
+            var next = $("order-" + state.hung);
+            if (next) next.classList.add("next");
+          }
+          resetIdle();
+          if (state.hung >= state.items.length) finishGame();
+        };
+        if (reducedMotion) { done(); return; }
+        var br = btn.getBoundingClientRect();
+        var clone = document.createElement("div");
+        clone.className = "fly-clone";
+        clone.style.left = br.left + "px";
+        clone.style.top = br.top + "px";
+        clone.style.width = br.width + "px";
+        clone.style.height = br.height + "px";
+        clone.innerHTML = garmentSVG(item, false);
+        document.body.appendChild(clone);
+        var dx = (sr.left + sr.width / 2 - targetW / 2) - br.left;
+        var dy = sr.top - br.top - 4;
+        var anim = clone.animate([
+          { transform: "translate(0,0) scale(1)", opacity: 1 },
+          { transform: "translate(" + dx * 0.5 + "px," + (dy - 60) + "px) scale(0.92)", opacity: 1, offset: 0.55 },
+          { transform: "translate(" + dx + "px," + dy + "px) scale(" + (targetW / br.width) + ")", opacity: 1 }
+        ], { duration: 480, easing: "cubic-bezier(.3,.7,.4,1)" });
+        anim.onfinish = function () { clone.remove(); done(); };
+        anim.oncancel = function () { clone.remove(); done(); };
+      }
+
+      function finishGame() {
+        state.finished = true;
+        stopTimer();
+        if (state.idleId) clearTimeout(state.idleId);
+        var sec = elapsedSec();
+        var stars = calcStars(state.mode, sec, state.miss);
+        var rec = { sec: sec, miss: state.miss };
+        var old = loadBest(state.mode);
+        var isNew = isBetter(rec, old);
+        if (isNew) saveBest(state.mode, rec);
+        setTimeout(function () {
+          playFanfare();
+          if (!reducedMotion) launchConfetti();
+          var starStr = "";
+          for (var i = 0; i < 3; i++) starStr += i < stars ? "★" : '<span class="off">★</span>';
+          $("resultStars").innerHTML = starStr;
+          $("resultStars").setAttribute("aria-label", "ほし " + stars + " つ");
+          $("resultTime").textContent = sec;
+          $("resultMissLine").style.display = state.mode === "hard" ? "" : "none";
+          $("resultMiss").textContent = state.miss;
+          $("resultBest").textContent = isNew ? "きろく こうしん！" : (old ? "きろくは " + old.sec + " びょう" : "");
+          $("resultOverlay").classList.add("show");
+        }, 550);
+      }
+
+      function launchConfetti() {
+        var colors = ["#e74c3c", "#f6c945", "#58b368", "#4aa3e0", "#f2a7c3", "#ff8a3d"];
+        for (var i = 0; i < 56; i++) {
+          (function (i) {
+            var p = document.createElement("div");
+            p.className = "confetti-piece";
+            var size = 6 + Math.random() * 7;
+            p.style.width = size + "px";
+            p.style.height = size * (0.5 + Math.random()) + "px";
+            p.style.left = Math.random() * 100 + "vw";
+            p.style.background = colors[i % colors.length];
+            document.body.appendChild(p);
+            var fall = p.animate([
+              { transform: "translateY(0) rotate(0deg)", opacity: 1 },
+              { transform: "translateY(105vh) translateX(" + (Math.random() * 90 - 45) + "px) rotate(" + (360 + Math.random() * 360) + "deg)", opacity: 0.9 }
+            ], { duration: 2100 + Math.random() * 1300, delay: Math.random() * 350, easing: "cubic-bezier(.2,.6,.4,1)" });
+            fall.onfinish = function () { p.remove(); };
+          })(i);
+        }
+      }
+
+      /* ---------- イベント ---------- */
+      $("startNormal").addEventListener("click", function () { startGame("normal"); });
+      $("startHard").addEventListener("click", function () { startGame("hard"); });
+      $("againBtn").addEventListener("click", function () { startGame(state.mode); });
+      $("backBtn").addEventListener("click", function () {
+        $("resultOverlay").classList.remove("show");
+        renderBestBox();
+        showView("startView");
+      });
+      document.addEventListener("pointerdown", ensureAudio, { passive: true });
+      renderBestBox();
+    </script>
+  </body>
+</html>

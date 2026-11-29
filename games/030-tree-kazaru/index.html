@@ -1,0 +1,791 @@
+<!doctype html>
+<html lang="ja">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+    <meta name="color-scheme" content="light dark" />
+    <link rel="icon" href="data:," />
+    <title>ツリーを かざる</title>
+    <style>
+      :root {
+        --bg: #f2f7ee;
+        --panel: #ffffff;
+        --ink: #2c3a2a;
+        --ink-soft: #5a6b57;
+        --line: #cfdcc8;
+        --accent: #2e7d46;
+        --accent-ink: #ffffff;
+        --gold: #e9a820;
+        --gold-soft: #fdf0cd;
+        --warn: #c0392b;
+        --chip-bg: #eef4e8;
+        --sky: #dcefe2;
+        --shadow: 0 4px 14px rgba(40, 70, 40, 0.14);
+      }
+      @media (prefers-color-scheme: dark) {
+        :root {
+          --bg: #14201a;
+          --panel: #1e2f24;
+          --ink: #e6f0e2;
+          --ink-soft: #a9bfa4;
+          --line: #39503d;
+          --accent: #57b877;
+          --accent-ink: #0e2013;
+          --gold: #f2bc3c;
+          --gold-soft: #4a3a12;
+          --warn: #ff9a8a;
+          --chip-bg: #26392c;
+          --sky: #1b2f38;
+          --shadow: 0 4px 14px rgba(0, 0, 0, 0.45);
+        }
+      }
+      * { box-sizing: border-box; }
+      html, body { margin: 0; padding: 0; }
+      body {
+        background: var(--bg);
+        color: var(--ink);
+        font-family: "Hiragino Maru Gothic ProN", "Hiragino Sans", "Noto Sans JP", sans-serif;
+        -webkit-tap-highlight-color: transparent;
+      }
+      button {
+        font-family: inherit;
+        color: inherit;
+        cursor: pointer;
+        min-height: 44px;
+      }
+      .wrap {
+        max-width: 480px;
+        margin: 0 auto;
+        padding: 10px 12px 28px;
+      }
+      .hidden { display: none !important; }
+
+      /* ---------- タイトル画面 ---------- */
+      .title-tree { display: block; margin: 6px auto 2px; width: min(52vw, 210px); height: auto; }
+      .mode-lead {
+        text-align: center;
+        font-size: 1.15rem;
+        font-weight: 700;
+        margin: 10px 0 12px;
+      }
+      .mode-btn {
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        gap: 10px;
+        width: 100%;
+        margin: 0 0 12px;
+        padding: 14px 18px;
+        border: 2px solid var(--line);
+        border-radius: 18px;
+        background: var(--panel);
+        box-shadow: var(--shadow);
+        text-align: left;
+      }
+      .mode-btn .mode-name { font-size: 1.5rem; font-weight: 800; }
+      .mode-btn .mode-desc { display: block; font-size: 0.9rem; color: var(--ink-soft); margin-top: 2px; }
+      .mode-btn .mode-best { font-size: 0.95rem; color: var(--ink-soft); white-space: nowrap; }
+      .mode-btn:active { transform: scale(0.99); }
+
+      .parents {
+        margin-top: 22px;
+        padding: 14px 16px;
+        background: var(--panel);
+        border: 1px solid var(--line);
+        border-radius: 14px;
+        font-size: 0.88rem;
+        line-height: 1.7;
+        color: var(--ink-soft);
+      }
+      .parents h2 { font-size: 0.95rem; margin: 0 0 6px; color: var(--ink); }
+      .parents p { margin: 0; }
+
+      /* ---------- 上部固定エリア ---------- */
+      .topbar {
+        height: 104px;
+        display: flex;
+        align-items: stretch;
+        gap: 8px;
+        padding: 6px 0 8px;
+      }
+      .topbar .back-btn {
+        align-self: center;
+        border: 2px solid var(--line);
+        background: var(--panel);
+        border-radius: 999px;
+        padding: 6px 14px;
+        font-size: 1rem;
+        font-weight: 700;
+        white-space: nowrap;
+      }
+      .topbar .status {
+        flex: 1;
+        display: flex;
+        flex-direction: column;
+        align-items: center;
+        justify-content: center;
+        min-width: 0;
+      }
+      .count-label { font-size: 0.95rem; font-weight: 700; color: var(--ink-soft); line-height: 1.1; }
+      .count-num { font-size: 2.6rem; font-weight: 800; line-height: 1.05; }
+      .count-num .count-max { font-size: 1.3rem; color: var(--ink-soft); font-weight: 700; }
+      .quest-chips {
+        display: flex;
+        flex-wrap: wrap;
+        justify-content: center;
+        align-content: center;
+        gap: 6px;
+        height: 100%;
+      }
+      .chip {
+        display: inline-flex;
+        align-items: center;
+        gap: 4px;
+        background: var(--chip-bg);
+        border: 2px solid var(--line);
+        border-radius: 999px;
+        padding: 3px 10px 3px 5px;
+        font-size: 1.05rem;
+        font-weight: 800;
+        line-height: 1;
+      }
+      .chip svg { width: 26px; height: 26px; display: block; }
+      .chip.done { border-color: var(--gold); background: var(--gold-soft); }
+      .chip.over .chip-n { color: var(--warn); }
+      .topbar .time-box {
+        align-self: center;
+        min-width: 64px;
+        text-align: center;
+        font-size: 0.95rem;
+        font-weight: 700;
+        color: var(--ink-soft);
+        white-space: nowrap;
+      }
+      .topbar .time-box .time-num { font-size: 1.35rem; color: var(--ink); }
+
+      /* ---------- 盤面（ツリー） ---------- */
+      .board-zone { position: relative; }
+      .board {
+        position: relative;
+        width: min(94vw, 400px);
+        margin: 0 auto;
+        aspect-ratio: 300 / 330;
+        border-radius: 22px;
+        background: linear-gradient(180deg, var(--sky), var(--bg) 78%);
+        border: 2px solid var(--line);
+        overflow: hidden;
+        touch-action: manipulation;
+        user-select: none;
+        -webkit-user-select: none;
+      }
+      .board > svg.tree { position: absolute; inset: 0; width: 100%; height: 100%; }
+      .orn-layer { position: absolute; inset: 0; }
+      .orn {
+        position: absolute;
+        width: 52px;
+        height: 52px;
+        margin: 0;
+        padding: 0;
+        border: none;
+        background: none;
+        transform: translate(-50%, -50%);
+        min-height: 0;
+      }
+      .orn svg { width: 100%; height: 100%; display: block; filter: drop-shadow(0 2px 2px rgba(0,0,0,0.25)); }
+      .orn.pop { animation: pop 0.22s ease-out; }
+      @keyframes pop {
+        0% { transform: translate(-50%, -50%) scale(0.3); }
+        70% { transform: translate(-50%, -50%) scale(1.18); }
+        100% { transform: translate(-50%, -50%) scale(1); }
+      }
+      .orn.topper svg { filter: drop-shadow(0 0 9px rgba(242, 188, 60, 0.95)) drop-shadow(0 2px 2px rgba(0,0,0,0.2)); }
+      .sparkle {
+        position: absolute;
+        width: 7px;
+        height: 7px;
+        border-radius: 1px;
+        background: var(--gold);
+        pointer-events: none;
+        transform: translate(-50%, -50%) rotate(45deg);
+      }
+
+      /* ---------- 道具箱 ---------- */
+      .toolbox {
+        margin-top: 12px;
+        display: grid;
+        grid-template-columns: repeat(3, 1fr);
+        gap: 8px;
+      }
+      .tool-btn {
+        display: flex;
+        flex-direction: column;
+        align-items: center;
+        gap: 2px;
+        padding: 8px 4px 6px;
+        border: 3px solid var(--line);
+        border-radius: 16px;
+        background: var(--panel);
+        font-size: 0.85rem;
+        font-weight: 700;
+        min-height: 76px;
+      }
+      .tool-btn svg { width: 40px; height: 40px; display: block; }
+      .tool-btn[aria-pressed="true"] { border-color: var(--accent); background: var(--chip-bg); }
+      .toolbox.hint .tool-btn { animation: hintPulse 0.9s ease-in-out infinite; }
+      @keyframes hintPulse {
+        0%, 100% { box-shadow: 0 0 0 0 rgba(233, 168, 32, 0); border-color: var(--line); }
+        50% { box-shadow: 0 0 0 5px rgba(233, 168, 32, 0.55); border-color: var(--gold); }
+      }
+
+      /* ---------- 結果 ---------- */
+      .result-card {
+        margin-top: 26px;
+        background: var(--panel);
+        border: 2px solid var(--line);
+        border-radius: 20px;
+        box-shadow: var(--shadow);
+        padding: 20px 18px 18px;
+        text-align: center;
+      }
+      .result-done { font-size: 2rem; font-weight: 800; margin: 0 0 4px; }
+      .result-stars { font-size: 2.4rem; letter-spacing: 0.12em; color: var(--gold); line-height: 1.2; margin: 2px 0 8px; }
+      .result-stars .off { color: var(--line); }
+      .result-line { font-size: 1.1rem; font-weight: 700; margin: 4px 0; }
+      .result-line .num { font-size: 1.5rem; }
+      .result-new { color: var(--gold); font-weight: 800; font-size: 1.05rem; margin: 6px 0 0; }
+      .result-btns { display: flex; gap: 10px; margin-top: 16px; }
+      .result-btns button {
+        flex: 1;
+        border-radius: 999px;
+        font-size: 1.15rem;
+        font-weight: 800;
+        padding: 10px 8px;
+        border: 2px solid var(--line);
+        background: var(--panel);
+      }
+      .result-btns .again { background: var(--accent); border-color: var(--accent); color: var(--accent-ink); }
+
+      .confetti-piece {
+        position: fixed;
+        top: -14px;
+        width: 9px;
+        height: 14px;
+        border-radius: 2px;
+        pointer-events: none;
+        z-index: 50;
+      }
+
+      @media (prefers-reduced-motion: reduce) {
+        .orn.pop { animation: none; }
+        .toolbox.hint .tool-btn { animation: none; border-color: var(--gold); box-shadow: 0 0 0 4px rgba(233, 168, 32, 0.5); }
+      }
+    </style>
+  </head>
+  <body>
+    <div class="wrap">
+
+      <!-- タイトル画面 -->
+      <section id="screen-title">
+        <svg class="title-tree" viewBox="0 0 300 330" aria-hidden="true">
+          <ellipse cx="150" cy="312" rx="118" ry="14" fill="#ffffff" opacity="0.65"/>
+          <rect x="140" y="272" width="20" height="34" rx="3" fill="#8a5a33"/>
+          <path d="M150 18 L196 108 Q182 100 172 112 Q196 106 214 124 L236 168 Q214 158 200 176 Q232 168 252 196 L272 240 Q238 250 150 250 Q62 250 28 240 L48 196 Q68 168 100 176 Q86 158 64 168 L86 124 Q104 106 128 112 Q118 100 104 108 Z" fill="#2e7d46"/>
+          <path d="M150 18 L196 108 Q182 100 172 112 Q196 106 214 124 L236 168 Q214 158 200 176 Q232 168 252 196 L272 240 Q238 250 150 250 Q62 250 28 240 L48 196 Q68 168 100 176 Q86 158 64 168 L86 124 Q104 106 128 112 Q118 100 104 108 Z" fill="none" stroke="#256b3a" stroke-width="3"/>
+          <g id="title-orns"></g>
+        </svg>
+        <p class="mode-lead">かざりを えらんで、きを おしてね</p>
+        <button type="button" class="mode-btn" id="btn-normal">
+          <span><span class="mode-name">ふつう</span><span class="mode-desc">じゆうに 10こ かざろう</span></span>
+          <span class="mode-best" id="best-normal">きろく： まだ ない</span>
+        </button>
+        <button type="button" class="mode-btn" id="btn-hard">
+          <span><span class="mode-name">むずかしい</span><span class="mode-desc">おだいの とおりに かざろう</span></span>
+          <span class="mode-best" id="best-hard">きろく： まだ ない</span>
+        </button>
+        <div class="parents">
+          <h2>保護者の方へ</h2>
+          <p>飾りを選んでツリーに付けていく、季節の行事に親しむ遊びです。「ふつう」は自由に10個飾るだけなので、初めてでも安心して遊べます。「むずかしい」はお題カードのとおりに飾るモードで、「赤い玉を3こ」のように種類と数を結びつけて考える力（数と種類の対応）が育ちます。飾りを付けたい場所をねらってタップする手先の操作や、付け間違えたら飾りをタップして外し、直す経験も大切にしています。制限時間や罰はなく、星の記録は大人の方の目安として付けています。</p>
+        </div>
+      </section>
+
+      <!-- ゲーム画面 -->
+      <section id="screen-game" class="hidden">
+        <div class="topbar">
+          <button type="button" class="back-btn" id="btn-back">もどる</button>
+          <div class="status">
+            <div id="status-count">
+              <div class="count-label">かざり</div>
+              <div class="count-num"><span id="count-num">0</span><span class="count-max"> / 10</span></div>
+            </div>
+            <div id="status-quest" class="quest-chips hidden"></div>
+          </div>
+          <div class="time-box"><span class="time-num" id="time-num">0</span> びょう</div>
+        </div>
+
+        <div class="board-zone">
+          <div class="board" id="board" role="button" aria-label="き。おすと かざりが つきます" tabindex="0">
+            <svg class="tree" viewBox="0 0 300 330" preserveAspectRatio="none" aria-hidden="true">
+              <ellipse cx="150" cy="312" rx="118" ry="14" fill="#ffffff" opacity="0.65"/>
+              <rect x="140" y="272" width="20" height="34" rx="3" fill="#8a5a33"/>
+              <path d="M150 18 L196 108 Q182 100 172 112 Q196 106 214 124 L236 168 Q214 158 200 176 Q232 168 252 196 L272 240 Q238 250 150 250 Q62 250 28 240 L48 196 Q68 168 100 176 Q86 158 64 168 L86 124 Q104 106 128 112 Q118 100 104 108 Z" fill="#2e7d46"/>
+              <path d="M150 18 L196 108 Q182 100 172 112 Q196 106 214 124 L236 168 Q214 158 200 176 Q232 168 252 196 L272 240 Q238 250 150 250 Q62 250 28 240 L48 196 Q68 168 100 176 Q86 158 64 168 L86 124 Q104 106 128 112 Q118 100 104 108 Z" fill="none" stroke="#256b3a" stroke-width="3"/>
+              <circle cx="52" cy="42" r="2.4" fill="#ffffff" opacity="0.8"/>
+              <circle cx="248" cy="66" r="2" fill="#ffffff" opacity="0.8"/>
+              <circle cx="88" cy="24" r="1.8" fill="#ffffff" opacity="0.7"/>
+              <circle cx="216" cy="30" r="1.8" fill="#ffffff" opacity="0.7"/>
+              <circle cx="34" cy="120" r="1.8" fill="#ffffff" opacity="0.6"/>
+              <circle cx="268" cy="140" r="2.2" fill="#ffffff" opacity="0.6"/>
+            </svg>
+            <div class="orn-layer" id="orn-layer"></div>
+          </div>
+        </div>
+
+        <div class="toolbox" id="toolbox" role="group" aria-label="かざりの どうぐばこ"></div>
+      </section>
+
+      <!-- 結果画面 -->
+      <section id="screen-result" class="hidden">
+        <div class="result-card">
+          <p class="result-done">できた！</p>
+          <div class="result-stars" id="result-stars" aria-label="ほしの かず"></div>
+          <p class="result-line">じかん <span class="num" id="result-time">0</span> びょう</p>
+          <p class="result-line hidden" id="result-extra-line">よぶん <span class="num" id="result-extra">0</span> かい</p>
+          <p class="result-line">きろく <span class="num" id="result-best">0</span> びょう</p>
+          <p class="result-new hidden" id="result-new">きろく こうしん！</p>
+          <div class="result-btns">
+            <button type="button" class="again" id="btn-again">もういちど</button>
+            <button type="button" id="btn-home">もどる</button>
+          </div>
+        </div>
+      </section>
+
+    </div>
+
+    <script>
+      "use strict";
+      var reducedMotion = window.matchMedia && window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+
+      /* ============ 飾りの定義（星ランク基準は下の finish() に明記） ============ */
+      var TYPES = {
+        aka:   { label: "あかい たま", short: "あか", freq: 620 },
+        ao:    { label: "あおい たま", short: "あお", freq: 540 },
+        kin:   { label: "きんの たま", short: "きん", freq: 700 },
+        hoshi: { label: "ほし",        short: "ほし", freq: 860 },
+        suzu:  { label: "すず",        short: "すず", freq: 760 },
+        yuki:  { label: "ゆき",        short: "ゆき", freq: 940 }
+      };
+      var TYPE_KEYS = Object.keys(TYPES);
+      var GOAL = 10;
+
+      function ornSVG(type) {
+        switch (type) {
+          case "aka":
+            return '<svg viewBox="0 0 48 48" aria-hidden="true"><rect x="20" y="3" width="8" height="7" rx="2" fill="#c8a13a"/><circle cx="24" cy="28" r="16" fill="#d43a2f"/><ellipse cx="18" cy="21" rx="5" ry="3.4" fill="#ffffff" opacity="0.55" transform="rotate(-24 18 21)"/></svg>';
+          case "ao":
+            return '<svg viewBox="0 0 48 48" aria-hidden="true"><rect x="20" y="3" width="8" height="7" rx="2" fill="#c8a13a"/><circle cx="24" cy="28" r="16" fill="#2f6fd0"/><ellipse cx="18" cy="21" rx="5" ry="3.4" fill="#ffffff" opacity="0.55" transform="rotate(-24 18 21)"/></svg>';
+          case "kin":
+            return '<svg viewBox="0 0 48 48" aria-hidden="true"><rect x="20" y="3" width="8" height="7" rx="2" fill="#a87f22"/><circle cx="24" cy="28" r="16" fill="#f0b52e"/><ellipse cx="18" cy="21" rx="5" ry="3.4" fill="#ffffff" opacity="0.6" transform="rotate(-24 18 21)"/></svg>';
+          case "hoshi":
+            return '<svg viewBox="0 0 48 48" aria-hidden="true"><polygon points="24,4 30,18 45,19 33,29 37,44 24,36 11,44 15,29 3,19 18,18" fill="#f5b921" stroke="#d99a12" stroke-width="2" stroke-linejoin="round"/><ellipse cx="20" cy="17" rx="3.4" ry="2.2" fill="#ffffff" opacity="0.5" transform="rotate(-20 20 17)"/></svg>';
+          case "suzu":
+            return '<svg viewBox="0 0 48 48" aria-hidden="true"><circle cx="24" cy="7" r="3.4" fill="none" stroke="#a87f22" stroke-width="2.4"/><path d="M24 10 C15 14 12 22 12 30 L36 30 C36 22 33 14 24 10 Z" fill="#f0a52e"/><rect x="10" y="30" width="28" height="5" rx="2.5" fill="#d98a16"/><circle cx="24" cy="41" r="4.6" fill="#8a5a33"/></svg>';
+          case "yuki":
+            return '<svg viewBox="0 0 48 48" aria-hidden="true"><g stroke="#7db8e8" stroke-width="3" stroke-linecap="round"><line x1="24" y1="6" x2="24" y2="42"/><line x1="8.4" y1="15" x2="39.6" y2="33"/><line x1="39.6" y1="15" x2="8.4" y2="33"/><path d="M18 10 L24 15 L30 10" fill="none"/><path d="M18 38 L24 33 L30 38" fill="none"/><path d="M14 27 L20 24 L14 20" fill="none"/><path d="M34 20 L28 24 L34 27" fill="none"/></g><circle cx="24" cy="24" r="3" fill="#aed4f5"/></svg>';
+        }
+        return "";
+      }
+
+      /* タイトル画面のツリーにも飾りを少し付けておく */
+      (function decorateTitle() {
+        var g = document.getElementById("title-orns");
+        var spots = [
+          ["hoshi", 150, 34], ["aka", 128, 92], ["ao", 176, 100], ["kin", 104, 140],
+          ["suzu", 150, 132], ["yuki", 200, 148], ["aka", 84, 196], ["kin", 128, 186],
+          ["ao", 176, 196], ["suzu", 216, 208], ["yuki", 108, 226], ["aka", 160, 232]
+        ];
+        var html = "";
+        spots.forEach(function (s) {
+          html += '<g transform="translate(' + (s[1] - 17) + "," + (s[2] - 17) + ') scale(0.71)">' +
+            ornSVG(s[0]).replace("<svg ", '<svg width="48" height="48" ') + "</g>";
+        });
+        g.innerHTML = html;
+      })();
+
+      /* ============ 音（Web Audio・タップ起点で初期化） ============ */
+      var audioCtx = null;
+      function ensureAudio() {
+        if (!audioCtx) {
+          try {
+            var AC = window.AudioContext || window.webkitAudioContext;
+            if (AC) audioCtx = new AC();
+          } catch (e) { audioCtx = null; }
+        }
+        if (audioCtx && audioCtx.state === "suspended") { audioCtx.resume(); }
+      }
+      function tone(freq, t0, dur, type, vol, slideTo) {
+        if (!audioCtx) return;
+        var o = audioCtx.createOscillator();
+        var g = audioCtx.createGain();
+        o.type = type || "triangle";
+        o.frequency.setValueAtTime(freq, t0);
+        if (slideTo) o.frequency.exponentialRampToValueAtTime(slideTo, t0 + dur);
+        g.gain.setValueAtTime(0.0001, t0);
+        g.gain.exponentialRampToValueAtTime(vol || 0.16, t0 + 0.015);
+        g.gain.exponentialRampToValueAtTime(0.0001, t0 + dur);
+        o.connect(g); g.connect(audioCtx.destination);
+        o.start(t0); o.stop(t0 + dur + 0.05);
+      }
+      function playPlace(type) {
+        if (!audioCtx) return;
+        var f = TYPES[type].freq;
+        var t = audioCtx.currentTime;
+        tone(f * 1.35, t, 0.14, "triangle", 0.18, f);       /* ポン */
+        if (type === "hoshi" || type === "suzu") tone(f * 2, t + 0.07, 0.12, "sine", 0.08);
+        if (type === "yuki") tone(f * 1.5, t + 0.05, 0.16, "sine", 0.07);
+      }
+      function playRemove() {
+        if (!audioCtx) return;
+        var t = audioCtx.currentTime;
+        tone(420, t, 0.12, "triangle", 0.1, 300);
+      }
+      function playFanfare() {
+        if (!audioCtx) return;
+        var t = audioCtx.currentTime;
+        var notes = [523, 659, 784, 1047];
+        notes.forEach(function (f, i) { tone(f, t + i * 0.13, 0.24, "triangle", 0.16); });
+        tone(1319, t + 0.55, 0.4, "sine", 0.1);
+      }
+
+      /* ============ ベスト記録（モード別 localStorage／不可ならその場限り） ============ */
+      var BEST_PREFIX = "tree-kazaru-best-v1-";
+      var sessionBest = { normal: null, hard: null };
+      function loadBest(mode) {
+        try {
+          var v = window.localStorage.getItem(BEST_PREFIX + mode);
+          if (v !== null && v !== "") return parseInt(v, 10);
+        } catch (e) { /* 保存できない環境ではその場限り */ }
+        return sessionBest[mode];
+      }
+      function saveBest(mode, sec) {
+        sessionBest[mode] = sec;
+        try { window.localStorage.setItem(BEST_PREFIX + mode, String(sec)); } catch (e) { /* その場限り */ }
+      }
+      function refreshBestLabels() {
+        ["normal", "hard"].forEach(function (m) {
+          var b = loadBest(m);
+          document.getElementById("best-" + m).textContent =
+            "きろく： " + (b === null ? "まだ ない" : b + " びょう");
+        });
+      }
+
+      /* ============ 画面切り替え ============ */
+      var screens = {
+        title: document.getElementById("screen-title"),
+        game: document.getElementById("screen-game"),
+        result: document.getElementById("screen-result")
+      };
+      function show(name) {
+        Object.keys(screens).forEach(function (k) {
+          screens[k].classList.toggle("hidden", k !== name);
+        });
+        window.scrollTo(0, 0);
+      }
+
+      /* ============ ゲーム状態 ============ */
+      var board = document.getElementById("board");
+      var ornLayer = document.getElementById("orn-layer");
+      var toolbox = document.getElementById("toolbox");
+      var countNum = document.getElementById("count-num");
+      var timeNum = document.getElementById("time-num");
+      var statusCount = document.getElementById("status-count");
+      var statusQuest = document.getElementById("status-quest");
+
+      var mode = "normal";
+      var selected = "aka";
+      var placed = [];           /* {type, el} */
+      var quest = null;          /* むずかしい: {type: 目標数} */
+      var extra = 0;             /* むずかしい: 余分な付け外しの回数 */
+      var startAt = null;
+      var elapsed = 0;
+      var timerId = null;
+      var finished = false;
+      var idleId = null;
+
+      /* ツリーの形（盤面に対する％座標の多角形）。この中だけ飾れる */
+      var TREE_POLY = [
+        [50, 4], [64, 25], [59, 29], [76, 49], [68, 54], [86, 79],
+        [82, 90], [18, 90], [14, 79], [32, 54], [24, 49], [41, 29], [36, 25]
+      ];
+      function inTree(x, y) {
+        var inside = false;
+        for (var i = 0, j = TREE_POLY.length - 1; i < TREE_POLY.length; j = i++) {
+          var xi = TREE_POLY[i][0], yi = TREE_POLY[i][1];
+          var xj = TREE_POLY[j][0], yj = TREE_POLY[j][1];
+          if (((yi > y) !== (yj > y)) && (x < (xj - xi) * (y - yi) / (yj - yi) + xi)) inside = !inside;
+        }
+        return inside;
+      }
+      function countOf(type) {
+        return placed.filter(function (p) { return p.type === type; }).length;
+      }
+
+      /* ============ 道具箱 ============ */
+      TYPE_KEYS.forEach(function (key) {
+        var b = document.createElement("button");
+        b.type = "button";
+        b.className = "tool-btn";
+        b.dataset.type = key;
+        b.setAttribute("aria-label", TYPES[key].label + "を えらぶ");
+        b.setAttribute("aria-pressed", key === selected ? "true" : "false");
+        b.innerHTML = ornSVG(key) + "<span>" + TYPES[key].short + "</span>";
+        b.addEventListener("click", function () {
+          ensureAudio();
+          selected = key;
+          toolbox.querySelectorAll(".tool-btn").forEach(function (el) {
+            el.setAttribute("aria-pressed", el.dataset.type === selected ? "true" : "false");
+          });
+          pokeIdle();
+        });
+        toolbox.appendChild(b);
+      });
+
+      /* ============ ヒント（約7秒無操作で道具箱が金色に光る） ============ */
+      function pokeIdle() {
+        toolbox.classList.remove("hint");
+        if (idleId) window.clearTimeout(idleId);
+        if (finished) return;
+        idleId = window.setTimeout(function () { toolbox.classList.add("hint"); }, 7000);
+      }
+
+      /* ============ お題（むずかしい） ============ */
+      function makeQuest() {
+        var keys = TYPE_KEYS.slice();
+        for (var i = keys.length - 1; i > 0; i--) {
+          var j = Math.floor(Math.random() * (i + 1));
+          var tmp = keys[i]; keys[i] = keys[j]; keys[j] = tmp;
+        }
+        var counts = [3, 3, 2, 2];
+        var q = {};
+        for (var k = 0; k < 4; k++) q[keys[k]] = counts[k];
+        return q; /* 合計10こ */
+      }
+      function renderQuest() {
+        statusQuest.innerHTML = "";
+        Object.keys(quest).forEach(function (key) {
+          var chip = document.createElement("span");
+          chip.className = "chip";
+          chip.dataset.type = key;
+          chip.innerHTML = ornSVG(key) + '<span class="chip-n">0</span>/' + quest[key];
+          chip.setAttribute("aria-label", TYPES[key].label + " " + quest[key] + "こ");
+          statusQuest.appendChild(chip);
+        });
+        updateQuest();
+      }
+      function updateQuest() {
+        if (!quest) return;
+        statusQuest.querySelectorAll(".chip").forEach(function (chip) {
+          var key = chip.dataset.type;
+          var n = countOf(key);
+          chip.querySelector(".chip-n").textContent = n;
+          chip.classList.toggle("done", n === quest[key]);
+          chip.classList.toggle("over", n > quest[key]);
+        });
+      }
+      function questComplete() {
+        if (!quest) return false;
+        if (placed.length !== GOAL) return false;
+        return Object.keys(quest).every(function (key) { return countOf(key) === quest[key]; }) &&
+          TYPE_KEYS.every(function (key) { return quest[key] === undefined ? countOf(key) === 0 : true; });
+      }
+
+      /* ============ タイマー ============ */
+      function startTimerIfNeeded() {
+        if (startAt !== null) return;
+        startAt = Date.now();
+        timerId = window.setInterval(function () {
+          elapsed = Math.floor((Date.now() - startAt) / 1000);
+          timeNum.textContent = elapsed;
+        }, 250);
+      }
+      function stopTimer() {
+        if (timerId) window.clearInterval(timerId);
+        timerId = null;
+        if (startAt !== null) elapsed = Math.floor((Date.now() - startAt) / 1000);
+      }
+
+      /* ============ 飾りを付ける／外す ============ */
+      function sparkle(x, y) {
+        if (reducedMotion) return;
+        for (var i = 0; i < 5; i++) {
+          var s = document.createElement("span");
+          s.className = "sparkle";
+          s.style.left = x + "%";
+          s.style.top = y + "%";
+          ornLayer.appendChild(s);
+          var ang = (Math.PI * 2 * i) / 5 + Math.random() * 0.5;
+          var dist = 22 + Math.random() * 14;
+          s.animate([
+            { transform: "translate(-50%,-50%) rotate(45deg) scale(1)", opacity: 1 },
+            { transform: "translate(calc(-50% + " + Math.cos(ang) * dist + "px), calc(-50% + " + Math.sin(ang) * dist + "px)) rotate(200deg) scale(0.2)", opacity: 0 }
+          ], { duration: 480, easing: "ease-out" }).onfinish = (function (el) {
+            return function () { el.remove(); };
+          })(s);
+        }
+      }
+
+      function placeAt(x, y) {
+        if (finished) return;
+        if (!inTree(x, y)) return;
+        ensureAudio();
+        startTimerIfNeeded();
+        var type = selected;
+        if (mode === "hard" && quest) {
+          var target = quest[type] || 0;
+          if (countOf(type) >= target) extra++;   /* 目標を超えた付け足しは「よぶん」 */
+        }
+        var el = document.createElement("button");
+        el.type = "button";
+        el.className = "orn pop" + (type === "hoshi" && y < 22 ? " topper" : "");
+        el.style.left = x + "%";
+        el.style.top = y + "%";
+        el.setAttribute("aria-label", TYPES[type].label + "を はずす");
+        el.innerHTML = ornSVG(type);
+        var rec = { type: type, el: el };
+        el.addEventListener("click", function (ev) {
+          ev.stopPropagation();
+          removeOrn(rec);
+        });
+        ornLayer.appendChild(el);
+        placed.push(rec);
+        playPlace(type);
+        sparkle(x, y);
+        countNum.textContent = placed.length;
+        updateQuest();
+        pokeIdle();
+        if (mode === "normal" && placed.length >= GOAL) finish();
+        if (mode === "hard" && questComplete()) finish();
+      }
+
+      function removeOrn(rec) {
+        if (finished) return;
+        ensureAudio();
+        var idx = placed.indexOf(rec);
+        if (idx < 0) return;
+        if (mode === "hard" && quest) {
+          var target = quest[rec.type] || 0;
+          if (countOf(rec.type) <= target) extra++;  /* 目標内の飾りを外すのも「よぶん」な付け外し */
+        }
+        placed.splice(idx, 1);
+        rec.el.remove();
+        playRemove();
+        countNum.textContent = placed.length;
+        updateQuest();
+        pokeIdle();
+      }
+
+      board.addEventListener("click", function (ev) {
+        var rect = board.getBoundingClientRect();
+        var x = (ev.clientX - rect.left) / rect.width * 100;
+        var y = (ev.clientY - rect.top) / rect.height * 100;
+        placeAt(x, y);
+      });
+      board.addEventListener("keydown", function (ev) {
+        if (ev.key === "Enter" || ev.key === " ") {
+          ev.preventDefault();
+          placeAt(50, 55); /* キーボードではツリーの真ん中に付ける */
+        }
+      });
+
+      /* ============ 紙吹雪 ============ */
+      function confetti() {
+        if (reducedMotion) return;
+        var colors = ["#d43a2f", "#2f6fd0", "#f0b52e", "#2e7d46", "#f5b921", "#7db8e8"];
+        for (var i = 0; i < 42; i++) {
+          var p = document.createElement("span");
+          p.className = "confetti-piece";
+          p.style.left = Math.random() * 100 + "vw";
+          p.style.background = colors[i % colors.length];
+          document.body.appendChild(p);
+          var drift = (Math.random() - 0.5) * 160;
+          var anim = p.animate([
+            { transform: "translate(0,0) rotate(0deg)", opacity: 1 },
+            { transform: "translate(" + drift + "px, 105vh) rotate(" + (360 + Math.random() * 360) + "deg)", opacity: 0.9 }
+          ], { duration: 2100 + Math.random() * 1300, easing: "cubic-bezier(.2,.6,.4,1)", delay: Math.random() * 250 });
+          anim.onfinish = (function (el) { return function () { el.remove(); }; })(p);
+        }
+      }
+
+      /* ============ 完成・結果 ============ */
+      function finish() {
+        if (finished) return;
+        finished = true;
+        stopTimer();
+        if (idleId) window.clearTimeout(idleId);
+        toolbox.classList.remove("hint");
+        playFanfare();
+        confetti();
+        /* 星ランク基準:
+           ふつう    … 星3＝60秒以内、星2＝120秒以内、それ以外は星1
+           むずかしい … 星3＝90秒以内かつ「よぶん」0回、星2＝180秒以内かつ「よぶん」3回以内、それ以外は星1 */
+        var stars;
+        if (mode === "normal") {
+          stars = elapsed <= 60 ? 3 : (elapsed <= 120 ? 2 : 1);
+        } else {
+          stars = (elapsed <= 90 && extra === 0) ? 3 : ((elapsed <= 180 && extra <= 3) ? 2 : 1);
+        }
+        var prevBest = loadBest(mode);
+        var isNew = prevBest === null || elapsed < prevBest;
+        if (isNew) saveBest(mode, elapsed);
+        var best = loadBest(mode);
+
+        var starHtml = "";
+        for (var i = 0; i < 3; i++) starHtml += i < stars ? "★" : '<span class="off">★</span>';
+        document.getElementById("result-stars").innerHTML = starHtml;
+        document.getElementById("result-stars").setAttribute("aria-label", "ほし " + stars + "つ");
+        document.getElementById("result-time").textContent = elapsed;
+        document.getElementById("result-extra-line").classList.toggle("hidden", mode !== "hard");
+        document.getElementById("result-extra").textContent = extra;
+        document.getElementById("result-best").textContent = best;
+        document.getElementById("result-new").classList.toggle("hidden", !isNew);
+        refreshBestLabels();
+        window.setTimeout(function () { show("result"); }, reducedMotion ? 350 : 1000);
+      }
+
+      /* ============ 開始・リセット ============ */
+      function startGame(m) {
+        mode = m;
+        placed.forEach(function (p) { p.el.remove(); });
+        placed = [];
+        extra = 0;
+        elapsed = 0;
+        startAt = null;
+        finished = false;
+        stopTimer();
+        timeNum.textContent = "0";
+        countNum.textContent = "0";
+        quest = mode === "hard" ? makeQuest() : null;
+        statusCount.classList.toggle("hidden", mode === "hard");
+        statusQuest.classList.toggle("hidden", mode !== "hard");
+        if (quest) renderQuest();
+        show("game");
+        pokeIdle();
+      }
+      function goTitle() {
+        stopTimer();
+        if (idleId) window.clearTimeout(idleId);
+        toolbox.classList.remove("hint");
+        refreshBestLabels();
+        show("title");
+      }
+
+      document.getElementById("btn-normal").addEventListener("click", function () { ensureAudio(); startGame("normal"); });
+      document.getElementById("btn-hard").addEventListener("click", function () { ensureAudio(); startGame("hard"); });
+      document.getElementById("btn-back").addEventListener("click", goTitle);
+      document.getElementById("btn-again").addEventListener("click", function () { ensureAudio(); startGame(mode); });
+      document.getElementById("btn-home").addEventListener("click", goTitle);
+
+      refreshBestLabels();
+      show("title");
+    </script>
+  </body>
+</html>
