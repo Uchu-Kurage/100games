@@ -1,0 +1,704 @@
+<!doctype html>
+<html lang="ja">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+    <meta name="color-scheme" content="light dark" />
+    <link rel="icon" href="data:," />
+    <title>にわの みずやり</title>
+    <style>
+      :root {
+        --bg: #e9f5e0;
+        --bg-grad: #fdf6d8;
+        --panel: #ffffff;
+        --ink: #2f3b26;
+        --ink-soft: #5a6b4e;
+        --grass: #8fce6e;
+        --grass-dark: #6db354;
+        --accent: #e2603f;
+        --accent-dark: #c94e30;
+        --gold: #ffc21f;
+        --btn-sub: #fff6e0;
+        --shadow: rgba(63, 94, 44, 0.18);
+        --overlay: rgba(38, 54, 28, 0.45);
+      }
+      @media (prefers-color-scheme: dark) {
+        :root {
+          --bg: #18251a;
+          --bg-grad: #232d1c;
+          --panel: #243528;
+          --ink: #eaf3e2;
+          --ink-soft: #b7c8a9;
+          --grass: #3c6b35;
+          --grass-dark: #2f5729;
+          --accent: #e8765a;
+          --accent-dark: #d2603f;
+          --btn-sub: #2e4230;
+          --shadow: rgba(0, 0, 0, 0.4);
+          --overlay: rgba(0, 0, 0, 0.6);
+        }
+      }
+      * { box-sizing: border-box; }
+      html, body { margin: 0; padding: 0; }
+      body {
+        font-family: "Hiragino Maru Gothic ProN", "Hiragino Sans", "Noto Sans JP", "Yu Gothic", sans-serif;
+        background: linear-gradient(180deg, var(--bg-grad) 0%, var(--bg) 220px);
+        color: var(--ink);
+        -webkit-tap-highlight-color: transparent;
+      }
+      main { max-width: 600px; margin: 0 auto; padding: 10px 12px 28px; }
+      button { font-family: inherit; cursor: pointer; }
+      button:focus-visible { outline: 3px solid var(--gold); outline-offset: 2px; }
+
+      /* ---------- じょうぶん（スタート画面） ---------- */
+      #startScreen { text-align: center; padding-top: 10px; }
+      #startScreen h1 {
+        font-size: 40px; margin: 6px 0 2px; letter-spacing: 0.04em; font-weight: 800;
+      }
+      .start-flowers { display: flex; justify-content: center; gap: 6px; margin: 4px 0 2px; }
+      .start-flowers svg { width: 74px; height: 92px; }
+      .howto { font-size: 17px; color: var(--ink-soft); margin: 8px 0 18px; line-height: 1.6; }
+      .mode-btn {
+        display: block; width: 100%; max-width: 340px; margin: 0 auto 14px;
+        min-height: 64px; border: none; border-radius: 18px;
+        background: var(--accent); color: #fff;
+        box-shadow: 0 4px 0 var(--accent-dark), 0 8px 16px var(--shadow);
+        padding: 10px 16px 12px;
+      }
+      .mode-btn:active { transform: translateY(3px); box-shadow: 0 1px 0 var(--accent-dark); }
+      .mode-btn .mode-name { font-size: 26px; font-weight: 800; display: block; }
+      .mode-btn .mode-best { font-size: 15px; display: block; margin-top: 2px; opacity: 0.95; }
+      .mode-btn.sub { background: var(--panel); color: var(--ink); box-shadow: 0 4px 0 var(--grass-dark), 0 8px 16px var(--shadow); }
+      .mode-btn.sub .mode-best { color: var(--ink-soft); opacity: 1; }
+
+      /* ---------- うえの固定エリア ---------- */
+      #topbar {
+        height: 104px; flex: none;
+        display: flex; align-items: center; justify-content: space-between;
+        gap: 8px; padding: 6px 4px;
+      }
+      #countWrap { display: flex; align-items: baseline; gap: 4px; min-width: 118px; }
+      #countNum { font-size: 52px; font-weight: 800; line-height: 1; display: inline-block; }
+      #countNum.pop { animation: pop 0.35s ease; }
+      .count-total { font-size: 30px; font-weight: 700; color: var(--ink-soft); }
+      .flower-mark { font-size: 30px; margin-right: 2px; }
+      #praise {
+        flex: 1; text-align: center; font-size: 24px; font-weight: 800;
+        color: var(--accent-dark); min-height: 34px; line-height: 34px;
+      }
+      @media (prefers-color-scheme: dark) { #praise { color: #ffb59d; } }
+      #backBtn {
+        min-height: 44px; min-width: 76px; border: none; border-radius: 14px;
+        background: var(--btn-sub); color: var(--ink); font-size: 17px; font-weight: 700;
+        box-shadow: 0 3px 0 var(--shadow); padding: 8px 10px;
+      }
+      @keyframes pop { 0% { transform: scale(1); } 40% { transform: scale(1.35); } 100% { transform: scale(1); } }
+
+      /* ---------- ばんめん（にわ） ---------- */
+      #garden {
+        background:
+          radial-gradient(circle at 12% 78%, rgba(255,255,255,0.20) 0 5px, transparent 6px),
+          radial-gradient(circle at 84% 30%, rgba(255,255,255,0.16) 0 4px, transparent 5px),
+          radial-gradient(circle at 62% 86%, rgba(0,0,0,0.06) 0 6px, transparent 7px),
+          linear-gradient(180deg, var(--grass) 0%, var(--grass-dark) 100%);
+        border-radius: 22px;
+        padding: 16px 10px 20px;
+        box-shadow: inset 0 0 0 3px rgba(0,0,0,0.05), 0 10px 22px var(--shadow);
+        display: flex; flex-wrap: wrap; justify-content: center; align-content: flex-start;
+        gap: 6px 2px;
+      }
+      .plant {
+        position: relative; border: none; background: transparent; padding: 2px;
+        border-radius: 18px; line-height: 0;
+      }
+      .plant.n5 { width: 31%; }
+      .plant.n8 { width: 23.5%; }
+      .plant svg.art { width: 100%; height: auto; display: block; }
+      .plant .art-grow { display: block; }
+      .plant .art-grow.pop { animation: growpop 0.45s ease; transform-origin: 50% 90%; }
+      @keyframes growpop { 0% { transform: scale(0.82); } 55% { transform: scale(1.09); } 100% { transform: scale(1); } }
+      .plant.hint { animation: hintpulse 0.9s ease-in-out infinite; border-radius: 18px; }
+      @keyframes hintpulse {
+        0%, 100% { box-shadow: 0 0 0 3px rgba(255,194,31,0.55), 0 0 10px 2px rgba(255,194,31,0.35); }
+        50% { box-shadow: 0 0 0 4px var(--gold), 0 0 22px 8px rgba(255,194,31,0.65); }
+      }
+
+      /* みずやりの えんしゅつ */
+      .fx { position: absolute; inset: 0; pointer-events: none; opacity: 0; }
+      .fx .can {
+        position: absolute; left: 50%; top: -8px; width: 62px; height: 46px;
+        transform: translateX(-58%) rotate(0deg); transform-origin: 70% 20%;
+        transition: transform 0.18s ease, opacity 0.18s ease;
+      }
+      .fx.on { opacity: 1; }
+      .fx.on .can { transform: translateX(-58%) rotate(-17deg); }
+      .fx .drop {
+        position: absolute; left: calc(50% - 24px); top: 30px;
+        width: 6px; height: 10px; border-radius: 50%;
+        background: #4aa3e8; opacity: 0;
+      }
+      .fx.on .drop { animation: fall 0.55s ease-in forwards; }
+      .fx .drop.d2 { left: calc(50% - 16px); animation-delay: 0.09s !important; }
+      .fx .drop.d3 { left: calc(50% - 20px); animation-delay: 0.18s !important; top: 26px; }
+      .fx .drop.d4 { left: calc(50% - 12px); animation-delay: 0.26s !important; }
+      .fx .drop.d5 { left: calc(50% - 22px); animation-delay: 0.34s !important; top: 27px; }
+      @keyframes fall {
+        0% { transform: translateY(0); opacity: 0; }
+        18% { opacity: 0.95; }
+        100% { transform: translateY(52px); opacity: 0.85; }
+      }
+
+      /* ---------- けっか ---------- */
+      #resultOverlay {
+        position: fixed; inset: 0; background: var(--overlay);
+        display: none; align-items: center; justify-content: center; padding: 16px; z-index: 30;
+      }
+      #resultOverlay.show { display: flex; }
+      #resultCard {
+        background: var(--panel); border-radius: 22px; padding: 20px 22px 18px;
+        width: 100%; max-width: 330px; max-height: calc(100vh - 32px); overflow-y: auto;
+        text-align: center; box-shadow: 0 16px 40px rgba(0,0,0,0.3);
+      }
+      #resultCard .cheer { font-size: 30px; font-weight: 800; margin: 0 0 2px; }
+      #resultStars { font-size: 44px; letter-spacing: 0.12em; color: var(--gold); line-height: 1.2;
+        text-shadow: 0 2px 0 rgba(160,110,0,0.35); }
+      #resultStars .off { color: #c9c9bd; text-shadow: none; }
+      @media (prefers-color-scheme: dark) { #resultStars .off { color: #55624f; } }
+      .result-line { font-size: 21px; font-weight: 700; margin: 6px 0 0; }
+      .result-line small { font-size: 16px; color: var(--ink-soft); font-weight: 700; }
+      #newRecord { font-size: 18px; font-weight: 800; color: var(--accent-dark); margin-top: 8px; min-height: 24px; }
+      @media (prefers-color-scheme: dark) { #newRecord { color: #ffb59d; } }
+      .result-btns { display: flex; gap: 10px; margin-top: 14px; }
+      .result-btns button {
+        flex: 1; min-height: 52px; border: none; border-radius: 15px; font-size: 19px; font-weight: 800;
+      }
+      #againBtn { background: var(--accent); color: #fff; box-shadow: 0 3px 0 var(--accent-dark); }
+      #homeBtn { background: var(--btn-sub); color: var(--ink); box-shadow: 0 3px 0 var(--shadow); }
+
+      /* かみふぶき */
+      #confetti { position: fixed; inset: 0; pointer-events: none; overflow: hidden; z-index: 40; }
+      .confetti-piece { position: absolute; top: -16px; border-radius: 3px; animation: confall linear forwards; }
+      @keyframes confall {
+        0% { transform: translateY(0) rotate(0deg); opacity: 1; }
+        100% { transform: translateY(105vh) rotate(560deg); opacity: 0.9; }
+      }
+
+      /* ---------- 保護者の方へ ---------- */
+      #parents {
+        margin-top: 30px; background: var(--panel); border-radius: 16px;
+        padding: 16px 18px 8px; box-shadow: 0 4px 14px var(--shadow);
+        font-size: 14.5px; line-height: 1.75; color: var(--ink);
+      }
+      #parents h2 { font-size: 17px; margin: 0 0 6px; font-family: "Hiragino Sans", "Noto Sans JP", sans-serif; }
+      #parents p { margin: 0 0 10px; font-family: "Hiragino Sans", "Noto Sans JP", sans-serif; }
+      #parents ul { margin: 0 0 10px; padding-left: 20px; font-family: "Hiragino Sans", "Noto Sans JP", sans-serif; }
+      #parents li { margin-bottom: 4px; }
+
+      .hidden { display: none !important; }
+
+      @media (prefers-reduced-motion: reduce) {
+        .plant .art-grow.pop, #countNum.pop { animation: none; }
+        .plant.hint { animation: none; box-shadow: 0 0 0 4px var(--gold), 0 0 18px 6px rgba(255,194,31,0.55); }
+        .fx.on .drop { animation-duration: 0.01s; }
+      }
+    </style>
+  </head>
+  <body>
+    <main>
+      <!-- スタート画面 -->
+      <section id="startScreen">
+        <h1>にわの みずやり</h1>
+        <div class="start-flowers" id="startFlowers" aria-hidden="true"></div>
+        <p class="howto">めを おすと みずが かかるよ。<br />はなが さくまで そだてよう。</p>
+        <button type="button" class="mode-btn" id="modeNormal">
+          <span class="mode-name">ふつう</span>
+          <span class="mode-best" id="bestNormal">きろく： まだ ない</span>
+        </button>
+        <button type="button" class="mode-btn sub" id="modeHard">
+          <span class="mode-name">むずかしい</span>
+          <span class="mode-best" id="bestHard">きろく： まだ ない</span>
+        </button>
+      </section>
+
+      <!-- あそぶ画面 -->
+      <section id="playScreen" class="hidden">
+        <div id="topbar">
+          <div id="countWrap" aria-live="polite">
+            <span class="flower-mark" aria-hidden="true">✿</span><span id="countNum">0</span><span class="count-total" id="countTotal">/ 5</span>
+          </div>
+          <div id="praise" aria-live="polite"></div>
+          <button type="button" id="backBtn">もどる</button>
+        </div>
+        <div id="garden" role="group" aria-label="はなだん"></div>
+      </section>
+
+      <!-- けっか -->
+      <div id="resultOverlay" role="dialog" aria-modal="true" aria-label="けっか">
+        <div id="resultCard">
+          <p class="cheer">やったね！</p>
+          <div id="resultStars" aria-label="ほし"></div>
+          <p class="result-line"><span id="resultTime">0</span> <small>びょう</small></p>
+          <p class="result-line"><small>むだ</small> <span id="resultWaste">0</span> <small>かい</small></p>
+          <p id="newRecord"></p>
+          <div class="result-btns">
+            <button type="button" id="againBtn">もういちど</button>
+            <button type="button" id="homeBtn">もどる</button>
+          </div>
+        </div>
+      </div>
+
+      <div id="confetti" aria-hidden="true"></div>
+
+      <!-- 保護者の方へ -->
+      <section id="parents">
+        <h2>保護者の方へ</h2>
+        <p>この遊びは、庭や植木鉢の植物に水をやる日常の動作を題材にしています。芽を押すとじょうろから水がかかり、土の色が濃く湿って、芽が葉になり、やがて花が咲きます。「水をやる→育つ→咲く」という短い因果の流れを、目で見える変化で体験できるようにしました。</p>
+        <ul>
+          <li><strong>世話をする心</strong>：生き物に水をあげて育てる体験を通して、身近な植物を大切にする気持ちを育みます。</li>
+          <li><strong>成長の観察</strong>：芽・葉・つぼみ・花と少しずつ姿が変わる様子に気づき、変化を見守る楽しさを味わえます。</li>
+          <li><strong>因果の理解</strong>：自分の行動（水をやること）が結果（花が咲くこと）につながることを、繰り返し確かめられます。</li>
+        </ul>
+        <p>制限時間はなく、咲き終わった花を押しても罰はありません。「むずかしい」では株数が増え、3回の水やりで咲く花も混ざります。かかった時間と「むだな水やり」の回数で星ランクが決まり、モード別のベスト記録が残るので、大人の方も一緒に記録へ挑戦できます。</p>
+      </section>
+    </main>
+
+    <script>
+      'use strict';
+
+      /* =========================================================
+         星ランクの基準（ここに明記）
+         ふつう    : 星3 = 45秒以内 かつ むだ2回以内
+                     星2 = 90秒以内 かつ むだ6回以内、それ以外は星1
+         むずかしい: 星3 = 90秒以内 かつ むだ4回以内
+                     星2 = 180秒以内 かつ むだ10回以内、それ以外は星1
+         「むだ」= 咲き終わった植物へのタップ回数
+         ベスト記録 = 最速タイム（同タイムなら むだ が少ない方）
+         ========================================================= */
+      var MODES = {
+        normal: {
+          label: 'ふつう', count: 5,
+          needsPool: [2, 2, 2, 2, 2],
+          star3: { t: 45, w: 2 }, star2: { t: 90, w: 6 },
+          key: 'niwa-mizuyari-best-v1-normal'
+        },
+        hard: {
+          label: 'むずかしい', count: 8,
+          needsPool: [2, 3, 2, 3, 2, 3, 2, 3],
+          star3: { t: 90, w: 4 }, star2: { t: 180, w: 10 },
+          key: 'niwa-mizuyari-best-v1-hard'
+        }
+      };
+
+      /* 花の種類（色と形）。植物ごとに割り当てる */
+      var FLOWERS = [
+        { petal: '#f0564a', petal2: '#ff9a8a', center: '#ffca28', shape: 'round', n: 5 },  // あか
+        { petal: '#ffb300', petal2: '#ffca28', center: '#8d5a2b', shape: 'point', n: 12 }, // きいろ
+        { petal: '#f48fb1', petal2: '#fbc2d5', center: '#fff3b0', shape: 'round', n: 5 },  // ピンク
+        { petal: '#9575cd', petal2: '#bda6e3', center: '#ffe082', shape: 'round', n: 5 },  // むらさき
+        { petal: '#ffffff', petal2: '#f4f1de', center: '#ffca28', shape: 'point', n: 9 },  // しろ
+        { petal: '#ff8a3d', petal2: '#ffb877', center: '#fff3b0', shape: 'round', n: 6 },  // オレンジ
+        { petal: '#64b5e8', petal2: '#a5d3f5', center: '#ffffff', shape: 'round', n: 5 },  // あお
+        { petal: '#ec5fa2', petal2: '#f79ec4', center: '#fff59d', shape: 'point', n: 7 }   // こいピンク
+      ];
+      var CONFETTI_COLORS = ['#f0564a', '#ffb300', '#f48fb1', '#9575cd', '#ff8a3d', '#64b5e8', '#7ec850', '#ffffff'];
+      var PRAISES = ['さいた！', 'きれい！', 'やった！', 'すごい！'];
+      var STAGE_NAMES = ['め', 'はっぱ', 'つぼみ', 'はな'];
+      var BLOOM_SCALE = [523.25, 587.33, 659.25, 783.99, 880.0, 1046.5, 1174.66, 1318.51];
+
+      /* ---------------- SVG 生成 ---------------- */
+      function petalPath(len, wid) {
+        return 'M0 0 Q ' + wid + ' ' + (-len * 0.45) + ' 0 ' + (-len) +
+               ' Q ' + (-wid) + ' ' + (-len * 0.45) + ' 0 0 Z';
+      }
+      function flowerHead(f) {
+        var s = '', i, ang;
+        for (i = 0; i < f.n; i++) {
+          ang = (360 / f.n) * i;
+          if (f.shape === 'round') {
+            s += '<ellipse cx="0" cy="-11" rx="6.6" ry="9.6" fill="' + f.petal + '" transform="rotate(' + ang + ')"/>';
+          } else {
+            s += '<path d="' + petalPath(19, 4.6) + '" fill="' + f.petal + '" transform="rotate(' + ang + ')"/>';
+          }
+        }
+        if (f.shape === 'round') {
+          for (i = 0; i < f.n; i++) {
+            ang = (360 / f.n) * i + (180 / f.n);
+            s += '<ellipse cx="0" cy="-6.5" rx="3.8" ry="5.6" fill="' + f.petal2 + '" transform="rotate(' + ang + ')"/>';
+          }
+        }
+        s += '<circle r="5.4" fill="' + f.center + '"/>';
+        s += '<circle r="2.2" cx="-1.4" cy="-1.4" fill="rgba(255,255,255,0.35)"/>';
+        return '<g transform="translate(50 30)">' + s + '</g>';
+      }
+      function budHead(f) {
+        var s = '<g transform="translate(50 36)">';
+        s += '<path d="M0 12 C -8.5 3 -7.5 -8 0 -14 C 7.5 -8 8.5 3 0 12 Z" fill="' + f.petal + '"/>';
+        s += '<path d="M0 11 C -3 4 -3 -4 0 -10" stroke="' + f.petal2 + '" stroke-width="2" fill="none" stroke-linecap="round"/>';
+        s += '<path d="M0 12 Q -9 10 -11 3 Q -3 3 0 9 Z" fill="#43a047"/>';
+        s += '<path d="M0 12 Q 9 10 11 3 Q 3 3 0 9 Z" fill="#388e3c"/>';
+        s += '</g>';
+        return s;
+      }
+      function leaf(x, y, dir, len, color) {
+        return '<path d="M ' + x + ' ' + y +
+               ' Q ' + (x + dir * len * 0.9) + ' ' + (y - len * 0.8) +
+               ' ' + (x + dir * len * 1.3) + ' ' + (y - len * 0.15) +
+               ' Q ' + (x + dir * len * 0.55) + ' ' + (y + len * 0.3) +
+               ' ' + x + ' ' + y + ' Z" fill="' + color + '"/>';
+      }
+      /* stage: 0=め 1=はっぱ 2=つぼみ 3=はな / wet: 土が湿っているか */
+      function plantSVG(flower, stage, wet) {
+        var soil = wet ? '#7c4a21' : '#c99e67';
+        var soilTop = wet ? '#96622e' : '#dbb57e';
+        var s = '<svg class="art" viewBox="0 0 100 124" aria-hidden="true" focusable="false">';
+        var stemTop = stage === 0 ? 64 : (stage === 1 ? 46 : 44);
+        s += '<path d="M50 82 C 49 ' + (stemTop + 8) + ' 51 ' + (stemTop + 4) + ' 50 ' + stemTop + '" stroke="#43a047" stroke-width="3.6" fill="none" stroke-linecap="round"/>';
+        if (stage === 0) {
+          s += leaf(50, 66, -1, 9, '#66bb6a');
+          s += leaf(50, 66, 1, 9, '#43a047');
+        } else {
+          s += leaf(50, 68, -1, 15, '#43a047');
+          s += leaf(50, 68, 1, 15, '#388e3c');
+          s += leaf(50, 56, -1, 11, '#66bb6a');
+          if (stage >= 2) s += leaf(50, 56, 1, 11, '#43a047');
+        }
+        if (stage === 2) s += budHead(flower);
+        if (stage === 3) s += flowerHead(flower);
+        /* うえきばち */
+        s += '<path d="M28 86 L72 86 L67 115 Q66.4 119 62 119 L38 119 Q34 119 33 115 Z" fill="#bd5f3c"/>';
+        s += '<path d="M33 100 L67.5 100 L67 108 L34 108 Z" fill="rgba(0,0,0,0.07)"/>';
+        s += '<rect x="23" y="74" width="54" height="12" rx="4.5" fill="#cf7350"/>';
+        s += '<ellipse cx="50" cy="79" rx="23" ry="5.2" fill="' + soilTop + '"/>';
+        s += '<ellipse cx="50" cy="79.5" rx="17" ry="3.6" fill="' + soil + '"/>';
+        s += '</svg>';
+        return s;
+      }
+      var CAN_SVG =
+        '<svg class="can" viewBox="0 0 64 48" aria-hidden="true" focusable="false">' +
+        '<path d="M22 13 Q32 4 44 12" stroke="#5b8fb8" stroke-width="3.4" fill="none" stroke-linecap="round"/>' +
+        '<path d="M26 16 L8 30 L13 37 L27 27 Z" fill="#5b8fb8"/>' +
+        '<ellipse cx="8.5" cy="34" rx="4.4" ry="6.4" fill="#48789e" transform="rotate(38 8.5 34)"/>' +
+        '<path d="M24 14 L52 14 Q56 14 56 19 L56 34 Q56 39 51 39 L29 39 Q24 39 24 34 Z" fill="#7fb3d5"/>' +
+        '<path d="M56 20 Q63 26 56 33" stroke="#5b8fb8" stroke-width="3.4" fill="none" stroke-linecap="round"/>' +
+        '<ellipse cx="40" cy="14.5" rx="6" ry="2.4" fill="#48789e"/>' +
+        '</svg>';
+      var FX_HTML = '<span class="fx">' + CAN_SVG +
+        '<span class="drop d1"></span><span class="drop d2"></span><span class="drop d3"></span>' +
+        '<span class="drop d4"></span><span class="drop d5"></span></span>';
+
+      /* ---------------- おと (Web Audio) ---------------- */
+      var actx = null, master = null;
+      function ensureAudio() {
+        if (!actx) {
+          var AC = window.AudioContext || window.webkitAudioContext;
+          if (!AC) return;
+          actx = new AC();
+          master = actx.createGain();
+          master.gain.value = 0.55;
+          master.connect(actx.destination);
+        }
+        if (actx.state === 'suspended') actx.resume();
+      }
+      function tone(freq, delay, dur, type, vol) {
+        if (!actx) return;
+        var t = actx.currentTime + (delay || 0);
+        var o = actx.createOscillator(), g = actx.createGain();
+        o.type = type || 'sine';
+        o.frequency.setValueAtTime(freq, t);
+        g.gain.setValueAtTime(0.0001, t);
+        g.gain.exponentialRampToValueAtTime(vol || 0.14, t + 0.02);
+        g.gain.exponentialRampToValueAtTime(0.0001, t + dur);
+        o.connect(g); g.connect(master);
+        o.start(t); o.stop(t + dur + 0.05);
+      }
+      function waterSound() {
+        if (!actx) return;
+        var dur = 0.55, len = Math.floor(actx.sampleRate * dur);
+        var buf = actx.createBuffer(1, len, actx.sampleRate);
+        var d = buf.getChannelData(0), i;
+        for (i = 0; i < len; i++) d[i] = Math.random() * 2 - 1;
+        var src = actx.createBufferSource(); src.buffer = buf;
+        var f = actx.createBiquadFilter(); f.type = 'bandpass'; f.Q.value = 0.7;
+        f.frequency.setValueAtTime(1500, actx.currentTime);
+        f.frequency.linearRampToValueAtTime(2300, actx.currentTime + dur);
+        var g = actx.createGain();
+        g.gain.setValueAtTime(0.0001, actx.currentTime);
+        g.gain.exponentialRampToValueAtTime(0.11, actx.currentTime + 0.07);
+        g.gain.exponentialRampToValueAtTime(0.0001, actx.currentTime + dur);
+        src.connect(f); f.connect(g); g.connect(master);
+        src.start(); src.stop(actx.currentTime + dur);
+      }
+      function growSound() { tone(392, 0, 0.1, 'sine', 0.1); tone(587.33, 0.07, 0.14, 'sine', 0.1); }
+      function bloomSound(n) {
+        var f = BLOOM_SCALE[Math.min(n, BLOOM_SCALE.length - 1)];
+        tone(f, 0, 0.22, 'triangle', 0.16);
+        tone(f * 1.5, 0.09, 0.3, 'triangle', 0.13);
+      }
+      function wastedSound() { tone(196, 0, 0.09, 'sine', 0.05); }
+      function fanfare() {
+        var notes = [523.25, 659.25, 783.99, 1046.5];
+        var i;
+        for (i = 0; i < notes.length; i++) tone(notes[i], i * 0.15, 0.24, 'triangle', 0.16);
+        tone(523.25, 0.62, 0.5, 'triangle', 0.12);
+        tone(659.25, 0.62, 0.5, 'triangle', 0.12);
+        tone(1046.5, 0.62, 0.55, 'triangle', 0.15);
+      }
+
+      /* ---------------- ベスト記録 ---------------- */
+      var memBest = {};
+      function loadBest(key) {
+        try {
+          var s = localStorage.getItem(key);
+          if (s) return JSON.parse(s);
+        } catch (e) { /* 保存できない環境では その場限りの記録で動く */ }
+        return memBest[key] || null;
+      }
+      function saveBest(key, val) {
+        memBest[key] = val;
+        try { localStorage.setItem(key, JSON.stringify(val)); } catch (e) { /* その場限り */ }
+      }
+      function starStr(n) {
+        var s = '', i;
+        for (i = 0; i < 3; i++) s += (i < n ? '★' : '☆');
+        return s;
+      }
+      function starsFor(modeKey, secs, waste) {
+        var m = MODES[modeKey];
+        if (secs <= m.star3.t && waste <= m.star3.w) return 3;
+        if (secs <= m.star2.t && waste <= m.star2.w) return 2;
+        return 1;
+      }
+      function refreshBestLabels() {
+        var n = loadBest(MODES.normal.key), h = loadBest(MODES.hard.key);
+        document.getElementById('bestNormal').textContent =
+          n ? ('きろく： ' + starStr(n.stars) + ' ' + n.time + ' びょう') : 'きろく： まだ ない';
+        document.getElementById('bestHard').textContent =
+          h ? ('きろく： ' + starStr(h.stars) + ' ' + h.time + ' びょう') : 'きろく： まだ ない';
+      }
+
+      /* ---------------- ゲームの状態 ---------------- */
+      var state = 'start'; // 'start' | 'playing' | 'result'
+      var modeKey = 'normal';
+      var plants = []; // {flower, needs, watered, bloomed, btn, artWrap}
+      var bloomedCount = 0, wasteCount = 0;
+      var startTime = null, hintTimer = null, praiseTimer = null;
+      var reducedMotion = window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+
+      var $ = function (id) { return document.getElementById(id); };
+      var gardenEl = $('garden');
+
+      function shuffle(a) {
+        var i, j, t;
+        for (i = a.length - 1; i > 0; i--) {
+          j = Math.floor(Math.random() * (i + 1));
+          t = a[i]; a[i] = a[j]; a[j] = t;
+        }
+        return a;
+      }
+
+      /* 見た目の段階: 水やり回数 → 0め 1はっぱ (2つぼみ) 3はな */
+      function stageOf(p) {
+        if (p.bloomed) return 3;
+        if (p.needs === 3 && p.watered === 2) return 2;
+        return p.watered; // 0→め, 1→はっぱ
+      }
+      function renderPlant(p, pop) {
+        var st = stageOf(p);
+        p.artWrap.innerHTML = plantSVG(p.flower, st, p.watered > 0);
+        if (pop && !reducedMotion) {
+          p.artWrap.classList.remove('pop');
+          void p.artWrap.offsetWidth;
+          p.artWrap.classList.add('pop');
+        }
+        p.btn.setAttribute('aria-label', (p.index + 1) + 'ばんめ ' + STAGE_NAMES[st] + (p.bloomed ? ' さいた' : ' みずを やる'));
+      }
+
+      function updateCount(popIt) {
+        var num = $('countNum');
+        num.textContent = bloomedCount;
+        if (popIt && !reducedMotion) {
+          num.classList.remove('pop');
+          void num.offsetWidth;
+          num.classList.add('pop');
+        }
+      }
+      function showPraise(text) {
+        var el = $('praise');
+        el.textContent = text;
+        if (praiseTimer) clearTimeout(praiseTimer);
+        praiseTimer = setTimeout(function () { el.textContent = ''; }, 1600);
+      }
+
+      /* ヒント: 約7秒 無操作で、まだ咲いていない株が1つ金色に光る */
+      function clearHint() {
+        var i;
+        for (i = 0; i < plants.length; i++) plants[i].btn.classList.remove('hint');
+      }
+      function resetHintTimer() {
+        if (hintTimer) clearTimeout(hintTimer);
+        hintTimer = null;
+        clearHint();
+        if (state !== 'playing') return;
+        hintTimer = setTimeout(function () {
+          if (state !== 'playing') return;
+          var rest = plants.filter(function (p) { return !p.bloomed; });
+          if (!rest.length) return;
+          rest[Math.floor(Math.random() * rest.length)].btn.classList.add('hint');
+        }, 7000);
+      }
+
+      function startGame(mk) {
+        ensureAudio();
+        modeKey = mk;
+        var m = MODES[mk];
+        state = 'playing';
+        bloomedCount = 0; wasteCount = 0; startTime = null;
+        $('startScreen').classList.add('hidden');
+        $('playScreen').classList.remove('hidden');
+        $('resultOverlay').classList.remove('show');
+        $('praise').textContent = '';
+        $('countTotal').textContent = '/ ' + m.count;
+        updateCount(false);
+
+        var flowers = shuffle(FLOWERS.slice());
+        var needs = shuffle(m.needsPool.slice());
+        plants = [];
+        gardenEl.innerHTML = '';
+        var i;
+        for (i = 0; i < m.count; i++) {
+          (function (idx) {
+            var btn = document.createElement('button');
+            btn.type = 'button';
+            btn.className = 'plant n' + m.count;
+            var artWrap = document.createElement('span');
+            artWrap.className = 'art-grow';
+            btn.appendChild(artWrap);
+            btn.insertAdjacentHTML('beforeend', FX_HTML);
+            var p = {
+              index: idx, flower: flowers[idx % flowers.length],
+              needs: needs[idx], watered: 0, bloomed: false,
+              btn: btn, artWrap: artWrap
+            };
+            btn.addEventListener('click', function () { waterPlant(p); });
+            plants.push(p);
+            gardenEl.appendChild(btn);
+            renderPlant(p, false);
+          })(i);
+        }
+        resetHintTimer();
+        window.scrollTo(0, 0);
+      }
+
+      function waterPlant(p) {
+        if (state !== 'playing') return;
+        ensureAudio();
+        resetHintTimer();
+        if (!startTime) startTime = Date.now();
+
+        if (p.bloomed) {
+          /* 咲き終わった株: 罰なし、小さな音だけ。「むだ」として数える */
+          wasteCount++;
+          wastedSound();
+          return;
+        }
+        p.watered++;
+        waterSound();
+        var fx = p.btn.querySelector('.fx');
+        if (fx) {
+          fx.classList.remove('on');
+          void fx.offsetWidth;
+          fx.classList.add('on');
+          setTimeout(function () { fx.classList.remove('on'); }, 700);
+        }
+        if (p.watered >= p.needs) {
+          p.bloomed = true;
+          renderPlant(p, true);
+          bloomSound(bloomedCount);
+          bloomedCount++;
+          updateCount(true);
+          showPraise(PRAISES[Math.floor(Math.random() * PRAISES.length)]);
+          if (bloomedCount >= plants.length) {
+            setTimeout(finishGame, 650);
+          }
+        } else {
+          renderPlant(p, true);
+          setTimeout(growSound, 180);
+        }
+      }
+
+      function finishGame() {
+        if (state !== 'playing') return;
+        state = 'result';
+        if (hintTimer) clearTimeout(hintTimer);
+        clearHint();
+        var secs = Math.max(1, Math.round((Date.now() - (startTime || Date.now())) / 1000));
+        var stars = starsFor(modeKey, secs, wasteCount);
+        var key = MODES[modeKey].key;
+        var prev = loadBest(key);
+        var isNew = !prev || secs < prev.time || (secs === prev.time && wasteCount < prev.waste);
+        if (isNew) saveBest(key, { time: secs, waste: wasteCount, stars: stars });
+
+        var starHtml = '', i;
+        for (i = 0; i < 3; i++) starHtml += (i < stars ? '★' : '<span class="off">★</span>');
+        $('resultStars').innerHTML = starHtml;
+        $('resultStars').setAttribute('aria-label', 'ほし ' + stars + 'つ');
+        $('resultTime').textContent = secs;
+        $('resultWaste').textContent = wasteCount;
+        $('newRecord').textContent = isNew ? 'きろく こうしん！' : '';
+        $('resultOverlay').classList.add('show');
+        fanfare();
+        confetti();
+        refreshBestLabels();
+      }
+
+      function confetti() {
+        if (reducedMotion) return;
+        var box = $('confetti');
+        box.innerHTML = '';
+        var i, piece;
+        for (i = 0; i < 64; i++) {
+          piece = document.createElement('span');
+          piece.className = 'confetti-piece';
+          var size = 6 + Math.random() * 7;
+          piece.style.left = (Math.random() * 100) + '%';
+          piece.style.width = size + 'px';
+          piece.style.height = (size * (0.5 + Math.random() * 0.8)) + 'px';
+          piece.style.background = CONFETTI_COLORS[i % CONFETTI_COLORS.length];
+          piece.style.animationDuration = (2.2 + Math.random() * 1.6) + 's';
+          piece.style.animationDelay = (Math.random() * 0.5) + 's';
+          if (Math.random() < 0.4) piece.style.borderRadius = '50%';
+          box.appendChild(piece);
+        }
+        setTimeout(function () { box.innerHTML = ''; }, 4600);
+      }
+
+      function showStart() {
+        state = 'start';
+        if (hintTimer) clearTimeout(hintTimer);
+        $('playScreen').classList.add('hidden');
+        $('resultOverlay').classList.remove('show');
+        $('startScreen').classList.remove('hidden');
+        refreshBestLabels();
+        window.scrollTo(0, 0);
+      }
+
+      /* ---------------- 配線 ---------------- */
+      $('modeNormal').addEventListener('click', function () { startGame('normal'); });
+      $('modeHard').addEventListener('click', function () { startGame('hard'); });
+      $('backBtn').addEventListener('click', function () { ensureAudio(); showStart(); });
+      $('againBtn').addEventListener('click', function () { startGame(modeKey); });
+      $('homeBtn').addEventListener('click', function () { showStart(); });
+
+      /* スタート画面の飾りの花 */
+      (function () {
+        var wrap = $('startFlowers');
+        var picks = [FLOWERS[0], FLOWERS[1], FLOWERS[3]];
+        var html = '', i;
+        for (i = 0; i < picks.length; i++) html += plantSVG(picks[i], 3, true);
+        wrap.innerHTML = html;
+      })();
+
+      refreshBestLabels();
+    </script>
+  </body>
+</html>
