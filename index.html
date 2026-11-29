@@ -56,8 +56,9 @@
     section > header { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: var(--space-3); margin-bottom: var(--space-3); }
     section h2 { font-size: 1.35rem; margin: 0; }
 
-    /* ---- タグフィルター ---- */
+    /* ---- カテゴリフィルター（games.json の category で絞り込む） ---- */
     .filters { display: flex; flex-wrap: wrap; gap: var(--space-2); margin: 0; padding: 0; list-style: none; }
+    .chip .n { margin-left: 6px; font-variant-numeric: tabular-nums; opacity: 0.7; font-size: 0.8em; }
     .chip {
       min-height: 36px;
       padding: 0 var(--space-3);
@@ -126,6 +127,7 @@
       border-radius: 999px;
       font-size: 0.875rem;
     }
+    .cat { margin-right: auto; font-size: 0.78rem; font-weight: 600; color: var(--muted); }
     .best { display: inline-flex; align-items: center; gap: 4px; font-size: 0.8rem; color: var(--muted); font-variant-numeric: tabular-nums; }
     .best svg { width: 14px; height: 14px; color: var(--gold); }
     .card h3 { font-size: 1.15rem; margin: var(--space-1) 0 0; }
@@ -222,7 +224,7 @@
     <section aria-labelledby="games-heading">
       <header>
         <h2 id="games-heading">遊べるゲーム</h2>
-        <ul class="filters" id="filters" aria-label="タグで絞り込み"></ul>
+        <ul class="filters" id="filters" aria-label="カテゴリで絞り込み"></ul>
       </header>
       <ul class="grid" id="list" aria-busy="true">
         <li class="skeleton" aria-hidden="true"></li>
@@ -259,14 +261,27 @@
     }
     const pad = (n) => String(n).padStart(3, '0');
 
+    // 絞り込みに使う大きな分類。games.json の各ゲームに category としてどれか1つを入れる
+    const CATEGORIES = [
+      { id: 'move', label: 'からだを うごかす', icon: '🏃' },
+      { id: 'think', label: 'かんがえる', icon: '🧩' },
+      { id: 'number', label: 'かず・さんすう', icon: '🔢' },
+      { id: 'word', label: 'ことば', icon: '🔤' },
+      { id: 'life', label: 'おてつだい', icon: '🍳' },
+      { id: 'make', label: 'つくる・そだてる', icon: '🎨' },
+    ];
+    const CAT_BY_ID = new Map(CATEGORIES.map((c) => [c.id, c]));
+
     function card(g) {
       const li = el('li');
-      li.dataset.tags = (g.tags || []).join('\n');
+      li.dataset.cat = g.category || '';
       const a = el('a', 'card');
       a.href = `./games/${g.id}/`;
 
       const top = el('div', 'card-top');
       top.append(el('span', 'no', pad(g.no)));
+      const cat = CAT_BY_ID.get(g.category);
+      if (cat) top.append(el('span', 'cat', `${cat.icon} ${cat.label}`));
       const best = loadHighScore(g.id);
       if (best > 0) {
         const b = el('span', 'best');
@@ -296,36 +311,36 @@
     }
 
     function renderFilters(games) {
-      const all = [...new Set(games.flatMap((g) => g.tags || []))];
-      if (all.length < 2) return; // 絞り込む意味がないときは出さない
+      const count = new Map();
+      games.forEach((g) => count.set(g.category, (count.get(g.category) || 0) + 1));
+      const used = CATEGORIES.filter((c) => count.get(c.id));
+      if (used.length < 2) return; // 絞り込む意味がないときは出さない
       const buttons = [];
-      const select = (tag) => {
-        buttons.forEach((b) => b.setAttribute('aria-pressed', String(b.dataset.tag === tag)));
-        let shown = 0;
+      const select = (id, fromHash) => {
+        if (id && !count.get(id)) id = '';
+        buttons.forEach((b) => b.setAttribute('aria-pressed', String(b.dataset.cat === id)));
         for (const li of list.children) {
-          if (!li.dataset.tags) continue;
-          const hit = tag === '' || li.dataset.tags.split('\n').includes(tag);
-          li.hidden = !hit;
-          if (hit) shown++;
+          if (li.dataset.cat === undefined) continue;
+          li.hidden = id !== '' && li.dataset.cat !== id;
         }
-        document.getElementById('no-match')?.remove();
-        if (shown === 0) {
-          const e = el('li', 'empty-state', 'このタグのゲームはまだありません');
-          e.id = 'no-match';
-          list.append(e);
-        }
+        // 選んだカテゴリを URL に残す（再読みこみ・共有しても同じ表示になる）
+        if (!fromHash) history.replaceState(null, '', id ? `#cat=${id}` : location.pathname + location.search);
       };
-      for (const tag of ['', ...all]) {
+      const chip = (id, text, n) => {
         const li = el('li');
-        const b = el('button', 'chip', tag || 'すべて');
+        const b = el('button', 'chip', text);
+        b.append(el('span', 'n', String(n)));
         b.type = 'button';
-        b.dataset.tag = tag;
-        b.setAttribute('aria-pressed', String(tag === ''));
-        b.addEventListener('click', () => select(tag));
+        b.dataset.cat = id;
+        b.addEventListener('click', () => select(id));
         buttons.push(b);
         li.append(b);
         filters.append(li);
-      }
+      };
+      chip('', 'すべて', games.length);
+      used.forEach((c) => chip(c.id, `${c.icon} ${c.label}`, count.get(c.id)));
+      const fromUrl = (location.hash.match(/^#cat=(\w+)$/) || [])[1] || '';
+      select(fromUrl, true);
     }
 
     function renderRoadmap(byNo) {
