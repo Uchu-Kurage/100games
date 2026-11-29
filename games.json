@@ -1006,5 +1006,18 @@
     ],
     "category": "think",
     "date": "2026-11-29"
+  },
+  {
+    "id": "081-machigai-sagashi",
+    "no": 81,
+    "title": "まちがい さがし",
+    "description": "2まいの絵を見くらべて、ちがうところを見つけよう。",
+    "tags": [
+      "みくらべ",
+      "かんさつ",
+      "ちゅうい"
+    ],
+    "category": "think",
+    "date": "2026-11-29"
   }
 ]
