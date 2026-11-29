@@ -1,0 +1,272 @@
+<!doctype html>
+<html lang="ja">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+    <meta name="color-scheme" content="light dark" />
+    <link rel="icon" href="data:," />
+    <title>ひらがな なぞり</title>
+    <style>
+      button, [role="button"], select, summary, input:not([type="checkbox"], [type="radio"]) { min-height: 2rem; }
+      * { box-sizing: border-box; }
+      :root { --bg: #f6f3fb; --panel: #ffffff; --ink: #2a2440; --ink-soft: #6d6590; --accent: #e0602a; --frame: linear-gradient(160deg,#fff7e8,#f3e4c4); --shadow: 0 6px 24px rgba(42,36,64,.14); --accent-ink: #ffffff; --gold: #f5a623; }
+      @media (prefers-color-scheme: dark) { :root { --bg: #100d18; --panel: #1e1a2c; --ink: #ece8ff; --ink-soft: #ada5d4; --accent: #ff8a50; --shadow: 0 6px 24px rgba(0,0,0,.45); } }
+      html, body { margin: 0; padding: 0; }
+      body { background: var(--bg); color: var(--ink); font-family: "Hiragino Maru Gothic ProN", "Hiragino Sans", "Noto Sans JP", sans-serif; -webkit-tap-highlight-color: transparent; }
+      .wrap { max-width: 760px; margin: 0 auto; padding: 10px 12px 40px; }
+      .top { height: 130px; display: flex; align-items: center; justify-content: space-between; gap: 10px; padding: 8px 6px 4px; overflow: hidden; }
+      .num-box { min-width: 140px; }
+      .num-label { font-size: 15px; color: var(--ink-soft); font-weight: 700; letter-spacing: .05em; }
+      .num { font-size: 62px; font-weight: 800; line-height: 1; color: var(--accent); font-variant-numeric: tabular-nums; display: inline-block; transform-origin: left bottom; }
+      .num small { font-size: 26px; }
+      .info { text-align: right; }
+      .title { font-size: 24px; font-weight: 800; line-height: 1.2; }
+      .sub-line { font-size: 17px; color: var(--ink-soft); font-weight: 700; margin-top: 6px; font-variant-numeric: tabular-nums; min-height: 24px; }
+      .sub-line .big { color: var(--ink); font-size: 21px; }
+      .frame { background: var(--frame); border-radius: 18px; padding: 10px; box-shadow: var(--shadow); }
+      canvas#game { width: 100%; display: block; border-radius: 10px; touch-action: none; aspect-ratio: 800 / 560; user-select: none; -webkit-user-select: none; }
+      .controls { display: flex; flex-wrap: wrap; gap: 10px; justify-content: center; margin-top: 14px; }
+      .btn { font-family: inherit; font-weight: 800; font-size: 19px; border: none; border-radius: 999px; padding: 12px 22px; min-height: 52px; background: var(--panel); color: var(--ink); box-shadow: var(--shadow); cursor: pointer; }
+      .btn:active { transform: scale(.96); }
+      .btn.primary { background: var(--accent); color: var(--accent-ink); }
+      .btn.mode-on { background: var(--ink); color: var(--bg); }
+      .btn:disabled { opacity: .4; cursor: default; }
+      .overlay { position: fixed; inset: 0; z-index: 60; display: none; align-items: center; justify-content: center; padding: 18px; background: rgba(20, 20, 30, .45); }
+      .overlay.show { display: flex; }
+      .card { background: var(--panel); color: var(--ink); border-radius: 22px; box-shadow: var(--shadow); padding: 24px; text-align: center; max-width: 420px; width: 100%; max-height: calc(100vh - 36px); overflow: auto; }
+      .card .cheer { font-size: 32px; font-weight: 800; }
+      .stars { font-size: 46px; color: var(--gold); letter-spacing: .08em; margin: 6px 0 2px; min-height: 56px; }
+      .stars .off { color: var(--ink-soft); opacity: .35; }
+      .card .detail { font-size: 18px; font-weight: 700; color: var(--ink-soft); line-height: 1.7; font-variant-numeric: tabular-nums; }
+      .card .detail .big { color: var(--ink); font-size: 23px; }
+      .card .unlock { margin-top: 8px; font-size: 19px; font-weight: 800; color: var(--accent); min-height: 2px; }
+      .card .btns { display: flex; flex-wrap: wrap; gap: 10px; justify-content: center; margin-top: 16px; }
+      #confetti { position: fixed; inset: 0; z-index: 55; pointer-events: none; display: none; }
+      .for-parents { margin-top: 44px; background: var(--panel); border-radius: 16px; box-shadow: var(--shadow); padding: 22px 22px 10px; font-family: "Hiragino Sans", "Noto Sans JP", sans-serif; }
+      .for-parents h2 { font-size: 19px; margin: 0 0 10px; }
+      .for-parents p, .for-parents li { font-size: 14.5px; line-height: 1.85; color: var(--ink); }
+      .for-parents ul { padding-left: 20px; margin: 6px 0 12px; }
+      .for-parents .note { color: var(--ink-soft); font-size: 13.5px; }
+      .visually-hidden { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }
+      @media (max-width: 480px) {
+        .top { height: 116px; } .num { font-size: 50px; } .num small { font-size: 20px; }
+        .title { font-size: 19px; } .sub-line { font-size: 14px; } .sub-line .big { font-size: 17px; }
+        .btn { font-size: 16px; padding: 10px 16px; min-height: 48px; }
+      }
+
+      canvas#game { touch-action: none; cursor: crosshair; }
+
+    </style>
+  </head>
+  <body>
+    <main class="wrap">
+
+      <div class="top">
+        <div class="num-box">
+          <div class="num-label">かけた もじ</div>
+          <div class="num"><span id="okNum">0</span><small> / 4</small></div>
+        </div>
+        <div class="info">
+          <div class="title" id="title">ひらがな なぞり</div>
+          <div class="sub-line" id="subLine">みどりの まるから、やじるしの ほうへ なぞろう</div>
+        </div>
+      </div>
+      <div class="frame"><canvas id="game" aria-label="ひらがなを なぞる ばしょ。みどりの まるから はじめて、うすい せんの うえを なぞろう"></canvas></div>
+      <div class="controls">
+        <button class="btn mode-on" id="lv1" type="button">1かくの もじ</button>
+        <button class="btn" id="lv2" type="button">2かくの もじ</button>
+        <button class="btn" id="lv3" type="button">いろいろ</button>
+      </div>
+
+      <section class="for-parents">
+        <h2>保護者の方へ</h2>
+
+        <p>「ひらがな なぞり」は、うすく書かれたひらがなを、書き順どおりに指でなぞる遊びです。みどりの丸（書きはじめ）から、矢印の方向へなぞります。2画以上の文字は、1画ずつ番号の順に出てきます。</p>
+        <ul>
+          <li><strong>書き順と方向</strong>：「上から下へ」「左から右へ」など、ひらがなの書き方の向きを体で覚えます。</li>
+          <li><strong>線の上をたどる</strong>：線からはみ出さないように、指の動きをコントロールします。</li>
+          <li><strong>読む</strong>：書き終わると、その文字と、その文字で始まることばが読み上げられます。</li>
+          <li><strong>罰なし設計</strong>：線から大きくはなれると、その1画だけ最初からやり直しになります（それまでの画は消えません）。書きはじめでないところから始めると、みどりの丸が光って教えます。</li>
+        </ul>
+        <p class="note">※これらは遊びの設計意図であり、発達への効果を保証するものではありません。お子さんのペースで、無理のない範囲でお楽しみください。紙に書くことの代わりではなく、文字の形や書き順に親しむきっかけとしてお使いください。星ははみ出した回数の少なさで決まります。記録はこのブラウザ内に保存されます。</p>
+
+      </section>
+    </main>
+    <div class="overlay" id="overlay" role="dialog" aria-modal="true" aria-labelledby="cheerText">
+      <div class="card">
+        <div class="cheer" id="cheerText">できた！</div>
+        <div class="stars" id="starRow"></div>
+        <div class="detail" id="detailText"></div>
+        <div class="unlock" id="unlockText"></div>
+        <div class="btns">
+          <button class="btn" id="subBtn" type="button" hidden>もういちど</button>
+          <button class="btn primary" id="nextBtn" type="button">つぎへ</button>
+        </div>
+      </div>
+    </div>
+    <canvas id="confetti"></canvas>
+    <div class="visually-hidden" id="live" aria-live="polite"></div>
+    <script>
+    (function () {
+      "use strict";
+      /* ===== 共通：要素・音・紙吹雪・保存 ===== */
+      var overlay = document.getElementById("overlay"), cheerText = document.getElementById("cheerText"), starRow = document.getElementById("starRow"),
+        detailText = document.getElementById("detailText"), unlockText = document.getElementById("unlockText"), nextBtn = document.getElementById("nextBtn"), subBtn = document.getElementById("subBtn");
+      var live = document.getElementById("live");
+      var reduceMotion = window.matchMedia && window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+      var FONT = getComputedStyle(document.body).fontFamily;
+      function loadBest(key, def) { try { var o = JSON.parse(localStorage.getItem(key) || "null"); if (o) { for (var k in def) if (!(k in o)) o[k] = def[k]; return o; } } catch (e) {} return JSON.parse(JSON.stringify(def)); }
+      function saveBest(key, v) { try { localStorage.setItem(key, JSON.stringify(v)); } catch (e) {} }
+      var actx = null;
+      function ensureAudio() { if (!actx) { try { actx = new (window.AudioContext || window.webkitAudioContext)(); } catch (e) { actx = null; } } if (actx && actx.state === "suspended") actx.resume(); }
+      function tone(type, fr, t, vol, dur, f2) {
+        if (!actx) return;
+        var o = actx.createOscillator(), g = actx.createGain();
+        o.type = type; o.frequency.setValueAtTime(fr, t); if (f2) o.frequency.exponentialRampToValueAtTime(f2, t + dur);
+        g.gain.setValueAtTime(0.0001, t); g.gain.exponentialRampToValueAtTime(vol, t + 0.006); g.gain.exponentialRampToValueAtTime(0.0001, t + dur);
+        o.connect(g); g.connect(actx.destination); o.start(t); o.stop(t + dur + 0.02);
+      }
+      function noise(t, dur, vol, freq, type) {
+        if (!actx) return;
+        var len = Math.max(1, Math.floor(actx.sampleRate * dur)), buf = actx.createBuffer(1, len, actx.sampleRate), d = buf.getChannelData(0);
+        for (var i = 0; i < len; i++) d[i] = (Math.random() * 2 - 1) * Math.pow(1 - i / len, 2);
+        var s = actx.createBufferSource(); s.buffer = buf; var f = actx.createBiquadFilter(); f.type = type || "lowpass"; f.frequency.value = freq;
+        var g = actx.createGain(); g.gain.value = vol; s.connect(f); f.connect(g); g.connect(actx.destination); s.start(t);
+      }
+      function now() { return actx ? actx.currentTime : 0; }
+      var PENTA = [523.25, 587.33, 659.25, 783.99, 880, 1046.5, 1174.66, 1318.51, 1567.98, 1760, 2093];
+      function chime(i) { var t = now(); tone("triangle", PENTA[Math.min(i, PENTA.length - 1)], t, 0.16, 0.3); tone("sine", PENTA[Math.min(i, PENTA.length - 1)] * 2, t + 0.04, 0.05, 0.25); }
+      function buzz() { var t = now(); tone("sine", 300, t, 0.1, 0.18, 220); }
+      function fanfare() { var t0 = now(); [523.25, 659.25, 783.99, 1046.5].forEach(function (f, i) { tone("triangle", f, t0 + i * 0.1, 0.24, 0.45); }); tone("triangle", 1318.51, t0 + 0.45, 0.2, 0.9); }
+      function starsHtml(n) { var s = ""; for (var i = 0; i < 3; i++) s += i < n ? "★" : "<span class='off'>★</span>"; return s; }
+      function say(t) { live.textContent = ""; setTimeout(function () { live.textContent = t; }, 50); }
+      function showResult(o) {
+        cheerText.textContent = o.cheer; starRow.innerHTML = o.stars ? starsHtml(o.stars) : ""; detailText.innerHTML = o.detail || ""; unlockText.textContent = o.unlock || "";
+        nextBtn.textContent = o.next || "つぎへ"; subBtn.hidden = !o.sub; if (o.sub) subBtn.textContent = o.sub;
+        overlay.classList.add("show"); nextBtn.focus(); say(o.say || o.cheer);
+      }
+      function hideResult() { overlay.classList.remove("show"); }
+      var confettiCv = document.getElementById("confetti"), cctx = confettiCv.getContext("2d"), confettiPieces = [], confettiRaf = null;
+      function burstConfetti(n) {
+        if (reduceMotion) n = Math.min(n, 40);
+        confettiCv.width = window.innerWidth; confettiCv.height = window.innerHeight; confettiCv.style.display = "block";
+        var colors = ["#ff6b6b", "#ffa94d", "#ffd94d", "#69db7c", "#4dabf7", "#ff9ec7"];
+        for (var i = 0; i < n; i++) confettiPieces.push({ x: Math.random() * confettiCv.width, y: -20 - Math.random() * confettiCv.height * 0.3, w: 6 + Math.random() * 7, h: 8 + Math.random() * 8, vy: 2 + Math.random() * 3.2, vx: -1.4 + Math.random() * 2.8, rot: Math.random() * 3, vr: -0.12 + Math.random() * 0.24, color: colors[i % colors.length] });
+        if (!confettiRaf) confettiTick();
+      }
+      function confettiTick() {
+        cctx.clearRect(0, 0, confettiCv.width, confettiCv.height);
+        confettiPieces = confettiPieces.filter(function (p) { return p.y < confettiCv.height + 30; });
+        confettiPieces.forEach(function (p) { p.x += p.vx; p.y += p.vy; p.rot += p.vr; cctx.save(); cctx.translate(p.x, p.y); cctx.rotate(p.rot); cctx.fillStyle = p.color; cctx.fillRect(-p.w / 2, -p.h / 2, p.w, p.h); cctx.restore(); });
+        if (confettiPieces.length) confettiRaf = requestAnimationFrame(confettiTick); else { confettiRaf = null; confettiCv.style.display = "none"; }
+      }
+      // canvas（あれば）：ゲーム内座標 800x560
+      var W = 800, H = 560, cv = document.getElementById("game"), ctx = cv ? cv.getContext("2d") : null, scale = 1;
+      function resize() { if (!cv) return; var dpr = Math.min(window.devicePixelRatio || 1, 2); scale = ((cv.clientWidth || W) * dpr) / W; var pw = Math.round(W * scale), ph = Math.round(H * scale); if (cv.width !== pw) { cv.width = pw; cv.height = ph; } }
+      if (cv) { if ("ResizeObserver" in window) new ResizeObserver(resize).observe(cv); else window.addEventListener("resize", resize); resize(); }
+      function toG(e) { var r = cv.getBoundingClientRect(); return { x: (e.clientX - r.left) / r.width * W, y: (e.clientY - r.top) / r.height * H }; }
+      function roundRect(x, y, w, h, r) { ctx.beginPath(); ctx.moveTo(x + r, y); ctx.arcTo(x + w, y, x + w, y + h, r); ctx.arcTo(x + w, y + h, x, y + h, r); ctx.arcTo(x, y + h, x, y, r); ctx.arcTo(x, y, x + w, y, r); ctx.closePath(); }
+      function floatText(list, x, y, text, col) { list.push({ x: x, y: y, text: text, col: col || "#e0457b", t: 0 }); }
+      function drawFloaters(list, dt) {
+        for (var i = list.length - 1; i >= 0; i--) { var f = list[i]; f.t += dt; if (f.t > 1.1) { list.splice(i, 1); continue; }
+          ctx.globalAlpha = Math.max(0, 1 - f.t); ctx.font = "800 26px " + FONT; ctx.textAlign = "center"; ctx.lineWidth = 5; ctx.strokeStyle = "#fff"; ctx.strokeText(f.text, f.x, f.y - f.t * 30); ctx.fillStyle = f.col; ctx.fillText(f.text, f.x, f.y - f.t * 30); }
+        ctx.globalAlpha = 1;
+      }
+      document.addEventListener("pointerdown", ensureAudio, { capture: true });
+      /* ===== ゲーム本体 ===== */
+
+      var BEST_KEY = "nazori-best-v1";
+      // もじの かきじゅん（0〜100 の ざひょう）
+      var L = {
+        "く": { w: "くま🐻", s: [[[62, 14], [30, 50], [62, 86]]] },
+        "し": { w: "しか🦌", s: [[[38, 12], [38, 66], [44, 82], [58, 86], [76, 72]]] },
+        "つ": { w: "つき🌙", s: [[[14, 42], [50, 30], [76, 34], [84, 50], [72, 70], [48, 82], [32, 82]]] },
+        "へ": { w: "へび🐍", s: [[[10, 62], [34, 36], [90, 76]]] },
+        "こ": { w: "こま", s: [[[28, 30], [70, 28], [64, 40]], [[26, 70], [40, 80], [76, 78]]] },
+        "い": { w: "いぬ🐕", s: [[[28, 24], [24, 58], [30, 80], [40, 70]], [[66, 30], [78, 58]]] },
+        "り": { w: "りんご🍎", s: [[[32, 18], [30, 52], [38, 62]], [[66, 14], [70, 48], [62, 74], [44, 90]]] },
+        "う": { w: "うさぎ🐇", s: [[[40, 10], [62, 20]], [[28, 42], [58, 34], [72, 48], [66, 72], [40, 90]]] },
+        "て": { w: "てがみ✉️", s: [[[14, 28], [84, 20], [52, 42], [44, 62], [52, 80], [72, 86]]] },
+        "ろ": { w: "ろけっと🚀", s: [[[24, 20], [72, 18], [28, 58], [64, 50], [80, 66], [64, 84], [40, 84]]] }
+      };
+      var LV = [["く", "し", "つ", "へ"], ["こ", "い", "り", "う"], ["て", "ろ", "う", "し"]];
+      var BX = 180, BY = 50, BS = 4.6, TOL = 34, OFF = 62;
+      var okNum = document.getElementById("okNum"), titleEl = document.getElementById("title"), subLine = document.getElementById("subLine");
+      var best = loadBest(BEST_KEY, {});
+      var lv = 0, li = 0, ch, strokes, si, k, drawing = false, pts = [], miss = 0, done = false, floaters = [], tNow = 0, sparks = [], blinkStart = 0, mine = [];
+      function g(p) { return [BX + p[0] * BS, BY + p[1] * BS]; }
+      function resample(poly) { var out = []; for (var i = 0; i < poly.length - 1; i++) { var a = g(poly[i]), b = g(poly[i + 1]), d = Math.hypot(b[0] - a[0], b[1] - a[1]), n = Math.max(1, Math.round(d / 8)); for (var j = 0; j < n; j++) out.push([a[0] + (b[0] - a[0]) * j / n, a[1] + (b[1] - a[1]) * j / n]); } out.push(g(poly[poly.length - 1])); return out; }
+      function setLevel(l) { lv = l; [0, 1, 2].forEach(function (i) { document.getElementById("lv" + (i + 1)).classList.toggle("mode-on", i === l); }); li = 0; miss = 0; okNum.textContent = "0"; hideResult(); loadChar(); }
+      function loadChar() { ch = LV[lv][li]; strokes = L[ch].s.map(resample); si = 0; k = 0; done = false; mine = []; titleEl.textContent = "「" + ch + "」 " + (li + 1) + " / 4"; subLine.textContent = strokes.length > 1 ? "1ばんの せんから じゅんばんに なぞろう" : "みどりの まるから、やじるしの ほうへ なぞろう"; say(ch); }
+      cv.addEventListener("pointerdown", function (e) {
+        e.preventDefault(); if (done || overlay.classList.contains("show")) return; ensureAudio(); var p = toG(e), s = strokes[si];
+        if (Math.hypot(p.x - s[0][0], p.y - s[0][1]) > 44) { blinkStart = 1; tone("sine", 300, now(), 0.06, 0.08); floatText(floaters, s[0][0], s[0][1] - 40, "ここから かこう", "#2e9e5b"); return; }
+        try { cv.setPointerCapture(e.pointerId); } catch (er) {} drawing = true; k = 0; pts = [[p.x, p.y]];
+      });
+      cv.addEventListener("pointermove", function (e) {
+        if (!drawing) return; var p = toG(e), s = strokes[si]; pts.push([p.x, p.y]);
+        var bestJ = -1, bd = 1e9; for (var j = k; j < Math.min(s.length, k + 6); j++) { var d = Math.hypot(p.x - s[j][0], p.y - s[j][1]); if (d < bd) { bd = d; bestJ = j; } }
+        if (bd < TOL) { if (bestJ > k) { k = bestJ; if (k % 4 === 0) tone("triangle", 500 + k * 12, now(), 0.025, 0.04); } }
+        else { var near = 1e9; s.forEach(function (q) { near = Math.min(near, Math.hypot(p.x - q[0], p.y - q[1])); }); if (near > OFF) { drawing = false; miss++; pts = []; k = 0; buzz(); floatText(floaters, p.x, p.y - 30, "はみでたよ。もういちど", "#e0453a"); } }
+        if (k >= s.length - 1) finishStroke();
+      });
+      cv.addEventListener("pointerup", function () { if (!drawing) return; drawing = false; if (k < strokes[si].length - 2) { floatText(floaters, strokes[si][k][0], strokes[si][k][1] - 30, "さいごまで なぞろう", "#6d6590"); pts = []; k = 0; } else finishStroke(); });
+      function finishStroke() {
+        drawing = false; mine.push(strokes[si]); pts = []; chime(3 + si);
+        for (var q = 0; q < 10; q++) { var e = strokes[si][strokes[si].length - 1]; sparks.push({ x: e[0], y: e[1], vx: (Math.random() - 0.5) * 240, vy: (Math.random() - 0.5) * 240, t: 0 }); }
+        si++; k = 0;
+        if (si >= strokes.length) {
+          done = true; var t = now(); tone("triangle", 1046.5, t + 0.1, 0.16, 0.2); tone("triangle", 1568, t + 0.25, 0.18, 0.35); burstConfetti(30);
+          floatText(floaters, 400, 40, "「" + ch + "」が かけた！ " + L[ch].w, "#e0602a"); say(ch + "。" + L[ch].w.replace(/[^ぁ-んー]/g, ""));
+          li++; okNum.textContent = String(li);
+          setTimeout(function () { if (li < 4) loadChar(); else finish(); }, 1900);
+        }
+      }
+      function finish() {
+        var stars = miss === 0 ? 3 : miss <= 3 ? 2 : 1, kk = "lv" + lv, prev = best[kk], isBest = prev === undefined || miss < prev;
+        if (isBest) { best[kk] = miss; saveBest(BEST_KEY, best); }
+        fanfare(); burstConfetti(100);
+        showResult({ cheer: "4つの もじが かけた！", stars: stars, detail: "はみでた かず <span class='big'>" + miss + "</span>" + (isBest ? "<br>いちばん いい きろく！" : "<br>いちばん すくない <span class='big'>" + prev + "</span>"), unlock: lv < 2 && stars >= 2 ? "つぎの もじにも ちょうせん できるよ" : "", next: lv < 2 ? "つぎの もじへ" : "もういちど", sub: "おなじ もじで" });
+      }
+      nextBtn.addEventListener("click", function () { setLevel(lv < 2 ? lv + 1 : 2); });
+      subBtn.addEventListener("click", function () { setLevel(lv); });
+      [0, 1, 2].forEach(function (i) { document.getElementById("lv" + (i + 1)).addEventListener("click", function () { setLevel(i); }); });
+      function path(s, upto) { ctx.beginPath(); ctx.moveTo(s[0][0], s[0][1]); for (var i = 1; i <= Math.min(upto, s.length - 1); i++) ctx.lineTo(s[i][0], s[i][1]); }
+      function render(dt) {
+        ctx.setTransform(scale, 0, 0, scale, 0, 0);
+        ctx.fillStyle = "#fffaf0"; ctx.fillRect(0, 0, W, H);
+        // マスめ
+        ctx.strokeStyle = "rgba(224,96,42,.25)"; ctx.lineWidth = 2; ctx.strokeRect(BX, BY, 100 * BS, 100 * BS); ctx.setLineDash([8, 8]); ctx.beginPath(); ctx.moveTo(BX + 50 * BS, BY); ctx.lineTo(BX + 50 * BS, BY + 100 * BS); ctx.moveTo(BX, BY + 50 * BS); ctx.lineTo(BX + 100 * BS, BY + 50 * BS); ctx.stroke(); ctx.setLineDash([]);
+        ctx.lineCap = "round"; ctx.lineJoin = "round";
+        // おてほん（うすい）
+        strokes.forEach(function (s, i) { ctx.strokeStyle = i === si && !done ? "rgba(120,110,160,.35)" : "rgba(120,110,160,.16)"; ctx.lineWidth = 40; path(s, 1e9); ctx.stroke(); });
+        // かけた せん
+        mine.forEach(function (s) { ctx.strokeStyle = "#e0602a"; ctx.lineWidth = 26; path(s, 1e9); ctx.stroke(); });
+        if (!done && strokes[si]) {
+          var s = strokes[si];
+          if (k > 0) { ctx.strokeStyle = "#e0602a"; ctx.lineWidth = 26; path(s, k); ctx.stroke(); }
+          // やじるし
+          var a = s[Math.min(3, s.length - 1)], b = s[0], ang = Math.atan2(a[1] - b[1], a[0] - b[0]);
+          if (k === 0) { ctx.save(); ctx.translate(b[0] + Math.cos(ang) * 46, b[1] + Math.sin(ang) * 46); ctx.rotate(ang); ctx.fillStyle = "rgba(46,158,91,.85)"; ctx.beginPath(); ctx.moveTo(14, 0); ctx.lineTo(-8, -12); ctx.lineTo(-8, 12); ctx.fill(); ctx.restore(); }
+          var pul = 1 + 0.12 * Math.sin(tNow * 6) + blinkStart * 0.5; blinkStart = Math.max(0, blinkStart - dt * 2);
+          ctx.fillStyle = "#2e9e5b"; ctx.beginPath(); ctx.arc(b[0], b[1], 17 * pul, 0, 7); ctx.fill();
+          ctx.fillStyle = "#fff"; ctx.font = "900 18px " + FONT; ctx.textAlign = "center"; ctx.textBaseline = "middle"; ctx.fillText(String(si + 1), b[0], b[1] + 1);
+          var e = s[s.length - 1]; ctx.strokeStyle = "rgba(224,96,42,.5)"; ctx.lineWidth = 3; ctx.beginPath(); ctx.arc(e[0], e[1], 14, 0, 7); ctx.stroke();
+        }
+        // ゆびの あと
+        if (pts.length > 1) { ctx.strokeStyle = "rgba(42,36,64,.35)"; ctx.lineWidth = 4; ctx.beginPath(); ctx.moveTo(pts[0][0], pts[0][1]); pts.forEach(function (q) { ctx.lineTo(q[0], q[1]); }); ctx.stroke(); }
+        sparks.forEach(function (q) { q.t += dt; q.x += q.vx * dt; q.y += q.vy * dt; ctx.globalAlpha = Math.max(0, 1 - q.t / 0.6); ctx.fillStyle = "#ffd34d"; ctx.fillRect(q.x - 3, q.y - 3, 6, 6); }); ctx.globalAlpha = 1; sparks = sparks.filter(function (q) { return q.t < 0.6; });
+        // みぎに ことば
+        ctx.fillStyle = "#6d6590"; ctx.font = "800 22px " + FONT; ctx.textAlign = "center"; ctx.fillText(done ? L[ch].w : "", 700, 300);
+        drawFloaters(floaters, dt);
+      }
+      var last = performance.now();
+      function frame(t) { var dt = Math.min((t - last) / 1000, 0.05); last = t; tNow += dt; render(dt); requestAnimationFrame(frame); }
+      window.__naz = function () { return { strokes: strokes, si: si, done: done, lv: lv, li: li }; };
+      setLevel(0); requestAnimationFrame(frame);
+
+    })();
+    </script>
+    <script src="../../shared/back.js" defer></script>
+  </body>
+</html>
