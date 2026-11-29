@@ -1,0 +1,259 @@
+<!doctype html>
+<html lang="ja">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+    <meta name="color-scheme" content="light dark" />
+    <link rel="icon" href="data:," />
+    <title>むし とり</title>
+    <style>
+      button, [role="button"], select, summary, input:not([type="checkbox"], [type="radio"]) { min-height: 2rem; }
+      * { box-sizing: border-box; }
+      :root { --bg: #f2f7ea; --panel: #ffffff; --ink: #25331a; --ink-soft: #6b7d5a; --accent: #5a9a2e; --frame: linear-gradient(160deg,#bfe0a0,#8fc46a); --shadow: 0 6px 24px rgba(37,51,26,.14); --accent-ink: #ffffff; --gold: #f5a623; }
+      @media (prefers-color-scheme: dark) { :root { --bg: #0d120a; --panel: #1a2214; --ink: #e9f3df; --ink-soft: #a9bf97; --accent: #8fd35a; --shadow: 0 6px 24px rgba(0,0,0,.45); } }
+      html, body { margin: 0; padding: 0; }
+      body { background: var(--bg); color: var(--ink); font-family: "Hiragino Maru Gothic ProN", "Hiragino Sans", "Noto Sans JP", sans-serif; -webkit-tap-highlight-color: transparent; }
+      .wrap { max-width: 760px; margin: 0 auto; padding: 10px 12px 40px; }
+      .top { height: 130px; display: flex; align-items: center; justify-content: space-between; gap: 10px; padding: 8px 6px 4px; overflow: hidden; }
+      .num-box { min-width: 140px; }
+      .num-label { font-size: 15px; color: var(--ink-soft); font-weight: 700; letter-spacing: .05em; }
+      .num { font-size: 62px; font-weight: 800; line-height: 1; color: var(--accent); font-variant-numeric: tabular-nums; display: inline-block; transform-origin: left bottom; }
+      .num small { font-size: 26px; }
+      .info { text-align: right; }
+      .title { font-size: 24px; font-weight: 800; line-height: 1.2; }
+      .sub-line { font-size: 17px; color: var(--ink-soft); font-weight: 700; margin-top: 6px; font-variant-numeric: tabular-nums; min-height: 24px; }
+      .sub-line .big { color: var(--ink); font-size: 21px; }
+      .frame { background: var(--frame); border-radius: 18px; padding: 10px; box-shadow: var(--shadow); }
+      canvas#game { width: 100%; display: block; border-radius: 10px; touch-action: none; aspect-ratio: 800 / 560; user-select: none; -webkit-user-select: none; }
+      .controls { display: flex; flex-wrap: wrap; gap: 10px; justify-content: center; margin-top: 14px; }
+      .btn { font-family: inherit; font-weight: 800; font-size: 19px; border: none; border-radius: 999px; padding: 12px 22px; min-height: 52px; background: var(--panel); color: var(--ink); box-shadow: var(--shadow); cursor: pointer; }
+      .btn:active { transform: scale(.96); }
+      .btn.primary { background: var(--accent); color: var(--accent-ink); }
+      .btn.mode-on { background: var(--ink); color: var(--bg); }
+      .btn:disabled { opacity: .4; cursor: default; }
+      .overlay { position: fixed; inset: 0; z-index: 60; display: none; align-items: center; justify-content: center; padding: 18px; background: rgba(20, 20, 30, .45); }
+      .overlay.show { display: flex; }
+      .card { background: var(--panel); color: var(--ink); border-radius: 22px; box-shadow: var(--shadow); padding: 24px; text-align: center; max-width: 420px; width: 100%; max-height: calc(100vh - 36px); overflow: auto; }
+      .card .cheer { font-size: 32px; font-weight: 800; }
+      .stars { font-size: 46px; color: var(--gold); letter-spacing: .08em; margin: 6px 0 2px; min-height: 56px; }
+      .stars .off { color: var(--ink-soft); opacity: .35; }
+      .card .detail { font-size: 18px; font-weight: 700; color: var(--ink-soft); line-height: 1.7; font-variant-numeric: tabular-nums; }
+      .card .detail .big { color: var(--ink); font-size: 23px; }
+      .card .unlock { margin-top: 8px; font-size: 19px; font-weight: 800; color: var(--accent); min-height: 2px; }
+      .card .btns { display: flex; flex-wrap: wrap; gap: 10px; justify-content: center; margin-top: 16px; }
+      #confetti { position: fixed; inset: 0; z-index: 55; pointer-events: none; display: none; }
+      .for-parents { margin-top: 44px; background: var(--panel); border-radius: 16px; box-shadow: var(--shadow); padding: 22px 22px 10px; font-family: "Hiragino Sans", "Noto Sans JP", sans-serif; }
+      .for-parents h2 { font-size: 19px; margin: 0 0 10px; }
+      .for-parents p, .for-parents li { font-size: 14.5px; line-height: 1.85; color: var(--ink); }
+      .for-parents ul { padding-left: 20px; margin: 6px 0 12px; }
+      .for-parents .note { color: var(--ink-soft); font-size: 13.5px; }
+      .visually-hidden { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }
+      @media (max-width: 480px) {
+        .top { height: 116px; } .num { font-size: 50px; } .num small { font-size: 20px; }
+        .title { font-size: 19px; } .sub-line { font-size: 14px; } .sub-line .big { font-size: 17px; }
+        .btn { font-size: 16px; padding: 10px 16px; min-height: 48px; }
+      }
+
+      canvas#game { touch-action: none; cursor: crosshair; }
+      .wish { display: flex; gap: 8px; justify-content: center; flex-wrap: wrap; margin-bottom: 10px; }
+      .wi { display: flex; align-items: center; gap: 6px; background: var(--panel); border-radius: 14px; padding: 4px 12px; box-shadow: var(--shadow); font-weight: 900; font-size: 18px; }
+      .wi span { font-size: 28px; }
+      .wi.done { background: #d9f5df; }
+
+    </style>
+  </head>
+  <body>
+    <main class="wrap">
+
+      <div class="top">
+        <div class="num-box">
+          <div class="num-label">ふった かず</div>
+          <div class="num"><span id="swingNum">0</span><small> かい</small></div>
+        </div>
+        <div class="info">
+          <div class="title" id="title">ばしょ 1 / 3</div>
+          <div class="sub-line" id="subLine">ほしい むしを あみで つかまえよう</div>
+        </div>
+      </div>
+      <div class="wish" id="wish" aria-label="つかまえる むし"></div>
+      <div class="frame"><canvas id="game" aria-label="むしとり。むしの いる ところを タップすると あみを ふるよ。ほしい むしだけ つかまえよう"></canvas></div>
+
+      <section class="for-parents">
+        <h2>保護者の方へ</h2>
+
+        <p>「むし とり」は、原っぱや花畑を飛ぶ虫を、あみで つかまえる遊びです。上に出ている「ほしい むし」を、決まった数だけつかまえるとクリア。画面をタップすると、そこへあみを ふります。3つの場所をまわります。</p>
+        <ul>
+          <li><strong>動きを読む</strong>：ちょうちょは ふわふわ、ばったは ぴょんと はね、かぶとむしや てんとうむしは 地面を のそのそ歩きます。動きを見て、くる場所を予想してふります。</li>
+          <li><strong>えらぶ</strong>：ほしい虫ではない虫（はちなど）もとんでいます。あみに入っても、はなしてあげます。</li>
+          <li><strong>数える</strong>：あと何びきか、上の表示で確かめます。</li>
+          <li><strong>罰なし設計</strong>：あみを何回ふっても大丈夫です。はちが入っても刺されたりはせず、にがしてあげるだけです。</li>
+        </ul>
+        <p class="note">※これらは遊びの設計意図であり、発達への効果を保証するものではありません。お子さんのペースで、無理のない範囲でお楽しみください。本物の虫とりでは、虫をやさしくあつかい、観察したら にがしてあげましょう。星はあみをふった回数の少なさで決まります。記録はこのブラウザ内に保存されます。</p>
+
+      </section>
+    </main>
+    <div class="overlay" id="overlay" role="dialog" aria-modal="true" aria-labelledby="cheerText">
+      <div class="card">
+        <div class="cheer" id="cheerText">できた！</div>
+        <div class="stars" id="starRow"></div>
+        <div class="detail" id="detailText"></div>
+        <div class="unlock" id="unlockText"></div>
+        <div class="btns">
+          <button class="btn" id="subBtn" type="button" hidden>もういちど</button>
+          <button class="btn primary" id="nextBtn" type="button">つぎへ</button>
+        </div>
+      </div>
+    </div>
+    <canvas id="confetti"></canvas>
+    <div class="visually-hidden" id="live" aria-live="polite"></div>
+    <script>
+    (function () {
+      "use strict";
+      /* ===== 共通：要素・音・紙吹雪・保存 ===== */
+      var overlay = document.getElementById("overlay"), cheerText = document.getElementById("cheerText"), starRow = document.getElementById("starRow"),
+        detailText = document.getElementById("detailText"), unlockText = document.getElementById("unlockText"), nextBtn = document.getElementById("nextBtn"), subBtn = document.getElementById("subBtn");
+      var live = document.getElementById("live");
+      var reduceMotion = window.matchMedia && window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+      var FONT = getComputedStyle(document.body).fontFamily;
+      function loadBest(key, def) { try { var o = JSON.parse(localStorage.getItem(key) || "null"); if (o) { for (var k in def) if (!(k in o)) o[k] = def[k]; return o; } } catch (e) {} return JSON.parse(JSON.stringify(def)); }
+      function saveBest(key, v) { try { localStorage.setItem(key, JSON.stringify(v)); } catch (e) {} }
+      var actx = null;
+      function ensureAudio() { if (!actx) { try { actx = new (window.AudioContext || window.webkitAudioContext)(); } catch (e) { actx = null; } } if (actx && actx.state === "suspended") actx.resume(); }
+      function tone(type, fr, t, vol, dur, f2) {
+        if (!actx) return;
+        var o = actx.createOscillator(), g = actx.createGain();
+        o.type = type; o.frequency.setValueAtTime(fr, t); if (f2) o.frequency.exponentialRampToValueAtTime(f2, t + dur);
+        g.gain.setValueAtTime(0.0001, t); g.gain.exponentialRampToValueAtTime(vol, t + 0.006); g.gain.exponentialRampToValueAtTime(0.0001, t + dur);
+        o.connect(g); g.connect(actx.destination); o.start(t); o.stop(t + dur + 0.02);
+      }
+      function noise(t, dur, vol, freq, type) {
+        if (!actx) return;
+        var len = Math.max(1, Math.floor(actx.sampleRate * dur)), buf = actx.createBuffer(1, len, actx.sampleRate), d = buf.getChannelData(0);
+        for (var i = 0; i < len; i++) d[i] = (Math.random() * 2 - 1) * Math.pow(1 - i / len, 2);
+        var s = actx.createBufferSource(); s.buffer = buf; var f = actx.createBiquadFilter(); f.type = type || "lowpass"; f.frequency.value = freq;
+        var g = actx.createGain(); g.gain.value = vol; s.connect(f); f.connect(g); g.connect(actx.destination); s.start(t);
+      }
+      function now() { return actx ? actx.currentTime : 0; }
+      var PENTA = [523.25, 587.33, 659.25, 783.99, 880, 1046.5, 1174.66, 1318.51, 1567.98, 1760, 2093];
+      function chime(i) { var t = now(); tone("triangle", PENTA[Math.min(i, PENTA.length - 1)], t, 0.16, 0.3); tone("sine", PENTA[Math.min(i, PENTA.length - 1)] * 2, t + 0.04, 0.05, 0.25); }
+      function buzz() { var t = now(); tone("sine", 300, t, 0.1, 0.18, 220); }
+      function fanfare() { var t0 = now(); [523.25, 659.25, 783.99, 1046.5].forEach(function (f, i) { tone("triangle", f, t0 + i * 0.1, 0.24, 0.45); }); tone("triangle", 1318.51, t0 + 0.45, 0.2, 0.9); }
+      function starsHtml(n) { var s = ""; for (var i = 0; i < 3; i++) s += i < n ? "★" : "<span class='off'>★</span>"; return s; }
+      function say(t) { live.textContent = ""; setTimeout(function () { live.textContent = t; }, 50); }
+      function showResult(o) {
+        cheerText.textContent = o.cheer; starRow.innerHTML = o.stars ? starsHtml(o.stars) : ""; detailText.innerHTML = o.detail || ""; unlockText.textContent = o.unlock || "";
+        nextBtn.textContent = o.next || "つぎへ"; subBtn.hidden = !o.sub; if (o.sub) subBtn.textContent = o.sub;
+        overlay.classList.add("show"); nextBtn.focus(); say(o.say || o.cheer);
+      }
+      function hideResult() { overlay.classList.remove("show"); }
+      var confettiCv = document.getElementById("confetti"), cctx = confettiCv.getContext("2d"), confettiPieces = [], confettiRaf = null;
+      function burstConfetti(n) {
+        if (reduceMotion) n = Math.min(n, 40);
+        confettiCv.width = window.innerWidth; confettiCv.height = window.innerHeight; confettiCv.style.display = "block";
+        var colors = ["#ff6b6b", "#ffa94d", "#ffd94d", "#69db7c", "#4dabf7", "#ff9ec7"];
+        for (var i = 0; i < n; i++) confettiPieces.push({ x: Math.random() * confettiCv.width, y: -20 - Math.random() * confettiCv.height * 0.3, w: 6 + Math.random() * 7, h: 8 + Math.random() * 8, vy: 2 + Math.random() * 3.2, vx: -1.4 + Math.random() * 2.8, rot: Math.random() * 3, vr: -0.12 + Math.random() * 0.24, color: colors[i % colors.length] });
+        if (!confettiRaf) confettiTick();
+      }
+      function confettiTick() {
+        cctx.clearRect(0, 0, confettiCv.width, confettiCv.height);
+        confettiPieces = confettiPieces.filter(function (p) { return p.y < confettiCv.height + 30; });
+        confettiPieces.forEach(function (p) { p.x += p.vx; p.y += p.vy; p.rot += p.vr; cctx.save(); cctx.translate(p.x, p.y); cctx.rotate(p.rot); cctx.fillStyle = p.color; cctx.fillRect(-p.w / 2, -p.h / 2, p.w, p.h); cctx.restore(); });
+        if (confettiPieces.length) confettiRaf = requestAnimationFrame(confettiTick); else { confettiRaf = null; confettiCv.style.display = "none"; }
+      }
+      // canvas（あれば）：ゲーム内座標 800x560
+      var W = 800, H = 560, cv = document.getElementById("game"), ctx = cv ? cv.getContext("2d") : null, scale = 1;
+      function resize() { if (!cv) return; var dpr = Math.min(window.devicePixelRatio || 1, 2); scale = ((cv.clientWidth || W) * dpr) / W; var pw = Math.round(W * scale), ph = Math.round(H * scale); if (cv.width !== pw) { cv.width = pw; cv.height = ph; } }
+      if (cv) { if ("ResizeObserver" in window) new ResizeObserver(resize).observe(cv); else window.addEventListener("resize", resize); resize(); }
+      function toG(e) { var r = cv.getBoundingClientRect(); return { x: (e.clientX - r.left) / r.width * W, y: (e.clientY - r.top) / r.height * H }; }
+      function roundRect(x, y, w, h, r) { ctx.beginPath(); ctx.moveTo(x + r, y); ctx.arcTo(x + w, y, x + w, y + h, r); ctx.arcTo(x + w, y + h, x, y + h, r); ctx.arcTo(x, y + h, x, y, r); ctx.arcTo(x, y, x + w, y, r); ctx.closePath(); }
+      function floatText(list, x, y, text, col) { list.push({ x: x, y: y, text: text, col: col || "#e0457b", t: 0 }); }
+      function drawFloaters(list, dt) {
+        for (var i = list.length - 1; i >= 0; i--) { var f = list[i]; f.t += dt; if (f.t > 1.1) { list.splice(i, 1); continue; }
+          ctx.globalAlpha = Math.max(0, 1 - f.t); ctx.font = "800 26px " + FONT; ctx.textAlign = "center"; ctx.lineWidth = 5; ctx.strokeStyle = "#fff"; ctx.strokeText(f.text, f.x, f.y - f.t * 30); ctx.fillStyle = f.col; ctx.fillText(f.text, f.x, f.y - f.t * 30); }
+        ctx.globalAlpha = 1;
+      }
+      document.addEventListener("pointerdown", ensureAudio, { capture: true });
+      /* ===== ゲーム本体 ===== */
+
+      var BEST_KEY = "mushitori-best-v1";
+      var KIND = {
+        cho: { e: "🦋", n: "ちょうちょ", sp: 110, mode: "flutter" },
+        tonbo: { e: "🪲", n: "かぶとむし", sp: 40, mode: "walk" },
+        batta: { e: "🦗", n: "ばった", sp: 0, mode: "hop" },
+        tento: { e: "🐞", n: "てんとうむし", sp: 30, mode: "walk" },
+        hachi: { e: "🐝", n: "はち", sp: 110, mode: "dart" }
+      };
+      var PLACES = [
+        { name: "はらっぱ", bg: ["#a8dcff", "#9fd27a"], want: { cho: 3 }, pool: ["cho", "cho", "cho", "hachi"] },
+        { name: "はなばたけ", bg: ["#ffd9ec", "#8fcf6a"], want: { batta: 2, tento: 2 }, pool: ["batta", "batta", "tento", "tento", "cho", "hachi"] },
+        { name: "もり", bg: ["#bfe0c8", "#6fa85a"], want: { tonbo: 2, cho: 2, batta: 1 }, pool: ["tonbo", "tonbo", "cho", "cho", "batta", "hachi", "hachi"] }
+      ];
+      var wish = document.getElementById("wish"), swingNum = document.getElementById("swingNum"), titleEl = document.getElementById("title"), subLine = document.getElementById("subLine");
+      var best = loadBest(BEST_KEY, { swings: null });
+      var pi, P, need, bugs, net = null, swings = 0, floaters = [], tNow = 0, state, jar = [];
+      function rnd(a, b) { return a + Math.random() * (b - a); }
+      function spawn(k) { var K = KIND[k]; var b = { k: k, x: rnd(80, 720), y: K.mode === "hop" || K.mode === "walk" ? rnd(380, 520) : rnd(90, 360), vx: 0, vy: 0, t: rnd(0, 6), hopT: rnd(0.5, 2), caught: false, dirT: 0 }; b.ax = rnd(-1, 1); b.ay = rnd(-1, 1); bugs.push(b); return b; }
+      function load(i) {
+        pi = i; P = PLACES[i]; need = {}; for (var k in P.want) need[k] = P.want[k]; bugs = []; P.pool.forEach(spawn); state = "play";
+        titleEl.textContent = "ばしょ " + (i + 1) + " / 3（" + P.name + "）"; renderWish();
+      }
+      function renderWish() { wish.innerHTML = ""; for (var k in need) { var d = document.createElement("div"); d.className = "wi" + (need[k] <= 0 ? " done" : ""); d.innerHTML = "<span>" + KIND[k].e + "</span>" + (need[k] <= 0 ? "✔" : "あと " + need[k]); wish.appendChild(d); } }
+      function start() { swings = 0; swingNum.textContent = "0"; jar = []; hideResult(); load(0); }
+      cv.addEventListener("pointerdown", function (e) {
+        e.preventDefault(); if (state !== "play" || overlay.classList.contains("show") || net) return; ensureAudio();
+        var p = toG(e); net = { x: p.x, y: p.y, t: 0 }; swings++; swingNum.textContent = String(swings); noise(now(), 0.15, 0.15, 1500, "bandpass");
+      });
+      function step(dt) {
+        if (state !== "play") return;
+        bugs.forEach(function (b) {
+          if (b.caught) return; var K = KIND[b.k]; b.t += dt;
+          if (K.mode === "flutter") { b.dirT -= dt; if (b.dirT <= 0) { b.dirT = rnd(0.6, 1.6); b.ax = rnd(-1, 1); b.ay = rnd(-0.6, 0.6); } b.x += b.ax * K.sp * dt; b.y += (b.ay * K.sp + Math.sin(b.t * 8) * 60) * dt; }
+          else if (K.mode === "dart") { b.dirT -= dt; if (b.dirT <= 0) { b.dirT = rnd(0.4, 1); b.ax = rnd(-1, 1); b.ay = rnd(-1, 1); } b.x += b.ax * K.sp * dt; b.y += b.ay * K.sp * dt; }
+          else if (K.mode === "walk") { b.dirT -= dt; if (b.dirT <= 0) { b.dirT = rnd(1, 3); b.ax = rnd(-1, 1); b.ay = rnd(-0.3, 0.3); } b.x += b.ax * K.sp * dt; b.y += b.ay * K.sp * dt; if (b.k === "tonbo") { b.y = Math.min(b.y, 520); } }
+          else if (K.mode === "hop") { if (b.vy === 0 && b.vx === 0) { b.hopT -= dt; if (b.hopT <= 0) { b.vx = rnd(-160, 160); b.vy = -rnd(220, 300); b.base = b.y; } } else { b.x += b.vx * dt; b.y += b.vy * dt; b.vy += 600 * dt; if (b.y >= b.base) { b.y = b.base; b.vx = 0; b.vy = 0; b.hopT = rnd(0.8, 2.2); } } }
+          if (b.x < 40) { b.x = 40; b.ax = Math.abs(b.ax); b.vx = Math.abs(b.vx); } if (b.x > 760) { b.x = 760; b.ax = -Math.abs(b.ax); b.vx = -Math.abs(b.vx); }
+          if (K.mode !== "hop") { if (b.y < 70) { b.y = 70; b.ay = Math.abs(b.ay); } if (b.y > 530) { b.y = 530; b.ay = -Math.abs(b.ay); } }
+        });
+        if (net) {
+          net.t += dt;
+          if (net.t > 0.12 && !net.done) {
+            net.done = true;
+            var got = bugs.filter(function (b) { return !b.caught && Math.hypot(b.x - net.x, b.y - net.y) < 48; });
+            if (!got.length) tone("sine", 300, now(), 0.06, 0.08);
+            got.forEach(function (b) {
+              if (need[b.k] > 0) { need[b.k]--; b.caught = true; jar.push(KIND[b.k].e); chime(Math.min(7, 2 + jar.length % 6)); floatText(floaters, b.x, b.y - 30, KIND[b.k].n + " ゲット！", "#2a6a1a"); setTimeout(function () { if (state === "play") spawn(b.k); }, 1500); }
+              else { floatText(floaters, b.x, b.y - 30, b.k === "hachi" ? "はちは にがして あげよう" : "いまは いらないよ。にがそう", "#8a4a00"); b.x += rnd(-120, 120); b.y = Math.max(80, b.y - 100); tone("triangle", 400, now(), 0.06, 0.1, 600); }
+            });
+            renderWish();
+            if (Object.keys(need).every(function (k) { return need[k] <= 0; })) { state = "clear"; fanfare(); burstConfetti(60); floatText(floaters, 400, 260, P.name + " クリア！", "#2a6a1a"); setTimeout(function () { if (pi < 2) load(pi + 1); else finish(); }, 1800); }
+          }
+          if (net.t > 0.45) net = null;
+        }
+      }
+      function finish() {
+        state = "done"; var isBest = best.swings === null || swings < best.swings; if (isBest) { best.swings = swings; saveBest(BEST_KEY, best); }
+        var total = 12, stars = swings <= total + 4 ? 3 : swings <= total * 2 + 4 ? 2 : 1;
+        showResult({ cheer: "むしかごが いっぱい！", stars: stars, detail: jar.join("") + "<br>あみを ふった かず <span class='big'>" + swings + "</span>（つかまえた " + total + "ひき）" + (isBest ? "<br>いちばん すくない きろく！" : "<br>いちばん すくない <span class='big'>" + best.swings + "</span>"), next: "もういちど" });
+      }
+      nextBtn.addEventListener("click", start);
+      function render(dt) {
+        ctx.setTransform(scale, 0, 0, scale, 0, 0);
+        var g = ctx.createLinearGradient(0, 0, 0, H); g.addColorStop(0, P.bg[0]); g.addColorStop(0.55, P.bg[0]); g.addColorStop(0.56, P.bg[1]); g.addColorStop(1, P.bg[1]); ctx.fillStyle = g; ctx.fillRect(0, 0, W, H);
+        ctx.font = "30px " + FONT; ctx.textAlign = "center"; ctx.textBaseline = "middle";
+        var deco = pi === 2 ? "🌳" : pi === 1 ? "🌷" : "🌼"; for (var i = 0; i < 9; i++) ctx.fillText(deco, 60 + i * 90, 330 + (i % 2) * 150 + (pi === 2 ? -40 : 0));
+        if (pi === 2) { ctx.font = "90px " + FONT; ctx.fillText("🌳", 120, 250); ctx.fillText("🌳", 680, 240); }
+        bugs.forEach(function (b) { if (b.caught) return; ctx.font = "40px " + FONT; ctx.save(); ctx.translate(b.x, b.y); if ((b.ax || b.vx) < 0) ctx.scale(-1, 1); ctx.fillText(KIND[b.k].e, 0, 0); ctx.restore(); });
+        if (net) { var s = Math.min(1, net.t / 0.12), a = 1 - Math.max(0, (net.t - 0.12) / 0.33); ctx.globalAlpha = a; ctx.strokeStyle = "#8a5a2b"; ctx.lineWidth = 6; ctx.beginPath(); ctx.moveTo(net.x + 40, net.y + 40); ctx.lineTo(net.x + 120, net.y + 140); ctx.stroke(); ctx.strokeStyle = "#fff"; ctx.lineWidth = 4; ctx.fillStyle = "rgba(255,255,255,.35)"; ctx.beginPath(); ctx.arc(net.x, net.y, 48 * s, 0, 7); ctx.fill(); ctx.stroke(); ctx.strokeStyle = "rgba(255,255,255,.5)"; ctx.lineWidth = 1; for (var q = -40; q <= 40; q += 10) { ctx.beginPath(); ctx.moveTo(net.x + q * s, net.y - 46 * s); ctx.lineTo(net.x + q * s, net.y + 46 * s); ctx.stroke(); } ctx.globalAlpha = 1; }
+        ctx.fillStyle = "rgba(255,255,255,.8)"; roundRect(690, 14, 96, 40, 12); ctx.fill(); ctx.font = "800 15px " + FONT; ctx.fillStyle = "#25331a"; ctx.fillText("かご " + jar.length, 738, 34);
+        drawFloaters(floaters, dt);
+      }
+      var last = performance.now();
+      function frame(t) { var dt = Math.min((t - last) / 1000, 0.04); last = t; tNow += dt; step(dt); render(dt); requestAnimationFrame(frame); }
+      window.__mushi = function () { return { state: state, need: need, bugs: bugs.filter(function (b) { return !b.caught; }).map(function (b) { return { k: b.k, x: b.x, y: b.y, vx: (b.ax || 0) * KIND[b.k].sp, vy: b.vy || 0, mode: KIND[b.k].mode }; }), net: !!net }; };
+      start(); requestAnimationFrame(frame);
+
+    })();
+    </script>
+    <script src="../../shared/back.js" defer></script>
+  </body>
+</html>
