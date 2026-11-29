@@ -140,6 +140,15 @@
       .taped #tapeOn { opacity: 1; transform: scale(1); }
       #ribbonOn { opacity: 0; transform-box: fill-box; transform-origin: center; transform: scale(0.4); transition: opacity 0.3s ease, transform 0.35s cubic-bezier(0.34, 1.56, 0.64, 1); }
       .ribboned #ribbonOn { opacity: 1; transform: scale(1); }
+      /* てーぷの ちょうどいい たい（てーぷの てじゅんの ときだけ みえる） */
+      #tapeZone { opacity: 0; transition: opacity 0.25s ease; }
+      .tape-aim #tapeZone { opacity: 0.5; }
+      /* ながすぎた てーぷの あまり */
+      #tapeExcess { opacity: 0; transition: opacity 0.25s ease; }
+      .excess #tapeExcess { opacity: 1; }
+      /* りぼんの タイミングの めじるし（むずかしい のみ） */
+      #ribbonAim { opacity: 0; transition: opacity 0.25s ease; }
+      .aiming #ribbonAim { opacity: 1; }
       #giftAll { transition: opacity 0.3s ease, transform 0.3s ease; transform-box: fill-box; transform-origin: center; }
       #giftAll.leaving { opacity: 0; transform: translateY(14px) scale(0.94); }
       #giftAll.done-bounce { animation: bounce 0.55s ease; }
@@ -176,7 +185,7 @@
       }
       #btnR { left: 57%; top: 15%; width: 36%; height: 58%; }
       #btnL { left: 7%; top: 15%; width: 36%; height: 58%; }
-      #btnTape { left: 4%; top: 72%; width: 22%; height: 26%; }
+      #btnTape { left: 4%; top: 72%; width: 22%; height: 26%; touch-action: none; }
       #btnRibbon { left: 74%; top: 72%; width: 22%; height: 26%; }
 
       /* ===== けっか カード ===== */
@@ -296,6 +305,7 @@
         .stepbtn.guide { animation: none; }
         .guide-on .hl { animation: none; opacity: 0.25; }
         #flapR, #flapL, #tapeOn, #ribbonOn, #giftAll { transition: none; }
+        #tapeZone, #tapeExcess, #ribbonAim { transition: none; }
       }
     </style>
   </head>
@@ -399,6 +409,17 @@
                   <rect class="hl" x="40" y="60" width="100" height="180" rx="4" fill="#ffd94d" />
                 </g>
 
+                <!-- てーぷの ちょうどいい たい と のびる てーぷ -->
+                <rect id="tapeZone" x="154" y="157" width="52" height="31" rx="4" fill="#f2b02e" />
+                <g id="tapeGrow" transform="rotate(-5 180 145)">
+                  <rect id="tapeStrip" x="163" y="102" width="34" height="0" rx="3" fill="#fdf3c0" opacity="0.92" />
+                  <rect id="tapeStripEdge" x="163" y="102" width="34" height="0" rx="3" fill="none" stroke="#d9b84a" stroke-width="1.6" stroke-dasharray="5 4" />
+                </g>
+                <!-- ながすぎた てーぷの あまり -->
+                <g id="tapeExcess">
+                  <path d="M165 190 l30 0 l-5 13 l-20 -4 z" fill="#fdf3c0" stroke="#d9b84a" stroke-width="1.6" />
+                </g>
+
                 <!-- てーぷ（はった あと） -->
                 <g id="tapeOn">
                   <rect x="163" y="102" width="34" height="86" rx="3" fill="#fdf3c0" opacity="0.92" transform="rotate(-5 180 145)" />
@@ -415,7 +436,14 @@
                 </g>
               </g>
 
-              <!-- てーぷの ろーる（タップする もの） -->
+              <!-- りぼんの タイミングの めじるし（むずかしい のみ） -->
+              <g id="ribbonAim">
+                <rect x="126" y="74" width="108" height="12" rx="6" fill="rgba(0,0,0,0.12)" />
+                <rect x="167" y="74" width="26" height="12" rx="6" fill="#f2b02e" opacity="0.8" />
+                <circle id="aimMarker" cx="180" cy="80" r="9" fill="#d9483b" stroke="#ffffff" stroke-width="2.5" />
+              </g>
+
+              <!-- てーぷの ろーる（おしつづける もの） -->
               <g id="tapeRoll">
                 <circle cx="58" cy="258" r="19" fill="#f6e7b8" stroke="#d9b84a" stroke-width="2.5" />
                 <circle cx="58" cy="258" r="8" fill="#eed9ae" stroke="#d9b84a" stroke-width="2" />
@@ -435,7 +463,7 @@
 
             <button type="button" class="stepbtn" id="btnR" aria-label="みぎの かみを おる"></button>
             <button type="button" class="stepbtn" id="btnL" aria-label="ひだりの かみを おる"></button>
-            <button type="button" class="stepbtn" id="btnTape" aria-label="てーぷを はる"></button>
+            <button type="button" class="stepbtn" id="btnTape" aria-label="てーぷを おしつづけて のばす"></button>
             <button type="button" class="stepbtn" id="btnRibbon" aria-label="りぼんを むすぶ"></button>
 
             <!-- けっか -->
@@ -462,6 +490,7 @@
       <section class="for-parents">
         <h2>保護者の方へ（教育的観点）</h2>
         <p>プレゼントを包む作業は、「右から折る→左から折る→テープで留める→リボンを結ぶ」という決まった順序をたどる遊びです。手順を覚えて先を見通す力（見通しと順序の理解）が育ちます。</p>
+        <p>テープの手順では、押し続けてテープを伸ばし、金色の範囲（ちょうどいい長さ）で離す「量の加減」が求められます。短いと届かず伸ばし直せて、長すぎると余ります（むずかしいでは余りを「むだ」として数えます）。リボンの手順（むずかしいのみ）では、左右に動く印が中央の帯に重なる瞬間をねらう「タイミングの見極め」が加わり、外れると結び目が少し傾いて見えます。</p>
         <p>光っている場所をねらってタップする操作は、手と目の協応や指先のコントロールの練習になります。間違えても揺れるだけで罰はないので、安心して試行錯誤できます。</p>
         <p>「だれに あげようか」と声をかけながら遊ぶと、相手を思って贈る気持ちや、完成したものを渡す喜びにもつながります。包んだ数を一緒に数えることで、数の数え上げの経験にもなります。</p>
       </section>
@@ -489,6 +518,20 @@
         var STEP_GLOW = ['flapR', 'flapL', 'tapeRoll', 'ribbonSpool'];
         var HINT_MS = 7000;
 
+        // ===== てーぷと りぼんの ひょうか ルール =====
+        // てーぷ: おしつづけると のびる。きんいろの たい（TAPE_BAND_MIN〜TAPE_BAND_MAX）の なかで はなすと きれいに とまる。
+        //   みじかい ときは とどかず、ミスに かぞえず のばしなおせる（のびた ぶんは そのまま のこる）。
+        //   ながすぎた ときは とまるが、むずかしい では「むだ」として ミス+1（ふつう は かぞえない やさしい しよう）。
+        // りぼん: むずかしい のみ タイミング はんてい。まーかーが まんなかの たいに かさなった ときに おすと きれいに むすべる。
+        //   はずれても むすべるが りぼんが すこし かたむき、ミス+1。ふつう は はんてい なし（いままで どおり）。
+        // ほしと べすとは いままで どおり（ふつう=じかん のみ / むずかしい=じかん+ミス、ほぞん きーは かえない）。
+        var TAPE_BAND_MIN = 55;   // ちょうどいい ながさの はじめ（SVGの たて px、てーぷは y=102 から のびる）
+        var TAPE_BAND_MAX = 86;   // ちょうどいい ながさの おわり
+        var TAPE_LIMIT = 120;     // のびる げんかい
+        var TAPE_SPEED = 82;      // 1びょうに のびる ながさ（px）
+        var AIM_RANGE = 52;       // りぼん まーかーの ふりはば（±px）
+        var AIM_OK = 13;          // まんなかと みなす はば（±px）
+
         var $ = function (id) { return document.getElementById(id); };
         var stage = $('stage'), scene = $('scene');
         var startScreen = $('startScreen'), gameArea = $('gameArea');
@@ -504,6 +547,12 @@
         var startTime = null;   // さいしょの てじゅんで けいそく かいし
         var timerId = null;
         var hintId = null;
+        var tapeLen = 0;        // いま のびている てーぷの ながさ
+        var tapeHolding = false;
+        var tapeRaf = null;
+        var lastTapeEnd = 0;    // てーぷを はなした しゅんかん（ドラッグ おわりの クリックを ミスに しないため）
+        var aimRaf = null;
+        var aimStart = 0;
 
         var reducedMotion = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
 
@@ -617,6 +666,11 @@
           var ctx = ac(); if (!ctx) return;
           tone(ctx, 165, ctx.currentTime, 0.12, 0.05, 'sine');
         }
+        // てーぷが みじかくて とどかなかった ときの おと（ちいさく）
+        function soundShort() {
+          var ctx = ac(); if (!ctx) return;
+          tone(ctx, 240, ctx.currentTime, 0.1, 0.06, 'sine');
+        }
 
         // ===== かみふぶき =====
         function confetti(n) {
@@ -662,9 +716,13 @@
           for (var k = 0; k < strokes.length; k++) strokes[k].setAttribute('stroke', g.ribbon);
         }
         function resetGiftVisual() {
-          scene.classList.remove('folded-r', 'folded-l', 'taped', 'ribboned');
+          scene.classList.remove('folded-r', 'folded-l', 'taped', 'ribboned', 'excess');
           var ga = $('giftAll');
           ga.classList.remove('leaving', 'done-bounce');
+          $('ribbonOn').style.transform = '';
+          tapeLen = 0;
+          drawTape();
+          stopAim();
         }
         function updateDots() {
           var dots = $('dots').children;
@@ -696,6 +754,38 @@
           refreshTargets(guideActive());
           armHint();
         }
+        // てじゅんが かわる たびの がめん こうしん（てーぷの たい・りぼんの まーかーの だしわけ）
+        function enterStep() {
+          scene.classList.toggle('tape-aim', playing && step === 2);
+          if (playing && step === 3 && mode === 'hard') startAim(); else stopAim();
+          pokeHint();
+        }
+        function drawTape() {
+          $('tapeStrip').setAttribute('height', tapeLen);
+          $('tapeStripEdge').setAttribute('height', tapeLen);
+        }
+        // りぼんの まーかー（さゆうに ゆれる）
+        function startAim() {
+          stopAim();
+          aimStart = performance.now();
+          scene.classList.add('aiming');
+          var marker = $('aimMarker');
+          function frame(now) {
+            var t = (now - aimStart) / 1000;
+            var x = 180 + AIM_RANGE * Math.sin(t * 2.6);
+            marker.setAttribute('cx', x.toFixed(1));
+            aimRaf = requestAnimationFrame(frame);
+          }
+          aimRaf = requestAnimationFrame(frame);
+        }
+        function stopAim() {
+          if (aimRaf) cancelAnimationFrame(aimRaf);
+          aimRaf = null;
+          scene.classList.remove('aiming');
+        }
+        function aimOffset() {
+          return parseFloat($('aimMarker').getAttribute('cx')) - 180;
+        }
 
         // ===== たいまー =====
         function elapsedSec() {
@@ -709,26 +799,85 @@
         function stopTimer() { clearInterval(timerId); }
 
         // ===== すすむ しょり =====
-        function doStep(i) {
-          if (!playing || busy || i !== step) return;
-          ac();
+        function ensureTimer() {
           if (!startTime) { startTime = Date.now(); startTimer(); }
-          if (i === 0) { scene.classList.add('folded-r'); soundFold(false); }
-          if (i === 1) { scene.classList.add('folded-l'); soundFold(true); }
-          if (i === 2) { scene.classList.add('taped'); soundTape(); }
-          if (i === 3) { scene.classList.add('ribboned'); soundRibbon(); }
+        }
+        function completeStep() {
           step++;
           updateDots();
           if (step >= 4) {
             finishGift();
           } else {
-            pokeHint();
+            enterStep();
           }
+        }
+        function doStep(i) {
+          if (!playing || busy || i !== step) return;
+          ac();
+          ensureTimer();
+          if (i === 0) { scene.classList.add('folded-r'); soundFold(false); }
+          if (i === 1) { scene.classList.add('folded-l'); soundFold(true); }
+          if (i === 3) {
+            // りぼん: むずかしい は タイミング はんてい（はずれると かたむいて ミス+1、ふつう は はんてい なし）
+            var tilt = 0;
+            if (mode === 'hard') {
+              var off = aimOffset();
+              if (Math.abs(off) > AIM_OK) { miss++; tilt = off > 0 ? 6 : -6; }
+            }
+            stopAim();
+            scene.classList.add('ribboned');
+            if (tilt) $('ribbonOn').style.transform = 'scale(1) rotate(' + tilt + 'deg)';
+            soundRibbon();
+          }
+          completeStep();
+        }
+        // ===== てーぷ: おしつづけて のばす =====
+        function startTapeHold() {
+          if (!playing || busy || step !== 2 || tapeHolding) return;
+          ac();
+          ensureTimer();
+          tapeHolding = true;
+          clearTimeout(hintId);
+          var last = performance.now();
+          function frame(now) {
+            if (!tapeHolding) return;
+            var dt = (now - last) / 1000;
+            last = now;
+            tapeLen = Math.min(TAPE_LIMIT, tapeLen + TAPE_SPEED * dt);
+            drawTape();
+            tapeRaf = requestAnimationFrame(frame);
+          }
+          tapeRaf = requestAnimationFrame(frame);
+        }
+        function endTapeHold() {
+          if (!tapeHolding) return;
+          tapeHolding = false;
+          lastTapeEnd = performance.now();
+          if (tapeRaf) cancelAnimationFrame(tapeRaf);
+          tapeRaf = null;
+          if (!playing || busy || step !== 2) return;
+          if (tapeLen < TAPE_BAND_MIN) {
+            // みじかくて とどかない: ミスに かぞえず、のびた ぶんは のこして のばしなおせる
+            soundShort();
+            armHint();
+            return;
+          }
+          var over = tapeLen > TAPE_BAND_MAX;
+          tapeLen = 0;
+          drawTape();
+          scene.classList.add('taped');
+          if (over) {
+            scene.classList.add('excess');
+            if (mode === 'hard') miss++; // ながすぎた ぶんは「むだ」として かぞえる（ふつう は かぞえない）
+          }
+          soundTape();
+          completeStep();
         }
         function finishGift() {
           busy = true;
           refreshTargets(false);
           clearTimeout(hintId);
+          stopAim();
           setTimeout(function () {
             soundComplete();
             var ga = $('giftAll');
@@ -751,7 +900,7 @@
                 resetGiftVisual();
                 updateDots();
                 busy = false;
-                pokeHint();
+                enterStep();
               }, reducedMotion ? 60 : 320);
             }, reducedMotion ? 80 : 600);
           }, 380);
@@ -791,6 +940,7 @@
         // ===== まちがい タップ =====
         stage.addEventListener('click', function (e) {
           if (!playing || busy) return;
+          if (performance.now() - lastTapeEnd < 300) return; // てーぷを はなした クリックは ミスに しない
           if (e.target.closest('.stepbtn')) return;
           if (e.target.closest('.overlay')) return;
           miss++;
@@ -800,10 +950,26 @@
         });
 
         STEP_BTNS.forEach(function (id, i) {
+          if (i === 2) return; // てーぷは おしつづける そうさ（したで べつに とうろく）
           $(id).addEventListener('click', function (e) {
             e.stopPropagation();
             doStep(i);
           });
+        });
+
+        // てーぷ ボタン: おしている あいだ てーぷが のびる
+        var btnTapeEl = $('btnTape');
+        btnTapeEl.addEventListener('pointerdown', function (e) {
+          e.preventDefault();
+          startTapeHold();
+        });
+        window.addEventListener('pointerup', endTapeHold);
+        window.addEventListener('pointercancel', endTapeHold);
+        btnTapeEl.addEventListener('keydown', function (e) {
+          if ((e.key === ' ' || e.key === 'Enter') && !e.repeat) startTapeHold();
+        });
+        btnTapeEl.addEventListener('keyup', function (e) {
+          if (e.key === ' ' || e.key === 'Enter') endTapeHold();
         });
 
         // ===== ゲーム かいし =====
@@ -821,7 +987,7 @@
           updateDots();
           startScreen.hidden = true;
           gameArea.hidden = false;
-          pokeHint();
+          enterStep();
         }
         $('btnNormal').addEventListener('click', function () { ac(); startGame('normal'); });
         $('btnHard').addEventListener('click', function () { ac(); startGame('hard'); });
@@ -830,6 +996,7 @@
           playing = false;
           stopTimer();
           clearTimeout(hintId);
+          stopAim();
           resultOverlay.hidden = true;
           gameArea.hidden = true;
           startScreen.hidden = false;

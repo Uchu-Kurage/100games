@@ -1,3 +1,4 @@
+successfully downloaded text file (SHA: 1cc8d552cf1e66dbecdb0dccfdb3f3f4432c741b)
 <!doctype html>
 <html lang="ja">
   <head>
@@ -75,18 +76,21 @@
       </div>
       <div class="frame"><canvas id="game" aria-label="だいどころ。くだものを なぞると きれる。ミキサーで まぜて グラスに そそぐ"></canvas></div>
       <div class="controls">
+        <button class="btn" id="modeRecipeBtn" type="button">おてほん</button>
+        <button class="btn" id="modeFreeBtn" type="button">じゆう</button>
         <button class="btn primary" id="mixBtn" type="button" disabled>おして まぜる</button>
       </div>
       <section class="for-parents">
         <h2>保護者の方へ</h2>
-        <p>「フルーツ ジュース」は、まな板の上のくだものを指でシュッとなぞって切り、ミキサーで混ぜて、グラスに注ぐ遊びです。レシピごとに色の違うジュースができあがります。包丁は画面の中だけで、刃物の扱いを教えるものではありません。</p>
+        <p>「フルーツ ジュース」は、くだものを指でシュッとなぞって切り、ミキサーで混ぜて、グラスに注ぐ遊びです。遊び方は2つあります。「おてほん」モードでは、レシピカードにくだものの絵と数（絵の個数）だけが示され、子どもが自分で材料と数を選んでミキサーに入れます。レシピどおりにそろうと混ぜられるようになります。「じゆう」モードは、材料が順番に出てくる従来の遊び方です。包丁は画面の中だけで、刃物の扱いを教えるものではありません。</p>
         <ul>
           <li><strong>手順の理解</strong>：「切る → 混ぜる → 注ぐ」という順番を、遊びの中で体験できます。</li>
+          <li><strong>見て合わせる力（照合と数）</strong>：おてほんモードでは、レシピの絵と数を数えて、同じくだものを同じ数だけ選ぶ「照合」を体験できます。入れすぎたときは、ミキサーをタップすると最後に入れたくだものを取り出して直せます。</li>
           <li><strong>色の変化</strong>：いちごとバナナでピンク、キウイとりんごで緑など、混ぜると色が変わる様子を見られます。</li>
           <li><strong>くだものの名前と中身</strong>：切ると中の色や種が見えます。</li>
-          <li><strong>罰なし設計</strong>：失敗はありません。制限時間もありません。</li>
+          <li><strong>罰なし設計</strong>：材料の入れ間違いに罰はありません。混ぜる前に何度でも取り出して直せます。制限時間もありません。</li>
         </ul>
-        <p class="note">※これらは遊びの設計意図であり、発達への効果を保証するものではありません。お子さんのペースで、無理のない範囲でお楽しみください。星は1杯作るまでの時間で決まります。作った杯数と最速記録はこのブラウザ内に保存されます。保存できない環境では、その回だけの記録として動作します。</p>
+        <p class="note">※これらは遊びの設計意図であり、発達への効果を保証するものではありません。お子さんのペースで、無理のない範囲でお楽しみください。星は1杯作るまでの時間で決まります。おてほんモードでは、取り出し直しが少ないほど星が下がりにくくなります。作った杯数と最速記録はこのブラウザ内に保存されます。保存できない環境では、その回だけの記録として動作します。</p>
       </section>
     </main>
     <div class="overlay" id="overlay" role="dialog" aria-modal="true" aria-labelledby="cheerText">
@@ -122,8 +126,20 @@
         { name: "ミックス", fruits: ["ichigo", "mikan", "kiwi", "budou"] }
       ];
 
+      // おてほん（レシピ）モードの材料と数。rIdx が進むほど種類と数が増える
+      var RECIPE_ITEMS = [
+        [{ k: "ichigo", n: 2 }, { k: "banana", n: 1 }],
+        [{ k: "mikan", n: 2 }, { k: "pine", n: 1 }],
+        [{ k: "kiwi", n: 2 }, { k: "ringo", n: 2 }],
+        [{ k: "budou", n: 2 }, { k: "ichigo", n: 2 }, { k: "banana", n: 1 }],
+        [{ k: "ichigo", n: 2 }, { k: "mikan", n: 1 }, { k: "kiwi", n: 1 }, { k: "budou", n: 1 }]
+      ];
+      var BASKET = ["ichigo", "banana", "mikan", "pine", "kiwi", "ringo", "budou"];
+      function basketPos(i) { return { x: 70 + i * 110, y: 502 }; }
+
       var cv = document.getElementById("game"), ctx = cv.getContext("2d");
       var cupNum = document.getElementById("cupNum"), titleEl = document.getElementById("title"), subLine = document.getElementById("subLine"), mixBtn = document.getElementById("mixBtn");
+      var modeRecipeBtn = document.getElementById("modeRecipeBtn"), modeFreeBtn = document.getElementById("modeFreeBtn");
       var overlay = document.getElementById("overlay"), cheerText = document.getElementById("cheerText"), starRow = document.getElementById("starRow"), detailText = document.getElementById("detailText"), nextBtn = document.getElementById("nextBtn");
       var confettiCv = document.getElementById("confetti"), cctx = confettiCv.getContext("2d"), live = document.getElementById("live");
       var reduceMotion = window.matchMedia && window.matchMedia("(prefers-reduced-motion: reduce)").matches;
@@ -133,10 +149,11 @@
       var rIdx = best.cups % RECIPES.length;
       var state = "cut", queue = [], fruit = null, pieces = [], inJar = [], drops = [], floaters = [], trail = [];
       var mix = 0, mixing = false, level = 0, pour = 0, glassLevel = 0, garnish = 0, startAt = null, freeze = 0, trauma = 0, tNow = 0, lastActiveAt = performance.now();
+      var mode = best.mode || "recipe", fixes = 0;
       var ptr = { down: false, x: 0, y: 0 };
 
-      function loadBest() { try { var o = JSON.parse(localStorage.getItem(BEST_KEY) || "null"); if (o) return { cups: o.cups || 0, fastest: o.fastest || {} }; } catch (e) {} return { cups: 0, fastest: {} }; }
-      function saveBest() { try { localStorage.setItem(BEST_KEY, JSON.stringify(best)); } catch (e) {} }
+      function loadBest() { try { var o = JSON.parse(localStorage.getItem(BEST_KEY) || "null"); if (o) return { cups: o.cups || 0, fastest: o.fastest || {}, mode: o.mode === "free" ? "free" : "recipe" }; } catch (e) {} return { cups: 0, fastest: {}, mode: "recipe" }; }
+      function saveBest() { best.mode = mode; try { localStorage.setItem(BEST_KEY, JSON.stringify(best)); } catch (e) {} }
 
       var actx = null, motor = null, motorG = null;
       function ensureAudio() {
@@ -174,18 +191,59 @@
       if ("ResizeObserver" in window) new ResizeObserver(resize).observe(cv); else window.addEventListener("resize", resize);
 
       function recipe() { return RECIPES[rIdx]; }
+      function targetItems() { return RECIPE_ITEMS[rIdx]; }
+      // 今回の材料を「1こずつの並び」で返す（おてほんモードは数ぶんくりかえす）
+      function currentKinds() {
+        if (mode === "recipe") { var a = []; targetItems().forEach(function (it) { for (var i = 0; i < it.n; i++) a.push(it.k); }); return a; }
+        return recipe().fruits;
+      }
+      function targetTotal() { return currentKinds().length; }
+      // ミキサーの中身の数（くだもの1こ＝かけら4つ入る）
+      function jarCounts() { var c = {}; inJar.forEach(function (p) { c[p.k] = (c[p.k] || 0) + 0.25; }); Object.keys(c).forEach(function (k) { c[k] = Math.round(c[k]); }); return c; }
+      function countsMatch() {
+        var c = jarCounts(), ks = {};
+        targetItems().forEach(function (it) { ks[it.k] = 1; }); Object.keys(c).forEach(function (k) { ks[k] = 1; });
+        return Object.keys(ks).every(function (k) { var need = 0; targetItems().forEach(function (it) { if (it.k === k) need = it.n; }); return (c[k] || 0) === need; });
+      }
+      function overKinds() {
+        var c = jarCounts(), o = [];
+        Object.keys(c).forEach(function (k) { var need = 0; targetItems().forEach(function (it) { if (it.k === k) need = it.n; }); if (c[k] > need) o.push(k); });
+        return o;
+      }
+      // かごから くだものを えらんで まな板へ
+      function pickFruit(k) {
+        if (!startAt) startAt = performance.now();
+        fruit = { k: k, f: FRUITS[k], cuts: 0, appear: 0, wob: 0 };
+        plop(); updateHud();
+      }
+      // ミキサーを タップ：いちばん さいごに 入れた くだものを とりだす（罰なし・直せる）
+      function takeOut() {
+        var removed = inJar.splice(Math.max(0, inJar.length - 4), 4);
+        if (!removed.length) return;
+        fixes++;
+        plop();
+        floaters.push({ x: BLEND.x, y: BLEND.top - 30, text: "ポン！", t: 0 });
+        updateHud();
+      }
       function juiceColor() {
-        var cs = recipe().fruits.map(function (k) { return hex(FRUITS[k].juice); });
+        var cs = currentKinds().map(function (k) { return hex(FRUITS[k].juice); });
         var m = [0, 0, 0]; cs.forEach(function (c) { m[0] += c[0]; m[1] += c[1]; m[2] += c[2]; });
         return "rgb(" + m.map(function (v) { return Math.round(v / cs.length); }).join(",") + ")";
       }
       function hex(h) { var n = parseInt(h.slice(1), 16); return [n >> 16, (n >> 8) & 255, n & 255]; }
+      function updateModeBtns() {
+        modeRecipeBtn.classList.toggle("primary", mode === "recipe");
+        modeFreeBtn.classList.toggle("primary", mode === "free");
+      }
+      modeRecipeBtn.addEventListener("click", function () { ensureAudio(); if (mode !== "recipe") { mode = "recipe"; saveBest(); startRecipe(); } });
+      modeFreeBtn.addEventListener("click", function () { ensureAudio(); if (mode !== "free") { mode = "free"; saveBest(); startRecipe(); } });
       function startRecipe() {
-        queue = recipe().fruits.slice();
+        queue = mode === "free" ? recipe().fruits.slice() : [];
         pieces = []; inJar = []; drops = []; floaters = []; trail = [];
-        mix = 0; mixing = false; level = 0; pour = 0; glassLevel = 0; garnish = 0; startAt = null;
+        mix = 0; mixing = false; level = 0; pour = 0; glassLevel = 0; garnish = 0; startAt = null; fixes = 0; fruit = null;
         state = "cut";
-        nextFruit();
+        updateModeBtns();
+        if (mode === "free") nextFruit();
         mixBtn.disabled = true; mixBtn.classList.remove("pulse");
         overlay.classList.remove("show");
         titleEl.textContent = recipe().name + " ジュース";
@@ -200,6 +258,7 @@
       function updateHud() {
         cupNum.textContent = String(best.cups);
         var s = state === "cut" ? "くだものを シュッと なぞって きろう" : state === "mix" ? "ボタンを おして まぜよう" : state === "pour" ? "とくとく…" : "できあがり！";
+        if (state === "cut" && mode === "recipe" && !fruit) s = overKinds().length ? "おおいのは ミキサーを タップして とりだそう" : "おてほんを みて くだものを タップしよう";
         if (state === "cut" && fruit) s = fruit.f.name + "を きろう（" + (2 - fruit.cuts) + "かい）";
         subLine.textContent = s;
       }
@@ -212,6 +271,12 @@
         try { cv.setPointerCapture(e.pointerId); } catch (err) {}
         var p = toG(e); ptr.down = true; ptr.x = p.x; ptr.y = p.y; trail = [{ x: p.x, y: p.y, t: tNow }];
         lastActiveAt = performance.now();
+        if (mode === "recipe" && state === "cut") {
+          if (!fruit) {
+            for (var bi = 0; bi < BASKET.length; bi++) { var bp = basketPos(bi); if (Math.hypot(p.x - bp.x, p.y - bp.y) < 48) { pickFruit(BASKET[bi]); return; } }
+          }
+          if (inJar.length >= 4 && Math.abs(p.x - BLEND.x) < BLEND.w / 2 + 16 && p.y > BLEND.top - 24 && p.y < BLEND.bottom + 58) { takeOut(); return; }
+        }
         if (state === "mix" && Math.abs(p.x - BLEND.x) < BLEND.w && p.y > BLEND.top && p.y < BLEND.bottom + 60) mixing = true;
       });
       cv.addEventListener("pointermove", function (e) {
@@ -267,7 +332,7 @@
             drops.push(pc); pc.isPiece = true;
           });
           fruit = null;
-          setTimeout(nextFruit, 650);
+          setTimeout(function () { if (mode === "free") nextFruit(); else updateHud(); }, 650);
         } else {
           fruit.cooldown = true; fruit.hidden = true;
           setTimeout(function () { if (fruit) { fruit.cooldown = false; } }, 180);
@@ -281,14 +346,19 @@
         var isBest = !best.fastest[rIdx] || secs < best.fastest[rIdx];
         if (isBest) best.fastest[rIdx] = Math.round(secs * 10) / 10;
         best.cups++; saveBest();
-        var par = recipe().fruits.length * 4 + 5;
+        // 星ランク：基本は1杯にかかった時間で決める（par＝材料の数×4秒＋5秒。おてほんモードは数の合計で計算）。
+        // おてほんモードでは材料の正確さも効く：取り出し直し fixes が3回以上で星は最大2、6回以上で最大1に制限する。
+        // 入れ間違い自体に罰はなく、混ぜる前に何度でも直せる。星だけが「正確さ」を映す大人層の指標になる。
+        // じゆうモードは従来どおり時間のみで決める。
+        var par = targetTotal() * 4 + 5;
         var stars = secs <= par ? 3 : secs <= par * 1.7 ? 2 : 1;
+        if (mode === "recipe") { if (fixes >= 6) stars = Math.min(stars, 1); else if (fixes >= 3) stars = Math.min(stars, 2); }
         fanfare(); burstConfetti(reduceMotion ? 40 : 120);
         updateHud();
         setTimeout(function () {
           cheerText.textContent = recipe().name + " ジュース できあがり！";
           starRow.innerHTML = starsHtml(stars);
-          detailText.innerHTML = "<span class='big'>" + Math.round(secs) + " びょう</span> で できた<br>" + (isBest ? "いちばん はやい きろく！" : "いちばん はやい <span class='big'>" + Math.round(best.fastest[rIdx]) + " びょう</span>") + "<br>これまでに つくった <span class='big'>" + best.cups + " はい</span>";
+          detailText.innerHTML = "<span class='big'>" + Math.round(secs) + " びょう</span> で できた<br>" + (isBest ? "いちばん はやい きろく！" : "いちばん はやい <span class='big'>" + Math.round(best.fastest[rIdx]) + " びょう</span>") + "<br>これまでに つくった <span class='big'>" + best.cups + " はい</span>" + (mode === "recipe" ? "<br>とりだし なおし <span class='big'>" + fixes + "</span> かい" : "");
           overlay.classList.add("show"); nextBtn.focus();
           say("ジュース できあがり。ほし " + stars + " こ");
         }, 1200);
@@ -316,6 +386,10 @@
         if (fruit && fruit.hidden && pieces.length && pieces.every(function (p) { return p.settle > 0; })) {
           // 半分の状態をもう一回切る：かたまりを1つに戻して表示
           fruit.hidden = false; fruit.half = true; pieces = [];
+        }
+        // おてほんモード：中身が おてほんと そろったら まぜられるようになる
+        if (mode === "recipe" && state === "cut" && !fruit && !drops.some(function (d) { return d.isPiece; }) && inJar.length && countsMatch()) {
+          state = "mix"; mixBtn.disabled = false; mixBtn.classList.add("pulse"); say("ミキサーで まぜよう"); updateHud();
         }
         // まぜる
         if (state === "mix") {
@@ -374,15 +448,31 @@
         ctx.fillStyle = "rgba(239,93,108,.08)"; for (var y = 0; y < 420; y += 40) for (var x = (y / 40) % 2 ? 20 : 0; x < W; x += 40) ctx.fillRect(x, y, 20, 20);
         ctx.fillStyle = "#c98a5a"; ctx.fillRect(-10, 430, W + 20, 140); ctx.fillStyle = "#dca372"; ctx.fillRect(-10, 430, W + 20, 12);
         // レシピカード
-        ctx.fillStyle = "rgba(255,255,255,.92)"; roundRect(20, 18, 260, 92, 16); ctx.fill();
-        ctx.fillStyle = "#3b2a20"; ctx.font = "800 18px " + FONT; ctx.textAlign = "left"; ctx.fillText("レシピ", 34, 42);
-        recipe().fruits.forEach(function (k, i) {
-          var done = state !== "cut" || recipe().fruits.length - queue.length - (fruit ? 1 : 0) > i;
-          ctx.globalAlpha = done ? 0.35 : 1;
-          drawFruit(k, 56 + i * 58, 80, 0.38, 0);
-          ctx.globalAlpha = 1;
-          if (done) { ctx.strokeStyle = "#2e9e5b"; ctx.lineWidth = 4; ctx.beginPath(); ctx.moveTo(44 + i * 58, 80); ctx.lineTo(54 + i * 58, 90); ctx.lineTo(72 + i * 58, 68); ctx.stroke(); }
-        });
+        if (mode === "recipe") {
+          // おてほん：くだものの絵を数ぶん並べる（文字なし）。ミキサーに入った分は うすく＋✓
+          ctx.fillStyle = "rgba(255,255,255,.92)"; roundRect(20, 18, 300, 92, 16); ctx.fill();
+          ctx.fillStyle = "#3b2a20"; ctx.font = "800 18px " + FONT; ctx.textAlign = "left"; ctx.fillText("おてほん", 34, 42);
+          var jc0 = jarCounts(), used0 = {};
+          currentKinds().forEach(function (k, i) {
+            used0[k] = (used0[k] || 0) + 1;
+            var doneU = (jc0[k] || 0) >= used0[k];
+            var ux = 52 + i * 52, uy = 80;
+            ctx.globalAlpha = doneU ? 0.35 : 1;
+            drawFruit(k, ux, uy, 0.36, 0);
+            ctx.globalAlpha = 1;
+            if (doneU) { ctx.strokeStyle = "#2e9e5b"; ctx.lineWidth = 4; ctx.beginPath(); ctx.moveTo(ux - 12, uy); ctx.lineTo(ux - 2, uy + 10); ctx.lineTo(ux + 16, uy - 12); ctx.stroke(); }
+          });
+        } else {
+          ctx.fillStyle = "rgba(255,255,255,.92)"; roundRect(20, 18, 260, 92, 16); ctx.fill();
+          ctx.fillStyle = "#3b2a20"; ctx.font = "800 18px " + FONT; ctx.textAlign = "left"; ctx.fillText("レシピ", 34, 42);
+          recipe().fruits.forEach(function (k, i) {
+            var done = state !== "cut" || recipe().fruits.length - queue.length - (fruit ? 1 : 0) > i;
+            ctx.globalAlpha = done ? 0.35 : 1;
+            drawFruit(k, 56 + i * 58, 80, 0.38, 0);
+            ctx.globalAlpha = 1;
+            if (done) { ctx.strokeStyle = "#2e9e5b"; ctx.lineWidth = 4; ctx.beginPath(); ctx.moveTo(44 + i * 58, 80); ctx.lineTo(54 + i * 58, 90); ctx.lineTo(72 + i * 58, 68); ctx.stroke(); }
+          });
+        }
         // まな板
         ctx.fillStyle = "#e9c48e"; roundRect(BOARD.x - 140, BOARD.y - 10, 280, 40, 12); ctx.fill();
         ctx.fillStyle = "#d4a96b"; roundRect(BOARD.x - 140, BOARD.y + 18, 280, 12, 6); ctx.fill();
@@ -393,6 +483,21 @@
           else drawFruit(fruit.k, BOARD.x, by, sc, 0);
         }
         pieces.forEach(function (p) { drawFruit(p.k, p.x, p.y, p.sz, p.rot, true); });
+        // かご（おてほんモード：タップして えらぶ くだもの）
+        if (mode === "recipe" && state === "cut") {
+          ctx.fillStyle = "rgba(120,72,30,.30)"; roundRect(16, 456, 768, 94, 16); ctx.fill();
+          var idleB = (performance.now() - lastActiveAt) / 1000, jcB = jarCounts();
+          BASKET.forEach(function (k, i) {
+            var bp = basketPos(i), needB = 0;
+            targetItems().forEach(function (it) { if (it.k === k) needB = it.n; });
+            // ヒント：約7秒さわっていないとき、たりない くだものが金色に光る
+            if (idleB > 7 && (jcB[k] || 0) < needB) {
+              ctx.strokeStyle = "rgba(245,166,35," + (0.6 + 0.4 * Math.sin(tNow * 5)) + ")"; ctx.lineWidth = 5;
+              ctx.beginPath(); ctx.arc(bp.x, bp.y, 44 + Math.sin(tNow * 5) * 3, 0, Math.PI * 2); ctx.stroke();
+            }
+            drawFruit(k, bp.x, bp.y, 0.62, 0);
+          });
+        }
         // ミキサー
         var jx = BLEND.x - BLEND.w / 2, shake = mixing ? (Math.random() - 0.5) * 3 : 0;
         ctx.fillStyle = "#59606b"; roundRect(jx - 14 + shake, BLEND.bottom, BLEND.w + 28, 58, 12); ctx.fill();
@@ -410,6 +515,17 @@
         ctx.strokeStyle = "rgba(255,255,255,.7)"; ctx.lineWidth = 3; roundRect(jx + shake, BLEND.top, BLEND.w, BLEND.bottom - BLEND.top, 14); ctx.stroke();
         ctx.fillStyle = "rgba(255,255,255,.4)"; ctx.fillRect(jx + 12 + shake, BLEND.top + 16, 8, BLEND.bottom - BLEND.top - 40);
         ctx.fillStyle = "#59606b"; roundRect(jx - 6 + shake, BLEND.top - 18, BLEND.w + 12, 20, 8); ctx.fill();
+        if (mode === "recipe" && state === "cut" && inJar.length) {
+          var jcJ = jarCounts(), kindsJ = Object.keys(jcJ), iwJ = kindsJ.length * 58 + 14, idleJ = (performance.now() - lastActiveAt) / 1000, overJ = overKinds();
+          ctx.fillStyle = "rgba(255,255,255,.92)"; roundRect(BLEND.x - iwJ / 2, BLEND.top - 68, iwJ, 44, 14); ctx.fill();
+          kindsJ.forEach(function (k, i) {
+            var ixJ = BLEND.x - iwJ / 2 + 34 + i * 58;
+            if (overJ.indexOf(k) >= 0 && idleJ > 7) { ctx.strokeStyle = "rgba(245,166,35," + (0.6 + 0.4 * Math.sin(tNow * 5)) + ")"; ctx.lineWidth = 4; ctx.beginPath(); ctx.arc(ixJ, BLEND.top - 46, 24 + Math.sin(tNow * 5) * 2, 0, Math.PI * 2); ctx.stroke(); }
+            drawFruit(k, ixJ - 9, BLEND.top - 46, 0.3, 0);
+            ctx.fillStyle = overJ.indexOf(k) >= 0 ? "#ef5d6c" : "#3b2a20"; ctx.font = "800 25px " + FONT; ctx.textAlign = "center";
+            ctx.fillText(String(jcJ[k]), ixJ + 15, BLEND.top - 37);
+          });
+        }
         if (state === "mix") {
           ctx.fillStyle = "rgba(255,255,255,.9)"; roundRect(BLEND.x - 70, BLEND.top - 60, 140, 18, 9); ctx.fill();
           ctx.fillStyle = "#ef5d6c"; roundRect(BLEND.x - 68, BLEND.top - 58, 136 * mix, 14, 7); ctx.fill();
@@ -433,7 +549,7 @@
         if (garnish > 0) {
           var gs = garnish < 1 ? 1 + Math.sin(garnish * Math.PI) * 0.3 : 1;
           ctx.save(); ctx.translate(gx + GLASS.w - 6, GLASS.top + 4); ctx.scale(gs, gs);
-          drawFruit(recipe().fruits[0], 0, 0, 0.45, -0.4, true);
+          drawFruit(currentKinds()[0], 0, 0, 0.45, -0.4, true);
           ctx.restore();
           ctx.strokeStyle = "#ff5c8a"; ctx.lineWidth = 7; ctx.lineCap = "round"; ctx.beginPath(); ctx.moveTo(GLASS.x - 10, GLASS.bottom - 30); ctx.lineTo(GLASS.x + 20, GLASS.top - 50 * garnish); ctx.stroke();
           ctx.fillStyle = "rgba(255,240,150," + (0.6 * Math.abs(Math.sin(tNow * 3))) + ")"; starPath(GLASS.x - 40, GLASS.top - 20, 10, 4); ctx.fill(); starPath(GLASS.x + 46, GLASS.top + 10, 8, 3); ctx.fill();

@@ -102,6 +102,14 @@
       .top-mid { flex: 1; text-align: center; }
       .elapsed { font-size: 27px; font-weight: 700; font-variant-numeric: tabular-nums; color: var(--ink); }
       .elapsed-label { font-size: 13px; color: var(--ink-soft); }
+      .dots { display: flex; justify-content: center; gap: 7px; margin-top: 5px; }
+      .dot { width: 17px; height: 17px; border-radius: 50%; background: var(--line); opacity: 0.45; transition: opacity 0.2s ease, background 0.2s ease; }
+      .dot.on-aka { background: #e23b2e; opacity: 1; }
+      .dot.on-kiiro { background: #f2b01e; opacity: 1; }
+      .dot.on-midori { background: #3e9b4f; opacity: 1; }
+      .dot.popdot { animation: dotpop 0.45s ease; }
+      @keyframes dotpop { 0% { transform: scale(0.5); } 55% { transform: scale(1.45); } 100% { transform: scale(1); } }
+      .dots.celebrate .dot { animation: dotpop 0.5s ease; }
       .quit-btn {
         font: inherit; font-size: 16px; padding: 10px 14px; border-radius: 999px;
         border: 2px solid var(--line); background: var(--panel); color: var(--ink); cursor: pointer;
@@ -156,6 +164,7 @@
       .tool-btn svg { width: 100%; height: 100%; pointer-events: none; }
       .tool-btn.selected { border-color: var(--gold); transform: translateY(-5px); box-shadow: 0 8px 14px var(--shadow); }
       .toolbox.hint-glow .tool-btn { animation: toolglow 0.9s ease-in-out infinite alternate; }
+      .tool-btn.hint-tool { animation: toolglow 0.9s ease-in-out infinite alternate; }
       @keyframes toolglow { from { box-shadow: 0 0 0 2px rgba(242,176,30,0.3); } to { box-shadow: 0 0 0 4px var(--gold), 0 0 16px var(--gold); } }
       .toolbox.nudge { animation: shake 0.4s ease; }
 
@@ -179,6 +188,8 @@
       .result-card .stars .off { color: var(--line); }
       .result-card .r-time { font-size: 25px; font-weight: 700; margin-top: 6px; }
       .result-card .r-sub { font-size: 17px; color: var(--ink-soft); margin-top: 2px; }
+      .result-card .r-color { font-size: 21px; font-weight: 700; color: var(--accent2); margin-top: 7px; }
+      .result-card .r-color.miss { color: var(--ink-soft); font-size: 16px; font-weight: 400; }
       .result-card .r-new { font-size: 18px; font-weight: 700; color: var(--accent); margin-top: 8px; }
       .result-card .r-btn {
         display: block; width: 100%; margin-top: 12px; padding: 13px; border-radius: 14px;
@@ -189,7 +200,8 @@
 
       @media (prefers-reduced-motion: reduce) {
         .cell.pop, .cell.shake, .toolbox.nudge { animation: none; }
-        .cell.hint-cell, .toolbox.hint-glow .tool-btn { animation: none; box-shadow: 0 0 0 4px var(--gold); }
+        .cell.hint-cell, .toolbox.hint-glow .tool-btn, .tool-btn.hint-tool { animation: none; box-shadow: 0 0 0 4px var(--gold); }
+        .dot.popdot, .dots.celebrate .dot { animation: none; }
         .lid { transition: none; }
       }
     </style>
@@ -291,7 +303,7 @@
 
         <button class="mode-btn" id="btn-normal" type="button" aria-label="ふつう モードで あそぶ">
           <span class="mode-name">ふつう</span>
-          <span class="mode-desc">すきな おかずを じゆうに つめよう</span>
+          <span class="mode-desc">3しょくの いろどりを かんがえて つめよう</span>
           <span class="mode-best" id="best-normal">きろく： まだ なし</span>
         </button>
         <button class="mode-btn sub" id="btn-hard" type="button" aria-label="むずかしい モードで あそぶ">
@@ -302,9 +314,9 @@
 
         <div class="parents">
           <h2>保護者の方へ</h2>
-          <p>このゲームは、お弁当箱のマスにおかずを詰める日常の動作を遊びにしたものです。6つのマスが全部埋まると完成するので、「空間を埋める感覚」や「あと少しで全部埋まる」という見通しを持つ練習になります。入れた数が上に大きく数え上がる表示は、数への興味のきっかけにもなります。</p>
-          <p>「むずかしい」では、各マスにうすく見本のおかずが示され、同じおかずを選んで同じマスに入れるので、見本との照合（同じ・違うに気づく力）を育てます。おかずをタップしてからマスをタップする2ステップの操作は、手先の細かな動きと「次はどれをどこへ」という順序立ての練習にもなります。</p>
-          <p>制限時間や罰はなく、間違えたらマスをタップして取り出し、やり直せます。星や記録は大人の方の目安として付けたもので、お子さんは自由に詰める楽しさを味わってください。</p>
+          <p>このゲームは、お弁当箱のマスにおかずを詰める日常の動作を遊びにしたものです。おかずには赤・黄・緑の3つの色グループがあり、6つのマスを埋めるだけでなく、3色がそろう「いろどり」を目指すことで、色のバランスを考えながら選ぶ遊びになっています。画面上部の色ドットは、入れた色が点灯する仕組みで、どの色が足りないかを目で見て確かめられます。同じ色ばかりになっていないか振り返ることが、分類して考える力の土台になります。</p>
+          <p>入れたおかずはタップで取り出して入れ直せるので、「この色が多いから入れ替えよう」という試行錯誤ができます。制限時間や罰はないので、自分のペースで考え直しながら詰められます。入れた数が上に大きく数え上がる表示は、数への興味のきっかけにもなります。</p>
+          <p>「むずかしい」では、各マスにうすく見本のおかずが示され、同じおかずを選んで同じマスに入れるので、見本との照合（同じ・違うに気づく力）を育てます。見本は3色が必ず入る組み合わせになっているので、お手本どおりに詰めればいろどりも自然にそろい、見本と色のバランスの両方を意識する練習になります。おかずをタップしてからマスをタップする2ステップの操作は、手先の細かな動きと「次はどれをどこへ」という順序立ての練習にもなります。星は時間に加えて、いろどりの完成も評価します。</p>
         </div>
       </section>
 
@@ -318,6 +330,11 @@
           <div class="top-mid">
             <div class="elapsed" id="elapsed">0:00</div>
             <div class="elapsed-label">じかん</div>
+            <div class="dots" id="dots" role="img" aria-label="いろどり">
+              <span class="dot" id="dot-aka"></span>
+              <span class="dot" id="dot-kiiro"></span>
+              <span class="dot" id="dot-midori"></span>
+            </div>
           </div>
           <button class="quit-btn" id="btn-quit" type="button" aria-label="やめて はじめに もどる">もどる</button>
         </div>
@@ -339,6 +356,7 @@
         <div class="stars" id="r-stars"></div>
         <div class="r-time" id="r-time"></div>
         <div class="r-sub" id="r-sub"></div>
+        <div class="r-color" id="r-color"></div>
         <div class="r-new" id="r-new" hidden>あたらしい きろく！</div>
         <button class="r-btn" id="btn-again" type="button">もういちど</button>
         <button class="r-btn ghost-btn" id="btn-home" type="button">はじめに もどる</button>
@@ -348,26 +366,28 @@
     <script>
       "use strict";
       var FOODS = [
-        { id: "tamago",   name: "たまごやき" },
-        { id: "tako",     name: "たこ ういんなー" },
-        { id: "broccoli", name: "ぶろっこりー" },
-        { id: "tomato",   name: "とまと" },
-        { id: "onigiri",  name: "おにぎり" },
-        { id: "karaage",  name: "からあげ" },
-        { id: "ebi",      name: "えびふらい" },
-        { id: "ichigo",   name: "いちご" }
+        { id: "tamago",   name: "たまごやき", color: "kiiro" },
+        { id: "tako",     name: "たこ ういんなー", color: "aka" },
+        { id: "broccoli", name: "ぶろっこりー", color: "midori" },
+        { id: "tomato",   name: "とまと", color: "aka" },
+        { id: "onigiri",  name: "おにぎり", color: "midori" },
+        { id: "karaage",  name: "からあげ", color: "kiiro" },
+        { id: "ebi",      name: "えびふらい", color: "kiiro" },
+        { id: "ichigo",   name: "いちご", color: "aka" }
       ];
+      var COLOR_IDS = ["aka", "kiiro", "midori"];
       var CELLS = 6;
       var BEST_KEY = { normal: "obento-tsumeru-best-v1-normal", hard: "obento-tsumeru-best-v1-hard" };
-      /* Star rules:
-         normal: 3 stars = within 45s, 2 stars = within 90s, else 1.
-         hard:   3 stars = within 90s and 0 removals, 2 stars = within 180s and <=3 removals, else 1. */
+      /* Star rules (いろどり = all 3 color groups present in the box):
+         normal: 3 stars = いろどり complete and within 45s, 2 stars = いろどり complete or within 90s, else 1.
+         hard:   3 stars = within 90s, 0 removals and いろどり complete, 2 stars = within 180s and <=3 removals, else 1. */
       var reduced = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
 
       var $ = function (id) { return document.getElementById(id); };
       var screenStart = $("screen-start"), screenGame = $("screen-game");
       var bentoEl = $("bento"), toolboxEl = $("toolbox"), lidEl = $("lid");
       var countEl = $("count-num"), elapsedEl = $("elapsed");
+      var dotsEl = $("dots"), dotEls = {};
       var overlayEl = $("result-overlay"), confettiEl = $("confetti");
 
       var mode = "normal";
@@ -414,6 +434,10 @@
       function selectSound() { tone(720, 0, 0.06, "sine", 0.08); }
       function removeSound() { tone(320, 0, 0.13, "triangle", 0.13, 190); }
       function lidSound() { tone(150, 0, 0.16, "square", 0.12, 80); tone(90, 0.01, 0.2, "sine", 0.2, 55); }
+      function irodoriSound() {
+        var notes = [659.25, 783.99, 1046.5];
+        for (var i = 0; i < notes.length; i++) { tone(notes[i], i * 0.09, 0.18, "triangle", 0.15); }
+      }
       function fanfare() {
         var notes = [523.25, 659.25, 783.99, 1046.5];
         for (var i = 0; i < notes.length; i++) { tone(notes[i], i * 0.12, 0.22, "triangle", 0.16); }
@@ -495,7 +519,29 @@
           }
         }
       }
-      function renderAll() { for (var i = 0; i < CELLS; i++) renderCell(i); countEl.textContent = placed; }
+      function renderAll() { for (var i = 0; i < CELLS; i++) renderCell(i); countEl.textContent = placed; updateDots(null); }
+
+      /* ---------- いろどり (color balance) ---------- */
+      function foodColor(foodId) {
+        var f = FOODS.find(function (x) { return x.id === foodId; });
+        return f ? f.color : null;
+      }
+      function colorsPresent() {
+        var set = {};
+        cells.forEach(function (id) { if (id) set[foodColor(id)] = true; });
+        return set;
+      }
+      function colorCount() { return Object.keys(colorsPresent()).length; }
+      function updateDots(popColor) {
+        var set = colorsPresent();
+        COLOR_IDS.forEach(function (c) {
+          var el = dotEls[c]; if (!el) return;
+          el.className = "dot" + (set[c] ? " on-" + c : "");
+          if (popColor === c && set[c]) {
+            el.classList.remove("popdot"); void el.offsetWidth; el.classList.add("popdot");
+          }
+        });
+      }
 
       /* ---------- fly animation ---------- */
       function fly(foodId, fromEl, toEl, done) {
@@ -521,6 +567,7 @@
       function clearHints() {
         toolboxEl.classList.remove("hint-glow");
         cellBtns.forEach(function (b) { b.classList.remove("hint-cell"); });
+        FOODS.forEach(function (f) { if (toolBtns[f.id]) toolBtns[f.id].classList.remove("hint-tool"); });
       }
       function poke() {
         clearHints();
@@ -533,7 +580,15 @@
               if (!cells[i] && target[i] === selected) { cellBtns[i].classList.add("hint-cell"); return; }
             }
           }
-          toolboxEl.classList.add("hint-glow");
+          var set = colorsPresent();
+          var missing = COLOR_IDS.filter(function (c) { return !set[c]; });
+          if (missing.length) {
+            FOODS.forEach(function (f) {
+              if (missing.indexOf(f.color) >= 0) toolBtns[f.id].classList.add("hint-tool");
+            });
+          } else {
+            toolboxEl.classList.add("hint-glow");
+          }
         }, 7000);
       }
 
@@ -555,16 +610,28 @@
         lidEl.classList.remove("closed");
         overlayEl.hidden = true;
         if (mode === "hard") {
-          var pool = FOODS.map(function (f) { return f.id; });
-          for (var i = pool.length - 1; i > 0; i--) {
-            var j = Math.floor(Math.random() * (i + 1)), t = pool[i]; pool[i] = pool[j]; pool[j] = t;
-          }
-          target = pool.slice(0, CELLS);
+          // The model always contains all 3 color groups, so いろどり stays achievable.
+          var picked = [];
+          COLOR_IDS.forEach(function (c) {
+            var group = FOODS.filter(function (f) { return f.color === c; });
+            picked.push(group[Math.floor(Math.random() * group.length)].id);
+          });
+          var rest = FOODS.map(function (f) { return f.id; }).filter(function (id) { return picked.indexOf(id) < 0; });
+          shuffleArr(rest);
+          target = picked.concat(rest.slice(0, CELLS - picked.length));
+          shuffleArr(target);
         } else { target = []; }
+        dotsEl.classList.remove("celebrate");
         Object.keys(toolBtns).forEach(function (k) { toolBtns[k].classList.remove("selected"); });
         renderAll();
         screenStart.hidden = true; screenGame.hidden = false;
         poke();
+      }
+      function shuffleArr(a) {
+        for (var i = a.length - 1; i > 0; i--) {
+          var j = Math.floor(Math.random() * (i + 1)), t = a[i]; a[i] = a[j]; a[j] = t;
+        }
+        return a;
       }
       function goHome() {
         stopTimer(); if (idleTimer) clearTimeout(idleTimer);
@@ -600,6 +667,7 @@
         }
       }
       function doPlace(i, foodId, fromEl) {
+        var beforeColors = colorCount();
         cells[i] = foodId; placed++;
         if (mode === "hard" && selected === foodId) setSelected(null);
         startTimerIfNeeded();
@@ -610,6 +678,12 @@
           cellBtns[i].classList.add("pop");
         });
         placeSound(foodId);
+        updateDots(foodColor(foodId));
+        if (colorCount() === 3 && beforeColors < 3) {
+          irodoriSound();
+          dotsEl.classList.remove("celebrate"); void dotsEl.offsetWidth;
+          dotsEl.classList.add("celebrate");
+        }
         poke();
         checkComplete();
       }
@@ -620,6 +694,7 @@
         var cell = cellBtns[i];
         fly(foodId, cell, toolBtns[foodId], function () { renderCell(i); });
         renderCell(i);
+        updateDots(null);
         removeSound();
       }
       function checkComplete() {
@@ -638,20 +713,21 @@
         }
         finish();
       }
-      function starsFor(sec) {
+      function starsFor(sec, irodori) {
         if (mode === "hard") {
-          if (sec <= 90 && removals === 0) return 3;
+          if (sec <= 90 && removals === 0 && irodori) return 3;
           if (sec <= 180 && removals <= 3) return 2;
           return 1;
         }
-        if (sec <= 45) return 3;
-        if (sec <= 90) return 2;
+        if (irodori && sec <= 45) return 3;
+        if (irodori || sec <= 90) return 2;
         return 1;
       }
       function finish() {
         finished = true; stopTimer(); clearHints();
         if (idleTimer) clearTimeout(idleTimer);
         var sec = elapsedSec();
+        var irodori = colorCount() === 3;
         var rec = { sec: sec, removals: removals };
         var old = loadBest(mode);
         var isNew = isBetter(rec, old);
@@ -662,17 +738,20 @@
             fanfare(); confetti();
             setTimeout(function () {
               lidEl.classList.remove("closed");
-              showResult(sec, isNew);
+              showResult(sec, isNew, irodori);
             }, 1000);
           }, 620);
         }, 380);
       }
-      function showResult(sec, isNew) {
-        var st = starsFor(sec), html = "";
+      function showResult(sec, isNew, irodori) {
+        var st = starsFor(sec, irodori), html = "";
         for (var i = 0; i < 3; i++) { html += i < st ? "★" : '<span class="off">★</span>'; }
         $("r-stars").innerHTML = html;
         $("r-time").textContent = fmtTime(sec);
         $("r-sub").textContent = mode === "hard" ? "とりだし " + removals + "かい" : "6こ つめたよ";
+        var rc = $("r-color");
+        if (irodori) { rc.textContent = "いろどり かんせい！"; rc.className = "r-color"; }
+        else { rc.textContent = "つぎは 3しょく そろえてみよう"; rc.className = "r-color miss"; }
         $("r-new").hidden = !isNew;
         overlayEl.hidden = false;
         refreshBestLabels();
@@ -698,6 +777,7 @@
 
       /* ---------- wiring ---------- */
       buildBoard(); buildToolbox(); refreshBestLabels();
+      COLOR_IDS.forEach(function (c) { dotEls[c] = $("dot-" + c); });
       $("btn-normal").addEventListener("click", function () { startGame("normal"); });
       $("btn-hard").addEventListener("click", function () { startGame("hard"); });
       $("btn-quit").addEventListener("click", function () { audio(); goHome(); });
@@ -705,6 +785,5 @@
       $("btn-home").addEventListener("click", function () { goHome(); });
       document.addEventListener("pointerdown", function () { if (!screenGame.hidden && !finished) poke(); }, true);
     </script>
-    <script src="../../shared/back.js" defer></script>
-</body>
+  </body>
 </html>

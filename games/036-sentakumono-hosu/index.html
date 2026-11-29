@@ -139,6 +139,27 @@
       .hung svg { display: block; width: 100%; height: auto; filter: drop-shadow(0 3px 3px rgba(35,64,90,0.18)); }
       @keyframes sway { 0%, 100% { transform: rotate(-2.4deg); } 50% { transform: rotate(2.4deg); } }
 
+      /* 大物（タオル）の両端ピン留め */
+      .hung-inner { position: relative; transition: transform 0.35s ease; transform-origin: 50% 0; }
+      .hung-inner.droop-none { transform: rotate(-3deg) translateY(2px); }
+      .hung-inner.droop-right { transform-origin: 0% 0; transform: rotate(7deg); }
+      .hung-inner.droop-left { transform-origin: 100% 0; transform: rotate(-7deg); }
+      .hung-inner.taut { animation: tautPop 0.45s ease; }
+      @keyframes tautPop { 0% { transform: scale(1, 0.93); } 55% { transform: scale(1, 1.045); } 100% { transform: scale(1, 1); } }
+      .pin-spot {
+        position: absolute; top: -8px; width: 32px; height: 32px; border-radius: 50%; z-index: 5;
+        border: 3px dashed var(--accent-dark); background: var(--panel); cursor: pointer; padding: 0;
+        display: flex; align-items: center; justify-content: center;
+        animation: pinPulse 1.1s ease-in-out infinite;
+      }
+      .pin-spot.left { left: calc(25% - 16px); }
+      .pin-spot.right { right: calc(25% - 16px); }
+      .pin-spot svg { width: 15px; height: 22px; opacity: 0.5; pointer-events: none; }
+      .pin-spot.pinned { border-style: solid; border-color: #4a9a4f; background: var(--gold); animation: none; }
+      .pin-spot.pinned svg { opacity: 1; }
+      .pin-spot.hint-glow { box-shadow: 0 0 0 4px var(--gold), 0 0 22px 8px var(--gold-glow); }
+      @keyframes pinPulse { 0%, 100% { transform: scale(1); } 50% { transform: scale(1.15); } }
+
       /* 洗濯かご */
       #basketArea { flex: 0 0 auto; padding: 8px 12px calc(12px + env(safe-area-inset-bottom)); }
       .basket {
@@ -148,8 +169,8 @@
         transition: box-shadow 0.3s;
       }
       .basket.hint-glow { box-shadow: 0 0 0 4px var(--gold), 0 0 26px 8px var(--gold-glow); }
-      #basketGrid { display: grid; grid-template-columns: repeat(5, 1fr); gap: 8px; }
-      #basketGrid.hard { grid-template-columns: repeat(4, 1fr); }
+      #basketGrid { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; }
+      #basketGrid.hard { grid-template-columns: repeat(5, 1fr); }
       .laundry-btn {
         border: none; border-radius: 14px; background: var(--panel); cursor: pointer; padding: 6px 4px 4px;
         min-height: 76px; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 1px;
@@ -158,6 +179,7 @@
       .laundry-btn svg { width: 52px; height: 52px; pointer-events: none; }
       .laundry-btn .item-name { font-size: 0.8rem; color: var(--ink-soft); pointer-events: none; }
       .laundry-btn:active { transform: translateY(2px); box-shadow: 0 1px 0 var(--panel-line); }
+      .laundry-btn.selected { box-shadow: 0 0 0 4px var(--accent), 0 6px 12px var(--shadow); transform: translateY(-4px); }
       .laundry-btn.hung-done { visibility: hidden; pointer-events: none; }
       .laundry-btn.hint-glow { box-shadow: 0 0 0 4px var(--gold), 0 0 22px 6px var(--gold-glow); }
       .laundry-btn.shake { animation: shake 0.4s ease; }
@@ -193,6 +215,9 @@
       @media (prefers-reduced-motion: reduce) {
         .hung { animation: none; }
         .laundry-btn.shake { animation: none; }
+        .pin-spot { animation: none; }
+        .hung-inner { transition: none; }
+        .hung-inner.taut { animation: none; }
       }
       @media (max-width: 380px) {
         .count-num { font-size: 2.2rem; }
@@ -226,11 +251,11 @@
         </g>
       </svg>
       <h1 class="game-title">せんたくもの ほす</h1>
-      <p class="title-sub">かごの せんたくものを おして ほそう</p>
+      <p class="title-sub">かごの せんたくものを えらんで ほそう</p>
       <div class="mode-buttons">
         <button type="button" class="mode-btn" id="startNormal" aria-label="ふつう モードで あそぶ">
           <span class="mode-name">ふつう</span>
-          <span class="mode-desc">5まい ・ すきな じゅんばん</span>
+          <span class="mode-desc">5まい ・ くつしたは 2つで ほす</span>
         </button>
         <button type="button" class="mode-btn hard" id="startHard" aria-label="むずかしい モードで あそぶ">
           <span class="mode-name">むずかしい</span>
@@ -240,9 +265,9 @@
       <div class="best-box" id="bestBox" aria-label="いままでの きろく"></div>
       <div class="parent-box">
         <h2>保護者の方へ（教育的観点）</h2>
-        <p>洗濯物を干すという日常のお手伝いを、そのまま遊びにしたゲームです。洗濯物を1枚ずつ干していく中で、数を数える力と「あと何枚」という見通しを持つ力が育ちます。</p>
-        <p>「むずかしい」では、お手本の並び順を見て順番通りに干す必要があり、順序の理解や、見たものを覚えて再現する力（ワーキングメモリ）の練習になります。洗濯ばさみで留める動きは、指先でつまむ力のイメージにもつながります。</p>
-        <p>制限時間や罰はないので、お子さんが自分のペースで最後までやり切る達成感を味わえます。大人の方は、干し終わるまでの時間とミスの少なさで星ランクと自己ベストが出ますので、一緒に記録更新を目指してみてください。</p>
+        <p>洗濯物を干すという日常のお手伝いを、そのまま遊びにしたゲームです。ただタップして干すだけではなく、物の種類に合わせて干し方を変えるのが今回の遊び方です。干していく中で、数を数える力と「あと何枚」という見通しを持つ力も育ちます。</p>
+        <p>靴下は、かごの中から同じものを2つ探してペアで干します。1つ目を選んだら、色や形をよく見てもう片方を探すので、観察して照らし合わせる力と、選んだものを覚えておく力（ワーキングメモリ）の練習になります。間違えて選んでも罰はなく、選び直せます。大きなタオルは、干したあと両端の2か所を洗濯ばさみで留めないと片側が垂れてしまいます。物の大きさに合わせて留め方を変える判断や、2つの手順を順にやり切る力につながります。</p>
+        <p>「むずかしい」では、これらに加えてお手本の並び順どおりに干す必要があり、順序の理解の練習にもなります。制限時間はないので、お子さんが自分のペースで最後までやり切る達成感を味わえます。大人の方は、干し終わるまでの時間とミスの少なさで星ランクと自己ベストが出ますので、一緒に記録更新を目指してみてください。</p>
       </div>
     </section>
 
@@ -262,7 +287,7 @@
         </div>
         <div id="orderStrip" aria-label="おてほんの じゅんばん"></div>
       </div>
-      <div id="board" aria-hidden="true">
+      <div id="board">
         <div class="sun"></div>
         <div class="cloud c1"></div>
         <div class="cloud c2"></div>
@@ -340,6 +365,17 @@
           if (withPins) inner = pinsSVG(35, 74, "#b48ce8") + '<g transform="translate(0,12)">' + inner + "</g>";
         }
         return '<svg viewBox="0 0 120 120" aria-hidden="true">' + inner + "</svg>";
+      }
+      /* かごの中の靴下は1つだけの絵（ペア探し用） */
+      function sockSingleSVG(item) {
+        var c = item.color, d = shade(c, -45), s = 'stroke="' + d + '" stroke-width="2.5" stroke-linejoin="round"';
+        var inner = '<path d="M50 22 L78 22 L78 58 Q78 66 86 71 Q99 78 93 92 Q87 105 70 99 Q54 93 50 76 Z" fill="' + c + '" ' + s + '/>' +
+                    '<line x1="50" y1="33" x2="78" y2="33" stroke="' + d + '" stroke-width="3"/>';
+        return '<svg viewBox="0 0 120 120" aria-hidden="true">' + inner + "</svg>";
+      }
+      function pinGlyphSVG(pinColor) {
+        var dark = shade(pinColor, -50);
+        return '<svg viewBox="0 0 15 24" aria-hidden="true"><rect x="2" y="1" width="11" height="22" rx="4" fill="' + pinColor + '" stroke="' + dark + '" stroke-width="1.5"/></svg>';
       }
 
       var CATALOG = {
@@ -433,6 +469,8 @@
         tone(880 + n * 60, 0.02, 0.10, "triangle", 0.10);
       }
       function playSwish() { noiseBurst(0.05, 0.7, 0.045, 420, 980); } /* 風のそよぎ */
+      function playPick() { tone(700, 0, 0.07, "triangle", 0.09); tone(930, 0.05, 0.09, "triangle", 0.08); } /* 靴下を1つ選んだ音 */
+      function playPin() { noiseBurst(0, 0.05, 0.18, 2800, 2000); tone(980, 0, 0.08, "triangle", 0.10); } /* 端を留めたパチン */
       function playWrong() { tone(196, 0, 0.16, "triangle", 0.10); tone(165, 0.05, 0.18, "triangle", 0.08); }
       function playFanfare() {
         var notes = [523, 659, 784, 1047];
@@ -445,7 +483,8 @@
       var $ = function (id) { return document.getElementById(id); };
       var state = {
         mode: "normal", items: [], order: [], hung: 0, miss: 0,
-        startAt: null, timerId: null, idleId: null, finished: false, flying: false
+        startAt: null, timerId: null, idleId: null, finished: false, flying: false,
+        selectedBtn: null, selectedId: null, pinPending: null
       };
 
       function shuffle(arr) {
@@ -467,24 +506,45 @@
       }
       function stopTimer() { if (state.timerId) { clearInterval(state.timerId); state.timerId = null; } }
 
-      /* 約7秒無操作でヒント（かご全体 or 次の1枚が金色に光る） */
+      /* 約7秒無操作でヒント（次にやることが金色に光る） */
       function resetIdle() {
         if (state.idleId) clearTimeout(state.idleId);
         $("basket").classList.remove("hint-glow");
         var btns = document.querySelectorAll(".laundry-btn.hint-glow");
         for (var i = 0; i < btns.length; i++) btns[i].classList.remove("hint-glow");
+        var spots = document.querySelectorAll(".pin-spot.hint-glow");
+        for (var j = 0; j < spots.length; j++) spots[j].classList.remove("hint-glow");
         if (state.finished) return;
         state.idleId = setTimeout(showHint, 7000);
       }
       function showHint() {
         if (state.finished) return;
+        if (state.pinPending) { /* 留めていない端が光る */
+          var spots = state.pinPending.inner.querySelectorAll(".pin-spot:not(.pinned)");
+          for (var i = 0; i < spots.length; i++) spots[i].classList.add("hint-glow");
+          return;
+        }
+        if (state.selectedBtn) { /* 選んだ靴下のペアの片方が光る */
+          var mate = document.querySelector('.laundry-btn[data-id="' + state.selectedId + '"]:not(.hung-done):not(.selected)');
+          if (mate) { mate.classList.add("hint-glow"); return; }
+        }
         if (state.mode === "hard") {
           var nextId = state.order[state.hung];
-          var btn = document.querySelector('.laundry-btn[data-id="' + nextId + '"]');
+          var btn = document.querySelector('.laundry-btn[data-id="' + nextId + '"]:not(.hung-done)');
           if (btn) btn.classList.add("hint-glow"); else $("basket").classList.add("hint-glow");
         } else {
           $("basket").classList.add("hint-glow");
         }
+      }
+      function clearSelection() {
+        if (state.selectedBtn) state.selectedBtn.classList.remove("selected");
+        state.selectedBtn = null;
+        state.selectedId = null;
+      }
+      function shakeBtn(btn) {
+        btn.classList.remove("shake");
+        void btn.offsetWidth;
+        btn.classList.add("shake");
       }
 
       /* ---------- 画面構築 ---------- */
@@ -508,6 +568,7 @@
         ensureAudio();
         state.mode = mode;
         state.hung = 0; state.miss = 0; state.startAt = null; state.finished = false; state.flying = false;
+        state.selectedBtn = null; state.selectedId = null; state.pinPending = null;
         stopTimer();
         var ids = mode === "hard" ? HARD_IDS : NORMAL_IDS;
         state.items = shuffle(ids);
@@ -540,18 +601,24 @@
           oi.innerHTML = garmentSVG(CATALOG[state.order[j]], false);
           strip.appendChild(oi);
         }
-        /* 洗濯かご */
+        /* 洗濯かご（靴下はペア探しのため1つずつ2つ入れる） */
         var grid = $("basketGrid"); grid.innerHTML = "";
         grid.className = mode === "hard" ? "hard" : "";
         grid.id = "basketGrid";
+        var pieces = [];
         state.items.forEach(function (id) {
+          pieces.push(id);
+          if (CATALOG[id].type === "socks") pieces.push(id);
+        });
+        shuffle(pieces).forEach(function (id) {
           var item = CATALOG[id];
+          var isSock = item.type === "socks";
           var btn = document.createElement("button");
           btn.type = "button";
           btn.className = "laundry-btn";
           btn.setAttribute("data-id", id);
-          btn.setAttribute("aria-label", item.name + "を ほす");
-          btn.innerHTML = garmentSVG(item, false) + '<span class="item-name">' + item.name.split(" ").pop() + "</span>";
+          btn.setAttribute("aria-label", item.name + (isSock ? "を えらぶ" : "を ほす"));
+          btn.innerHTML = (isSock ? sockSingleSVG(item) : garmentSVG(item, false)) + '<span class="item-name">' + item.name.split(" ").pop() + "</span>";
           btn.addEventListener("click", function () { onTapItem(id, btn); });
           grid.appendChild(btn);
         });
@@ -566,70 +633,154 @@
         if (btn.classList.contains("hung-done")) return;
         startTimerIfNeeded();
         resetIdle();
+        if (state.pinPending) return; /* 大物の両端を留め終わるまで次は干せない */
+        var item = CATALOG[id];
+        if (item.type === "socks") {
+          /* 靴下はペア探し：1つ選んで、同じもう1つを選ぶと干せる。選び直しは罰なし */
+          if (state.selectedBtn === btn) { clearSelection(); playPick(); return; }
+          if (state.selectedBtn && state.selectedId === id) {
+            var first = state.selectedBtn;
+            clearSelection();
+            if (state.mode === "hard" && id !== state.order[state.hung]) {
+              state.miss++;
+              playWrong();
+              shakeBtn(btn);
+              return;
+            }
+            flyPieces(id, [first, btn]);
+            return;
+          }
+          clearSelection();
+          state.selectedBtn = btn;
+          state.selectedId = id;
+          btn.classList.add("selected");
+          playPick();
+          return;
+        }
+        clearSelection();
         if (state.mode === "hard" && id !== state.order[state.hung]) {
           state.miss++;
           playWrong();
-          btn.classList.remove("shake");
-          void btn.offsetWidth;
-          btn.classList.add("shake");
+          shakeBtn(btn);
           return;
         }
-        flyToLine(id, btn);
+        flyPieces(id, [btn]);
       }
 
-      function flyToLine(id, btn) {
+      /* 1つ（靴下は2つ）を かごから物干しへ飛ばす */
+      function flyPieces(id, btns) {
         var item = CATALOG[id];
         var slot = $("slot-" + state.hung);
         if (!slot) return;
         state.flying = true;
         var sr = slot.getBoundingClientRect();
         var targetW = Math.max(38, Math.floor(sr.width * 0.94));
-        var doneCalled = false;
-        var done = function () {
-          if (doneCalled) return;
-          doneCalled = true;
-          btn.classList.add("hung-done");
-          var hung = document.createElement("div");
-          hung.className = "hung";
-          hung.style.width = targetW + "px";
-          hung.style.animationDelay = (Math.random() * -3) + "s";
-          hung.style.animationDuration = (3 + Math.random() * 1.4) + "s";
-          if (reducedMotion) hung.style.animation = "none";
-          hung.innerHTML = garmentSVG(item, true);
-          slot.appendChild(hung);
-          state.hung++;
-          state.flying = false;
-          $("countNum").textContent = state.hung;
-          playPachin(state.hung);
-          playSwish();
-          if (state.mode === "hard") {
-            var prev = $("order-" + (state.hung - 1));
-            if (prev) { prev.classList.remove("next"); prev.classList.add("done"); }
-            var next = $("order-" + state.hung);
-            if (next) next.classList.add("next");
-          }
-          resetIdle();
-          if (state.hung >= state.items.length) finishGame();
+        if (reducedMotion) {
+          btns.forEach(function (b) { b.classList.add("hung-done"); });
+          placeHung(id, item, slot, targetW);
+          return;
+        }
+        var remaining = btns.length;
+        var placed = false;
+        var doneOne = function () {
+          remaining--;
+          if (remaining > 0 || placed) return;
+          placed = true;
+          btns.forEach(function (b) { b.classList.add("hung-done"); });
+          placeHung(id, item, slot, targetW);
         };
-        if (reducedMotion) { done(); return; }
-        var br = btn.getBoundingClientRect();
-        var clone = document.createElement("div");
-        clone.className = "fly-clone";
-        clone.style.left = br.left + "px";
-        clone.style.top = br.top + "px";
-        clone.style.width = br.width + "px";
-        clone.style.height = br.height + "px";
-        clone.innerHTML = garmentSVG(item, false);
-        document.body.appendChild(clone);
-        var dx = (sr.left + sr.width / 2 - targetW / 2) - br.left;
-        var dy = sr.top - br.top - 4;
-        var anim = clone.animate([
-          { transform: "translate(0,0) scale(1)", opacity: 1 },
-          { transform: "translate(" + dx * 0.5 + "px," + (dy - 60) + "px) scale(0.92)", opacity: 1, offset: 0.55 },
-          { transform: "translate(" + dx + "px," + dy + "px) scale(" + (targetW / br.width) + ")", opacity: 1 }
-        ], { duration: 480, easing: "cubic-bezier(.3,.7,.4,1)" });
-        anim.onfinish = function () { clone.remove(); done(); };
-        anim.oncancel = function () { clone.remove(); done(); };
+        btns.forEach(function (btn, idx) {
+          var br = btn.getBoundingClientRect();
+          var clone = document.createElement("div");
+          clone.className = "fly-clone";
+          clone.style.left = br.left + "px";
+          clone.style.top = br.top + "px";
+          clone.style.width = br.width + "px";
+          clone.style.height = br.height + "px";
+          clone.innerHTML = item.type === "socks" ? sockSingleSVG(item) : garmentSVG(item, false);
+          document.body.appendChild(clone);
+          var dx = (sr.left + sr.width / 2 - targetW / 2) - br.left + (btns.length > 1 ? (idx === 0 ? -12 : 12) : 0);
+          var dy = sr.top - br.top - 4;
+          var anim = clone.animate([
+            { transform: "translate(0,0) scale(1)", opacity: 1 },
+            { transform: "translate(" + dx * 0.5 + "px," + (dy - 60) + "px) scale(0.92)", opacity: 1, offset: 0.55 },
+            { transform: "translate(" + dx + "px," + dy + "px) scale(" + (targetW / br.width) + ")", opacity: 1 }
+          ], { duration: 480, delay: idx * 110, easing: "cubic-bezier(.3,.7,.4,1)" });
+          anim.onfinish = function () { clone.remove(); doneOne(); };
+          anim.oncancel = function () { clone.remove(); doneOne(); };
+        });
+      }
+
+      /* 物干しに置く。大物（タオル）はピン留め待ち状態になる */
+      function placeHung(id, item, slot, targetW) {
+        var hung = document.createElement("div");
+        hung.className = "hung";
+        hung.style.width = targetW + "px";
+        hung.style.animationDelay = (Math.random() * -3) + "s";
+        hung.style.animationDuration = (3 + Math.random() * 1.4) + "s";
+        if (reducedMotion) hung.style.animation = "none";
+        state.flying = false;
+        if (item.type === "towel") {
+          var inner = document.createElement("div");
+          inner.className = "hung-inner droop-none";
+          inner.innerHTML = garmentSVG(item, false);
+          ["left", "right"].forEach(function (side) {
+            var spot = document.createElement("button");
+            spot.type = "button";
+            spot.className = "pin-spot " + side;
+            spot.setAttribute("aria-label", (side === "left" ? "ひだり" : "みぎ") + "の はしを とめる");
+            spot.innerHTML = pinGlyphSVG("#7bc47f");
+            spot.addEventListener("click", function () { onPinTap(side); });
+            inner.appendChild(spot);
+          });
+          hung.appendChild(inner);
+          slot.appendChild(hung);
+          state.pinPending = { id: id, left: false, right: false, inner: inner };
+          playSwish();
+          resetIdle();
+          return;
+        }
+        hung.innerHTML = garmentSVG(item, true);
+        slot.appendChild(hung);
+        completeUnit();
+      }
+
+      /* 大物の端をタップして留める。片方だけだと反対側が垂れ、両方でピンと張る */
+      function onPinTap(side) {
+        ensureAudio();
+        var p = state.pinPending;
+        if (!p || p[side]) return;
+        startTimerIfNeeded();
+        p[side] = true;
+        var spot = p.inner.querySelector(".pin-spot." + side);
+        if (spot) { spot.classList.add("pinned"); spot.disabled = true; }
+        playPin();
+        if (p.left && p.right) {
+          p.inner.classList.remove("droop-none", "droop-left", "droop-right");
+          if (!reducedMotion) p.inner.classList.add("taut");
+          state.pinPending = null;
+          completeUnit();
+        } else {
+          p.inner.classList.remove("droop-none");
+          p.inner.classList.add(p.left ? "droop-right" : "droop-left");
+          resetIdle();
+        }
+      }
+
+      /* 1単位ぶん干し終わったときの共通処理 */
+      function completeUnit() {
+        state.hung++;
+        $("countNum").textContent = state.hung;
+        playPachin(state.hung);
+        playSwish();
+        if (state.mode === "hard") {
+          var prev = $("order-" + (state.hung - 1));
+          if (prev) { prev.classList.remove("next"); prev.classList.add("done"); }
+          var next = $("order-" + state.hung);
+          if (next) next.classList.add("next");
+        }
+        resetIdle();
+        if (state.hung >= state.items.length) finishGame();
       }
 
       function finishGame() {
@@ -690,6 +841,5 @@
       document.addEventListener("pointerdown", ensureAudio, { passive: true });
       renderBestBox();
     </script>
-    <script src="../../shared/back.js" defer></script>
-</body>
+  </body>
 </html>

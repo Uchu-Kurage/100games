@@ -206,7 +206,7 @@
         height: auto;
         overflow: visible;
         transition: opacity 0.25s ease;
-        touch-action: manipulation;
+        touch-action: none;
         user-select: none;
         -webkit-user-select: none;
       }
@@ -259,6 +259,33 @@
       }
       #fruitLayer .seg { transition: transform 0.55s ease; transform-box: view-box; }
       .notrans .petal, .notrans #fruitLayer .seg { transition: none !important; }
+
+      /* ---------- 白いすじ（わた） ---------- */
+      .strand { cursor: pointer; }
+      .strand .sline {
+        fill: none;
+        stroke: #fffdf6;
+        stroke-width: 5.5;
+        stroke-linecap: round;
+        filter: drop-shadow(0 1px 1px rgba(170, 110, 30, 0.5));
+        transition: opacity 0.25s ease;
+      }
+      .strand .shit {
+        fill: none;
+        stroke: rgba(0, 0, 0, 0);
+        stroke-width: 22;
+        stroke-linecap: round;
+        pointer-events: stroke;
+      }
+      .strand.gone .sline { opacity: 0; }
+      .strand.hint .sline {
+        filter: drop-shadow(0 0 7px rgba(255, 196, 0, 1)) drop-shadow(0 0 14px rgba(255, 170, 0, 0.8));
+        animation: guidepulse 0.7s ease-in-out infinite;
+      }
+      .strand:focus { outline: none; }
+      .strand:focus-visible .sline {
+        filter: drop-shadow(0 0 8px rgba(255, 176, 32, 0.95));
+      }
 
       /* ---------- 結果カード ---------- */
       .result {
@@ -328,7 +355,7 @@
 
       @media (prefers-reduced-motion: reduce) {
         .petal { transition-duration: 0.01s; }
-        .petal.guide .peelpath, .petal.hint .peelpath { animation: none; }
+        .petal.guide .peelpath, .petal.hint .peelpath, .strand.hint .sline { animation: none; }
         #mikanAll.celebrate { animation: none; }
         .boardwrap.shake svg { animation: none; }
         .boardwrap svg { transition: none; }
@@ -348,7 +375,7 @@
           <path d="M53 16 Q72 6 80 14 Q72 25 54 21 Z" fill="#4d9b47" />
         </svg>
         <h1 class="game-title">みかんを むく</h1>
-        <p class="title-sub">かわを さわって むこう</p>
+        <p class="title-sub">かわを ひっぱって むこう</p>
 
         <div class="mode-list">
           <button type="button" class="mode-btn" id="modeNormal">
@@ -365,7 +392,7 @@
 
         <div class="parents">
           <h2>保護者の方へ</h2>
-          <p>みかんの皮をむく動きは、指先でつまんで引く力加減や、もう一方の手で支える両手の協応につながります。皮を1枚ずつはがしていくことで「部分が集まって全体になる」ことに気づいたり、皮の枚数や房の数を数えたりする経験にもなります。みかんは冬においしい季節の食べ物です。本物のみかんをむくときも、皮の匂いや房の分かれ方を一緒に観察してみてください。「むずかしい」では実を傷つけないよう、そっと触る注意力も育ちます。</p>
+          <p>みかんの皮をむく動きは、指先でつまんで引く力加減や、もう一方の手で支える両手の協応につながります。このゲームでは、皮の端から外へ指を滑らせる長さでめくれ具合が変わるので、「少しだけ引く」「しっかり引く」という力と動きの加減を、遊びながら試すことができます。むき終わったあとに残る白いすじ（わた）を探して取る場面では、よく見て取り残しに気づく観察力も育ちます。皮を1枚ずつはがしていくことで「部分が集まって全体になる」ことに気づいたり、皮の枚数や房の数を数えたりする経験にもなります。みかんは冬においしい季節の食べ物です。本物のみかんをむくときも、皮の匂いや房の分かれ方、すじの付き方を一緒に観察してみてください。「むずかしい」では実を傷つけないよう、そっと触る注意力も育ちます。</p>
         </div>
       </section>
 
@@ -390,6 +417,7 @@
             <g id="mikanAll">
               <g id="fruitLayer"></g>
               <g id="peelLayer"></g>
+              <g id="pithLayer"></g>
             </g>
           </svg>
 
@@ -414,11 +442,16 @@
       "use strict";
 
       /* ===== 基本設定 =====
-         皮は6枚。はがす順番のおすすめは「てっぺん→右上→左上→右下→左下→下」。
+         皮は6枚。皮の上から外側へ指を滑らせる（引っぱる）と めくれてはがれる。
+         短いドラッグでは少しめくれるだけで残り、タップだけでは はがれない。
+         はがす順番のおすすめは「てっぺん→右上→左上→右下→左下→下」。
+         むき終わると白いすじ（わた）が残ることがあり、タップで取れる。
          星の基準:
-           ふつう（みかん2こ・皮12枚、ミスなし）: 星3=60秒以内 / 星2=120秒以内 / それ以外は星1
-           むずかしい（みかん4こ・皮24枚）: 星3=90秒以内かつミス2回以内 /
-                                              星2=180秒以内かつミス6回以内 / それ以外は星1
+           ふつう（みかん2こ・皮12枚、ミスなし、すじ取りは任意）:
+             星3=60秒以内 / 星2=120秒以内 / それ以外は星1
+           むずかしい（みかん4こ・皮24枚）:
+             星3=90秒以内かつミス2回以内かつ すじの取り残し0 /
+             星2=180秒以内かつミス6回以内かつ すじの取り残し3本以内 / それ以外は星1
          ベストは「最速タイム、同タイムならミスが少ない方」をモード別に保存する。 */
       var CX = 200, CY = 170, R = 100;
       var ORDER = [0, 1, 5, 2, 4, 3];
@@ -430,10 +463,10 @@
       };
       var reducedMotion = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
 
-      function starsFor(mode, sec, miss) {
+      function starsFor(mode, sec, miss, pithLeft) {
         if (mode === "hard") {
-          if (sec <= 90 && miss <= 2) return 3;
-          if (sec <= 180 && miss <= 6) return 2;
+          if (sec <= 90 && miss <= 2 && pithLeft <= 0) return 3;
+          if (sec <= 180 && miss <= 6 && pithLeft <= 3) return 2;
           return 1;
         }
         if (sec <= 60) return 3;
@@ -452,12 +485,19 @@
       var idleId = null;
       var locked = false;        // 完成演出中は操作を受け付けない
       var playing = false;
+      var peelProg = [0, 0, 0, 0, 0, 0]; // 各皮の めくれ具合（0〜1）
+      var drag = null;           // ドラッグ中の皮 {idx, pid, sx, sy, prog, dirx, diry, moved}
+      var pithActive = false;    // すじ取り中か
+      var strands = [];          // 今のみかんの すじ {el, removed}
+      var pithLeftTotal = 0;     // セット全体の すじ取り残し（むずかしいの星に効く）
+      var pithTimer = null;
 
       /* ===== DOM ===== */
       function el(id) { return document.getElementById(id); }
       var titleScreen = el("titleScreen"), gameScreen = el("gameScreen");
       var boardWrap = el("boardWrap"), board = el("board");
       var fruitLayer = el("fruitLayer"), peelLayer = el("peelLayer"), mikanAll = el("mikanAll");
+      var pithLayer = el("pithLayer");
       var countNum = el("countNum"), timeNum = el("timeNum"), msg = el("msg"), dots = el("dots");
       var resultCard = el("resultCard");
 
@@ -639,9 +679,9 @@
           }
           petalRot.push(rot);
           (function (idx, grp) {
-            grp.addEventListener("click", function () { peelPetal(idx); });
+            grp.addEventListener("pointerdown", function (ev) { startDrag(idx, grp, ev); });
             grp.addEventListener("keydown", function (ev) {
-              if (ev.key === "Enter" || ev.key === " ") { ev.preventDefault(); peelPetal(idx); }
+              if (ev.key === "Enter" || ev.key === " ") { ev.preventDefault(); keyboardPeel(idx); }
             });
           })(i, g);
           peelLayer.appendChild(g);
@@ -678,8 +718,15 @@
         if (idleId) { clearTimeout(idleId); idleId = null; }
         if (!playing || locked) return;
         idleId = setTimeout(function () {
+          if (!playing) return;
+          if (pithActive) {
+            for (var j = 0; j < strands.length; j++) {
+              if (!strands[j].removed) { strands[j].el.classList.add("hint"); break; }
+            }
+            return;
+          }
           var s = suggested();
-          if (s >= 0 && playing && !locked) {
+          if (s >= 0 && !locked) {
             petalEls[s].classList.remove("guide");
             petalEls[s].classList.add("hint");
           }
@@ -700,6 +747,12 @@
       /* ===== ゲームの進行 ===== */
       function resetMikan() {
         peeled = [false, false, false, false, false, false];
+        peelProg = [0, 0, 0, 0, 0, 0];
+        drag = null;
+        pithActive = false;
+        strands = [];
+        pithLayer.innerHTML = "";
+        if (pithTimer) { clearTimeout(pithTimer); pithTimer = null; }
         peelCount = 0;
         countNum.textContent = "0";
         boardWrap.classList.add("notrans");
@@ -717,9 +770,77 @@
         resetIdle();
       }
 
-      function peelPetal(idx) {
+      /* ===== 引っぱって むく（ドラッグ） =====
+         皮の上から外側へ指を滑らせた長さで めくれ具合が決まる。
+         しきい値（SVG座標で約100）まで引っぱると はがれる。
+         途中で離すと、その分だけ めくれた状態で残る。タップだけでは はがれない。 */
+      var DRAG_FULL = 100;
+      function svgPoint(ev) {
+        var r = board.getBoundingClientRect();
+        return {
+          x: (ev.clientX - r.left) * 400 / r.width,
+          y: (ev.clientY - r.top) * 400 / r.width
+        };
+      }
+      function startDrag(idx, grp, ev) {
         ensureAudio();
-        if (!playing || locked || peeled[idx]) return;
+        if (!playing || locked || pithActive || peeled[idx]) return;
+        if (drag) return;
+        var pt = svgPoint(ev);
+        var a = (-90 + idx * 60) * Math.PI / 180;
+        drag = {
+          idx: idx, pid: ev.pointerId,
+          sx: pt.x, sy: pt.y, prog: peelProg[idx],
+          dirx: Math.cos(a), diry: Math.sin(a), moved: 0
+        };
+        grp.style.transition = "none";
+        if (ev.cancelable) ev.preventDefault();
+      }
+      function moveDrag(ev) {
+        if (!drag || ev.pointerId !== drag.pid) return;
+        var pt = svgPoint(ev);
+        var d = (pt.x - drag.sx) * drag.dirx + (pt.y - drag.sy) * drag.diry;
+        if (Math.abs(d) > drag.moved) drag.moved = Math.abs(d);
+        var prog = drag.prog + d / DRAG_FULL;
+        if (prog < 0) prog = 0;
+        if (prog > 1) prog = 1;
+        peelProg[drag.idx] = prog;
+        petalEls[drag.idx].style.transform =
+          "rotate(" + (petalRot[drag.idx] * prog).toFixed(1) + "deg)";
+        if (prog >= 1) {
+          var idx = drag.idx;
+          petalEls[idx].style.transition = "";
+          drag = null;
+          completePeel(idx);
+        }
+      }
+      function endDrag(ev) {
+        if (!drag || ev.pointerId !== drag.pid) return;
+        var idx = drag.idx, moved = drag.moved;
+        petalEls[idx].style.transition = "";
+        drag = null;
+        // ほとんど動いていない＝タップ。はがれないので、引き方を案内する。
+        if (moved < 8 && playing && !locked) {
+          setMsg("ひっぱって むこう！");
+          setTimeout(function () {
+            if (playing && !locked && !pithActive) setMsg("");
+          }, 1500);
+        }
+        resetIdle();
+      }
+      window.addEventListener("pointermove", moveDrag, { passive: true });
+      window.addEventListener("pointerup", endDrag);
+      window.addEventListener("pointercancel", endDrag);
+
+      // キーボード操作では1回の決定で はがれる（アクセシビリティ用）
+      function keyboardPeel(idx) {
+        ensureAudio();
+        if (!playing || locked || pithActive || peeled[idx]) return;
+        peelProg[idx] = 1;
+        completePeel(idx);
+      }
+
+      function completePeel(idx) {
         if (!startTime) { startTime = Date.now(); startTimer(); }
         peeled[idx] = true;
         peelCount++;
@@ -736,7 +857,7 @@
       }
 
       function fruitTap() {
-        if (!playing || locked) return;
+        if (!playing || locked || pithActive) return;
         if (mode !== "hard") return; // ふつうは実をタップしても何も起きない（罰なし）
         ensureAudio();
         misses++;
@@ -768,20 +889,109 @@
         }
         setTimeout(function () {
           mikanAll.classList.remove("celebrate");
-          if (mikanIndex + 1 < MODES[mode].total) {
-            mikanIndex++;
-            boardWrap.classList.add("fading");
-            setTimeout(function () {
-              resetMikan();
-              setMsg("");
-              boardWrap.classList.remove("fading");
-              locked = false;
-              resetIdle();
-            }, 260);
-          } else {
-            finishSet();
-          }
+          startPithPhase();
         }, 1150);
+      }
+
+      /* ===== 白いすじ（わた）取り =====
+         むき終わった実に すじが残ることがある。タップで取れる。
+         全部取ると「きれいに むけた」。時間切れでも次へ進む。
+         ふつうは任意（取らなくても完成）。むずかしいは取り残しが星に効く。 */
+      function strandCount() {
+        if (mode === "hard") return 3 + Math.floor(Math.random() * 3); // 3〜5本
+        var r = Math.random();
+        if (r < 0.3) return 0;
+        return r < 0.7 ? 2 : 3;
+      }
+      function startPithPhase() {
+        var n = strandCount();
+        if (n <= 0) { advanceMikan(); return; }
+        strands = [];
+        var used = {};
+        for (var k = 0; k < n; k++) {
+          var seg = Math.floor(Math.random() * 6), tries = 0;
+          while (used[seg] && tries < 8) { seg = (seg + 1) % 6; tries++; }
+          used[seg] = true;
+          strands.push(makeStrand(seg));
+        }
+        pithActive = true;
+        setMsg("すじを とろう");
+        resetIdle();
+        pithTimer = setTimeout(endPithPhase, 3400);
+      }
+      function makeStrand(segIdx) {
+        var a = (-90 + segIdx * 60 + (Math.random() * 16 - 8)) * Math.PI / 180;
+        var p0 = pol(CX, CY, 24, a);
+        var pc = pol(CX, CY, 56, a + 0.13);
+        var p1 = pol(CX, CY, 88, a - 0.04);
+        var d = "M " + p0[0].toFixed(1) + " " + p0[1].toFixed(1) +
+                " Q " + pc[0].toFixed(1) + " " + pc[1].toFixed(1) +
+                " " + p1[0].toFixed(1) + " " + p1[1].toFixed(1);
+        var g = document.createElementNS(NS, "g");
+        g.classList.add("strand");
+        g.setAttribute("tabindex", "0");
+        g.setAttribute("role", "button");
+        g.setAttribute("aria-label", "しろい すじを とる");
+        var hit = document.createElementNS(NS, "path");
+        hit.setAttribute("d", d);
+        hit.classList.add("shit");
+        var line = document.createElementNS(NS, "path");
+        line.setAttribute("d", d);
+        line.classList.add("sline");
+        g.appendChild(hit);
+        g.appendChild(line);
+        var rec = { el: g, removed: false };
+        g.addEventListener("click", function () { strandTap(rec); });
+        g.addEventListener("keydown", function (ev) {
+          if (ev.key === "Enter" || ev.key === " ") { ev.preventDefault(); strandTap(rec); }
+        });
+        pithLayer.appendChild(g);
+        return rec;
+      }
+      function strandTap(rec) {
+        if (!pithActive || rec.removed) return;
+        ensureAudio();
+        rec.removed = true;
+        rec.el.classList.add("gone");
+        rec.el.classList.remove("hint");
+        tone(880, 0, 0.07, "sine", 0.1, 1320);
+        var left = 0;
+        for (var i = 0; i < strands.length; i++) if (!strands[i].removed) left++;
+        if (left <= 0) {
+          if (pithTimer) { clearTimeout(pithTimer); pithTimer = null; }
+          setMsg("きれいに むけた！");
+          tone(1047, 0.05, 0.14, "triangle", 0.13);
+          tone(1319, 0.16, 0.2, "triangle", 0.13);
+          setTimeout(endPithPhase, 700);
+        }
+        resetIdle();
+      }
+      function endPithPhase() {
+        if (!pithActive) return;
+        pithActive = false;
+        if (pithTimer) { clearTimeout(pithTimer); pithTimer = null; }
+        var left = 0;
+        for (var i = 0; i < strands.length; i++) if (!strands[i].removed) left++;
+        if (mode === "hard") pithLeftTotal += left;
+        strands = [];
+        pithLayer.innerHTML = "";
+        advanceMikan();
+      }
+      function advanceMikan() {
+        if (mikanIndex + 1 < MODES[mode].total) {
+          mikanIndex++;
+          boardWrap.classList.add("fading");
+          setTimeout(function () {
+            if (!playing) { boardWrap.classList.remove("fading"); return; }
+            resetMikan();
+            setMsg("");
+            boardWrap.classList.remove("fading");
+            locked = false;
+            resetIdle();
+          }, 260);
+        } else {
+          finishSet();
+        }
       }
 
       function finishSet() {
@@ -789,7 +999,7 @@
         stopTimer();
         if (idleId) { clearTimeout(idleId); idleId = null; }
         var sec = elapsedSec();
-        var stars = starsFor(mode, sec, misses);
+        var stars = starsFor(mode, sec, misses, pithLeftTotal);
         var rec = { time: sec, miss: misses };
         var old = loadBest(mode);
         var isNew = isBetter(rec, old);
@@ -804,7 +1014,9 @@
         }
         el("resStars").innerHTML = starHtml;
         el("resTime").textContent = sec;
-        el("resMiss").textContent = mode === "hard" ? "いたっ " + misses + " かい" : "";
+        el("resMiss").textContent = mode === "hard"
+          ? "いたっ " + misses + " かい ・ すじ のこり " + pithLeftTotal + " ほん"
+          : "";
         el("resBest").textContent = isNew
           ? "きろく こうしん！"
           : (old ? "きろく： " + old.time + " びょう" : "");
@@ -819,6 +1031,7 @@
         mode = m;
         mikanIndex = 0;
         misses = 0;
+        pithLeftTotal = 0;
         startTime = null;
         locked = false;
         playing = true;
@@ -829,7 +1042,7 @@
         resultCard.hidden = true;
         board.removeAttribute("hidden");
         resetMikan();
-        setMsg("かわを むこう！");
+        setMsg("かわを ひっぱって むこう！");
         setTimeout(function () { if (playing && !locked) setMsg(""); }, 2200);
       }
 
@@ -838,6 +1051,10 @@
         locked = false;
         stopTimer();
         if (idleId) { clearTimeout(idleId); idleId = null; }
+        if (pithTimer) { clearTimeout(pithTimer); pithTimer = null; }
+        pithActive = false;
+        drag = null;
+        pithLayer.innerHTML = "";
         gameScreen.hidden = true;
         titleScreen.hidden = false;
         refreshBestLabels();
@@ -900,6 +1117,5 @@
       refreshBestLabels();
     })();
     </script>
-    <script src="../../shared/back.js" defer></script>
-</body>
+  </body>
 </html>

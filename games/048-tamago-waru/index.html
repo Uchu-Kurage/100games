@@ -112,6 +112,30 @@
       #glowLine.on { opacity: 1; animation: glowPulse 0.55s ease-in-out infinite alternate; }
       @keyframes glowPulse { from { filter: drop-shadow(0 0 2px var(--gold)); } to { filter: drop-shadow(0 0 9px var(--gold)); } }
 
+      /* ===== ゆでたまごの見た目（わずかな色・模様の違い） ===== */
+      #eggBody { transition: filter 0.3s; }
+      #eggBtn.is-boiled #eggBody { filter: sepia(0.28) saturate(0.8) brightness(0.985); }
+      #eggBtn.tell #eggBody { filter: sepia(0.52) saturate(0.72) brightness(0.965); }
+      #speckles { opacity: 0; transition: opacity 0.3s; }
+      #eggBtn.is-boiled #speckles { opacity: 0.38; }
+      #eggBtn.tell #speckles { opacity: 0.9; }
+      #eggBtn.knock svg { animation: knockShake 0.18s ease; }
+      @keyframes knockShake { 0% { transform: translateX(0); } 25% { transform: translateX(-3.5px); } 55% { transform: translateX(3px); } 80% { transform: translateX(-1.5px); } 100% { transform: translateX(0); } }
+
+      /* ===== ゆでたまご おきば（盤面の右に絶対配置：盤面の位置は動かない） ===== */
+      .okiba-btn {
+        position: absolute; right: 0; top: 84px; z-index: 4;
+        width: 88px; min-height: 104px; padding: 8px 4px 6px;
+        background: var(--card); border: 2px dashed var(--line); border-radius: 14px;
+        box-shadow: var(--shadow); color: var(--ink-soft);
+        display: flex; flex-direction: column; align-items: center; gap: 3px;
+      }
+      .okiba-btn:focus-visible { outline: 3px solid var(--accent); outline-offset: 2px; }
+      .okiba-eggs { display: flex; flex-wrap: wrap; justify-content: center; gap: 1px; min-height: 26px; max-width: 76px; }
+      .okiba-eggs svg { width: 19px; height: 23px; }
+      .okiba-label { font-size: 12.5px; font-weight: 800; line-height: 1.35; text-align: center; }
+      .okiba-btn.hint { border-color: var(--gold); border-style: solid; box-shadow: 0 0 0 3px rgba(255, 194, 31, 0.5), var(--shadow); animation: hintPulse 0.9s ease-in-out infinite alternate; }
+
       .fx-layer { position: absolute; inset: 0; pointer-events: none; z-index: 5; overflow: visible; }
       .half-shell { position: absolute; width: 92px; height: 110px; left: 50%; top: 66px; margin-left: -46px; }
       .drop-yolk {
@@ -212,6 +236,8 @@
       @media (prefers-reduced-motion: reduce) {
         #eggBtn.hint svg { animation: none; }
         #eggBtn.stage1 svg { animation: none; }
+        #eggBtn.knock svg { animation: none; }
+        .okiba-btn.hint { animation: none; }
         #glowLine.on { animation: none; }
         .yolk-dot { animation: none; }
         .confetti-piece { animation: none; display: none; }
@@ -220,6 +246,9 @@
         .bowl-wrap { width: 272px; }
         h1.title { font-size: 33px; }
         .hud-num { font-size: 40px; }
+        .okiba-btn { width: 74px; top: 92px; min-height: 96px; }
+        .okiba-label { font-size: 11px; }
+        .okiba-eggs { max-width: 64px; }
       }
     </style>
   </head>
@@ -230,7 +259,7 @@
       <div class="hud" aria-live="polite">
         <div class="hud-row">
           <div class="hud-count">
-            <span class="hud-label">われた</span>
+            <span class="hud-label">できた</span>
             <span class="hud-num" id="hudNum">0</span>
             <span class="hud-total" id="hudTotal">/ 6こ</span>
           </div>
@@ -252,16 +281,16 @@
             <path d="M62 96 L80 110 L72 124 L92 136" fill="none" stroke="#c8a86a" stroke-width="4" stroke-linecap="round" stroke-linejoin="round" />
           </svg>
           <h1 class="title">たまごを わる</h1>
-          <p class="start-sub">たまごを たたくと ひびが はいるよ。<br />もういちど たたくと ぱかっと われるよ。</p>
+          <p class="start-sub">たまごを たたくと ひびが はいるよ。<br />かたい ゆでたまごは、 おきばに よけよう。</p>
         </div>
         <button class="mode-btn" id="modeNormal" type="button" aria-label="ふつうではじめる。たまごは6こ">
           <span class="mode-name">ふつう <span class="cnt">6こ</span></span>
-          <span class="mode-desc">じかんは きにしないで、ゆっくり わろう。たまに ふたごも でるよ。</span>
+          <span class="mode-desc">じかんは きにしないで、ゆっくり わろう。ゆでたまごが まざっているよ。こつんと かたかったら おきばへ よけよう。たまに ふたごも でるよ。</span>
           <span class="mode-best" id="bestNormal"></span>
         </button>
         <button class="mode-btn" id="modeHard" type="button" aria-label="むずかしいではじめる。たまごは10こ">
           <span class="mode-name">むずかしい <span class="cnt">10こ</span></span>
-          <span class="mode-desc">きいろい せんが ひかっているときに たたくと、からが はいらずに きれいに われるよ。はずすと かけらが はいるよ。</span>
+          <span class="mode-desc">きいろい せんが ひかっているときに たたくと、からが はいらずに きれいに われるよ。ゆでたまごも まざっているよ。おとと ゆれかたが てがかりだよ。</span>
           <span class="mode-best" id="bestHard"></span>
         </button>
       </section>
@@ -276,12 +305,20 @@
                   <stop offset="0" stop-color="#ffffff" /><stop offset="1" stop-color="#f1e3c2" />
                 </linearGradient>
               </defs>
-              <path d="M100 14 C142 14 166 86 166 142 C166 196 136 226 100 226 C64 226 34 196 34 142 C34 86 58 14 100 14 Z" fill="url(#eggGrad)" stroke="#d9c39a" stroke-width="4" />
+              <path id="eggBody" d="M100 14 C142 14 166 86 166 142 C166 196 136 226 100 226 C64 226 34 196 34 142 C34 86 58 14 100 14 Z" fill="url(#eggGrad)" stroke="#d9c39a" stroke-width="4" />
+              <g id="speckles" fill="#c8a86a" aria-hidden="true">
+                <circle cx="78" cy="70" r="3.2" /><circle cx="128" cy="58" r="2.6" /><circle cx="104" cy="150" r="3" />
+                <circle cx="66" cy="150" r="2.4" /><circle cx="140" cy="120" r="2.8" /><circle cx="88" cy="196" r="2.6" /><circle cx="122" cy="188" r="2.2" />
+              </g>
               <path id="crackPath" d="M70 66 L88 82 L78 96 L98 108 L90 124 L106 134" fill="none" stroke="#b98d4f" stroke-width="4" stroke-linecap="round" stroke-linejoin="round" />
               <path id="glowLine" d="M38 132 L62 120 L80 138 L100 122 L120 140 L140 124 L164 134" fill="none" stroke="#ffc21f" stroke-width="6" stroke-linecap="round" stroke-linejoin="round" />
             </svg>
           </button>
           <div class="fx-layer" id="fxLayer"></div>
+          <button class="okiba-btn" id="okibaBtn" type="button" aria-label="ゆでたまご おきば">
+            <span class="okiba-eggs" id="okibaEggs" aria-hidden="true"></span>
+            <span class="okiba-label">ゆでたまご<br />おきば</span>
+          </button>
         </div>
 
         <div class="bowl-zone">
@@ -305,10 +342,10 @@
       <section class="screen" id="resultScreen">
         <div class="result-card">
           <div class="result-stars" id="resultStars"></div>
-          <div class="result-msg">ぜんぶ われた！</div>
+          <div class="result-msg">ぜんぶ できた！</div>
           <div class="result-nums">
             <div class="result-num"><div class="v" id="resultTime">0</div><div class="k">びょう</div></div>
-            <div class="result-num" id="resultMissBox"><div class="v" id="resultMiss">0</div><div class="k">からが はいった かず</div></div>
+            <div class="result-num" id="resultMissBox"><div class="v" id="resultMiss">0</div><div class="k" id="resultMissLabel">からが はいった かず</div></div>
           </div>
           <div class="result-new" id="resultNew"></div>
           <div class="result-btns">
@@ -322,8 +359,8 @@
       <section class="parents">
         <h2>保護者の方へ（教育的観点）</h2>
         <p>卵を割るのは、料理のお手伝いの第一歩として身近な動作です。このゲームでは「たたく強さの加減」を2回のタップで表しています。1回でひびが入り、2回で割れる流れは、力を入れすぎても足りなくてもうまくいかない、実際の力加減の感覚につながります。</p>
-        <p>割るたびにボウルの中に黄身が1つずつたまっていくので、「割る前と割った後で何が変わったか」という変化の観察や、数を数える経験にもなります。双子の黄身のような、たまに起こる小さな驚きも、料理の楽しさのひとつです。</p>
-        <p>「むずかしい」では、光る割れ目のタイミングに合わせて割ると殻が入らない仕組みにしています。タイミングを見計らう注意力と、殻が入ってしまったら取り除くという、実際の調理での後始末までを体験できます。お子さんと一緒にキッチンで本物の卵割りに挑戦する前の、予行練習としてもお使いください。</p>
+        <p>今回の改修で、卵の中にときどき「ゆでたまご」が混ざるようになりました。生卵は「ピシッ」とひびが入るのに対して、ゆでたまごは「コツン」という硬い音がして小さく震え、見た目もわずかに色と模様が違います。音の違いを聞き分け、見た目の小さな違いを観察して、「割る」か「よける」かを自分で判断する遊びです。まちがえて叩いてしまっても割れず罰もないので、失敗から「これはゆでたまごだった」と学べます。</p>
+        <p>割るたびにボウルの中に黄身がたまっていくので、数を数える経験にもなります。双子の黄身のような小さな驚きも、料理の楽しさのひとつです。「むずかしい」では、ゆでたまごの合図が音と震えだけになり、光る割れ目のタイミングや、入ってしまった殻を取り除く後始末まで体験できます。お子さんと一緒にキッチンで本物の卵割りに挑戦する前の、予行練習としてもお使いください。</p>
       </section>
     </div>
 
@@ -332,9 +369,15 @@
     <script>
       "use strict";
       // ===== 星ランク基準 =====
-      // ふつう(6こ): 星3 = 60びょう以内 / 星2 = 120びょう以内 / それ以外は星1（ミス概念なし）
-      // むずかしい(10こ): 星3 = 90びょう以内 かつ 殻ミス1回以内 / 星2 = 180びょう以内 かつ 殻ミス4回以内 / それ以外は星1
+      // ふつう(6こ・うち ゆでたまご2こ): 星3 = 60びょう以内 / 星2 = 120びょう以内 / それ以外は星1
+      // むずかしい(10こ・うち ゆでたまご3こ): 星3 = 90びょう以内 かつ ミス1回以内 / 星2 = 180びょう以内 かつ ミス4回以内 / それ以外は星1
+      // ===== ゆでたまごの扱い（ミス・評価への効き方） =====
+      // ・ゆでたまごは「おきば」をタップして よけるのが正解で、ミスにならない。
+      // ・ゆでたまごを もう一度たたくと 割れずに ミス+1 として数えるが、罰はなく、そのまま おきば へ よけて次へ進む（たたいて学べる）。
+      // ・ふつう では ゆでたまごのミスは星に効かない（星は時間のみ）。結果画面に「ゆでたまごを たたいた かず」として見えるだけ。
+      // ・むずかしい では ゆでたまごのミスは殻ミスと合算され、星判定とベスト記録の miss にそのまま効く。
       var TOTAL = { normal: 6, hard: 10 };
+      var BOILED_N = { normal: 2, hard: 3 };
       var BEST_KEY = { normal: "tamago-waru-best-v1-normal", hard: "tamago-waru-best-v1-hard" };
       var TWIN_CHANCE = 0.22;
 
@@ -344,11 +387,13 @@
       var eggBtn = $("eggBtn"), fxLayer = $("fxLayer"), yolkLayer = $("yolkLayer"),
           eggWhite = $("eggWhite"), shellPile = $("shellPile");
       var fragBtns = [$("frag1"), $("frag2")];
+      var okibaBtn = $("okibaBtn"), okibaEggs = $("okibaEggs");
       var reducedMotion = window.matchMedia && window.matchMedia("(prefers-reduced-motion: reduce)").matches;
 
       var FRAG_SVG = '<svg viewBox="0 0 40 34" aria-hidden="true"><path d="M4 26 L12 8 L20 18 L28 6 L36 24 L30 30 L10 30 Z" fill="#fffaf0" stroke="#d9c39a" stroke-width="2.5" stroke-linejoin="round"/></svg>';
       fragBtns.forEach(function (b) { b.innerHTML = FRAG_SVG; });
       var SHELL_SVG = '<svg viewBox="0 0 40 32" aria-hidden="true"><path d="M3 8 C3 22 12 29 20 29 C28 29 37 22 37 8 L29 13 L21 6 L13 13 Z" fill="#fffaf0" stroke="#d9c39a" stroke-width="2.5" stroke-linejoin="round"/></svg>';
+      var OKIBA_EGG = '<svg viewBox="0 0 40 48" aria-hidden="true"><path d="M20 3 C27 3 33 14 33 26 C33 38 27 45 20 45 C13 45 7 38 7 26 C7 14 13 3 20 3 Z" fill="#f3e2bb" stroke="#d9c39a" stroke-width="2.5"/></svg>';
       var HALF_L = '<svg viewBox="0 0 100 120" aria-hidden="true"><path d="M50 6 C24 6 8 44 8 72 L26 60 L40 74 L52 58 L64 72 L78 60 L92 70 C90 40 76 6 50 6 Z" fill="#fdf6e3" stroke="#d9c39a" stroke-width="4" stroke-linejoin="round"/></svg>';
       var HALF_R = '<svg viewBox="0 0 100 120" aria-hidden="true"><path d="M8 44 L24 56 L38 42 L52 58 L66 44 L80 58 L94 46 C94 84 76 112 50 112 C24 112 8 84 8 44 Z" fill="#fdf6e3" stroke="#d9c39a" stroke-width="4" stroke-linejoin="round"/></svg>';
 
@@ -360,7 +405,8 @@
       ];
 
       var mode = "normal";
-      var cracked = 0, stage = 0, yolkCount = 0, miss = 0;
+      var done = 0, stage = 0, yolkCount = 0, miss = 0, boiledMiss = 0;
+      var seq = [], eggIdx = 0, curBoiled = false;
       var playing = false, breaking = false, cleaning = false, fragsLeft = 0;
       var startAt = null, timerId = null, idleId = null;
       var lineOn = false, lineTimer = null;
@@ -399,6 +445,8 @@
         src.start(t);
       }
       function sndCrack() { noiseBurst(0.07, 3200, 0.20, 0, "bandpass"); tone(210, 0.05, "square", 0.05, 0, 120); } // ピシッ
+      function sndKnock() { noiseBurst(0.03, 5200, 0.14, 0, "highpass"); tone(920, 0.055, "triangle", 0.20, 0, 340); } // コツン（ゆでたまごの硬い音）
+      function sndAside() { tone(470, 0.09, "sine", 0.13, 0, 700); tone(700, 0.12, "sine", 0.10, 0.07, 940); } // おきばへ よけた
       function sndBreak() { noiseBurst(0.12, 1400, 0.28, 0, "bandpass"); noiseBurst(0.09, 2600, 0.18, 0.03, "highpass"); tone(320, 0.14, "triangle", 0.12, 0, 90); } // パカッ
       function sndDrop() { tone(520, 0.2, "sine", 0.16, 0, 140); tone(240, 0.1, "sine", 0.08, 0.1, 120); } // 中身が落ちる
       function sndPop() { tone(760, 0.09, "sine", 0.14, 0, 1240); } // かけら取り
@@ -426,7 +474,7 @@
         var b = loadBest(m);
         if (!b) { el.textContent = "きろく： まだないよ"; return; }
         var s = "きろく： " + Math.round(b.time) + "びょう";
-        if (m === "hard") s += "（から " + (b.miss || 0) + "かい）";
+        if (m === "hard") s += "（まちがい " + (b.miss || 0) + "かい）";
         el.textContent = s;
       }
       function refreshBests() { fmtBest($("bestNormal"), "normal"); fmtBest($("bestHard"), "hard"); }
@@ -440,6 +488,7 @@
       // ===== ヒント（約7秒無操作で金色に光る） =====
       function clearHint() {
         eggBtn.classList.remove("hint");
+        okibaBtn.classList.remove("hint");
         fragBtns.forEach(function (b) { b.classList.remove("hint"); });
       }
       function armIdle() {
@@ -447,7 +496,11 @@
         idleId = setTimeout(function () {
           if (!playing) return;
           if (cleaning) { fragBtns.forEach(function (b) { if (b.classList.contains("show")) b.classList.add("hint"); }); }
-          else if (!breaking) { eggBtn.classList.add("hint"); }
+          else if (!breaking) {
+            // ゆでたまごを1回たたいた後は、おきばが正解の操作なので おきば を光らせる
+            if (stage === 1 && curBoiled) okibaBtn.classList.add("hint");
+            else eggBtn.classList.add("hint");
+          }
         }, 7000);
       }
       function poke() { clearHint(); if (playing) armIdle(); }
@@ -460,7 +513,7 @@
       }
       function cycleLine() {
         stopLine();
-        if (mode !== "hard" || !playing || breaking || cleaning) return;
+        if (mode !== "hard" || !playing || breaking || cleaning || curBoiled) return;
         var showFor = 1300, hideFor = 900 + Math.random() * 800;
         lineTimer = setTimeout(function () {
           if (!playing || breaking || cleaning) return;
@@ -552,30 +605,64 @@
 
       function nextEgg() {
         stage = 0;
-        eggBtn.classList.remove("stage1");
+        curBoiled = !!seq[eggIdx];
+        eggBtn.classList.remove("stage1", "tell", "knock");
+        eggBtn.classList.toggle("is-boiled", curBoiled);
+        if (eggBtn.getAnimations) eggBtn.getAnimations().forEach(function (a) { a.cancel(); });
         eggBtn.style.visibility = "visible";
         eggBtn.disabled = false;
-        setMsg(mode === "hard" ? "きいろい せんが ひかったら たたこう" : "たまごを たたいてみよう");
+        // メッセージは生卵・ゆでたまごで変えない（答えが漏れないように）
+        setMsg("たまごを たたいてみよう");
         cycleLine();
         armIdle();
       }
 
       function finishEgg(clean, twin) {
-        cracked++;
-        hudNum.textContent = cracked;
+        done++;
+        eggIdx++;
+        hudNum.textContent = done;
         addYolks(twin ? 2 : 1);
         addShell();
-        sndChime(cracked - 1);
+        sndChime(done - 1);
         if (twin) { sndTwin(); setMsg("ふたごだ！ すごい！"); }
         else if (mode === "hard" && !clean) { /* かけら処理へ */ }
         else setMsg("きれいに われた！");
-        if (cracked >= TOTAL[mode]) {
+        if (done >= TOTAL[mode]) {
           if (!clean && mode === "hard") { showFrags(); armIdle(); return; }
           setTimeout(finishGame, 650);
           return;
         }
         if (!clean && mode === "hard") { showFrags(); armIdle(); return; }
         setTimeout(nextEgg, 550);
+      }
+
+      // ゆでたまごを おきば へ よける（cleanPick=true は見分けて よけた場合）
+      function asideEgg(cleanPick) {
+        breaking = true;
+        stopLine();
+        clearHint();
+        if (cleanPick) { sndAside(); setMsg("ゆでたまご だった！ みわけられたね"); }
+        if (!reducedMotion) {
+          var r = eggBtn.getBoundingClientRect(), o = okibaBtn.getBoundingClientRect();
+          eggBtn.animate(
+            [{ transform: "translate(0,0) scale(1)", opacity: 1 },
+             { transform: "translate(" + (o.left + o.width / 2 - (r.left + r.width / 2)) + "px," + (o.top + o.height / 2 - (r.top + r.height / 2)) + "px) scale(0.32)", opacity: 0.35 }],
+            { duration: 460, easing: "ease-in", fill: "forwards" }
+          );
+        }
+        setTimeout(function () {
+          if (!playing) return; // 演出中に「もどる」されたら進めない
+          var w = document.createElement("span");
+          w.innerHTML = OKIBA_EGG;
+          okibaEggs.appendChild(w);
+          done++;
+          eggIdx++;
+          hudNum.textContent = done;
+          eggBtn.style.visibility = "hidden";
+          breaking = false;
+          if (done >= TOTAL[mode]) { setTimeout(finishGame, 350); }
+          else setTimeout(nextEgg, 300);
+        }, reducedMotion ? 60 : 480);
       }
 
       function doBreak() {
@@ -614,6 +701,7 @@
         eggBtn.style.visibility = "hidden";
 
         setTimeout(function () {
+          if (!playing) return; // 演出中に「もどる」されたら進めない
           breaking = false;
           if (!clean) miss++;
           finishEgg(clean, twin);
@@ -627,13 +715,53 @@
         startTimerIfNeeded();
         if (stage === 0) {
           stage = 1;
-          eggBtn.classList.remove("stage1");
+          if (curBoiled) {
+            // ゆでたまご：ひびは入らず、コツンという硬い音と小さな震えで違いが分かる
+            eggBtn.classList.remove("knock");
+            void eggBtn.offsetWidth;
+            eggBtn.classList.add("knock");
+            sndKnock();
+            if (mode === "normal") {
+              // ふつう：1回目のタップで色・模様の合図が強く出て、おきばが光って教える
+              eggBtn.classList.add("tell");
+              okibaBtn.classList.add("hint");
+              setMsg("こつん！ かたい。ゆでたまごかも。おきばに よけよう");
+            } else {
+              // むずかしい：合図は音と震えだけ（見た目は変わらない）
+              setMsg("こつん… かたい おとが したよ");
+            }
+          } else {
+            eggBtn.classList.remove("stage1");
+            void eggBtn.offsetWidth;
+            eggBtn.classList.add("stage1");
+            sndCrack();
+            setMsg("もういちど たたくと われるよ");
+          }
+        } else if (curBoiled) {
+          // ゆでたまごを割ろうとした2回目：割れずミス+1。罰はなく、そのまま おきば へよける
+          miss++; boiledMiss++;
+          eggBtn.classList.remove("knock");
           void eggBtn.offsetWidth;
-          eggBtn.classList.add("stage1");
-          sndCrack();
-          setMsg("もういちど たたくと われるよ");
+          eggBtn.classList.add("knock");
+          sndKnock();
+          setMsg("かたくて われなかった。ゆでたまご だったね");
+          asideEgg(false);
         } else {
           doBreak();
+        }
+      });
+
+      okibaBtn.addEventListener("click", function () {
+        ensureAudio();
+        if (!playing || breaking || cleaning) return;
+        poke();
+        if (curBoiled) {
+          startTimerIfNeeded();
+          asideEgg(true);
+        } else if (stage === 0) {
+          setMsg("まず たまごを たたいて みよう");
+        } else {
+          setMsg("ひびが はいった！ なまたまご だよ");
         }
       });
 
@@ -648,7 +776,7 @@
           if (fragsLeft <= 0) {
             cleaning = false;
             setMsg("とれた！ きれいになったよ");
-            if (cracked >= TOTAL[mode]) { setTimeout(finishGame, 450); }
+            if (done >= TOTAL[mode]) { setTimeout(finishGame, 450); }
             else setTimeout(nextEgg, 450);
           } else {
             setMsg("あと ひとつ！ かけらを とろう");
@@ -679,8 +807,14 @@
         for (var i = 0; i < 3; i++) starStr += (i < stars) ? "★" : '<span class="off">★</span>';
         $("resultStars").innerHTML = starStr;
         $("resultTime").textContent = Math.round(t);
-        $("resultMissBox").style.display = (mode === "hard") ? "" : "none";
-        $("resultMiss").textContent = miss;
+        $("resultMissBox").style.display = "";
+        if (mode === "hard") {
+          $("resultMissLabel").textContent = "まちがい かず";
+          $("resultMiss").textContent = miss;
+        } else {
+          $("resultMissLabel").textContent = "ゆでたまごを たたいた かず";
+          $("resultMiss").textContent = boiledMiss;
+        }
         var prev = loadBest(mode);
         var isNew = !prev || t < prev.time - 0.001 || (Math.abs(t - prev.time) <= 0.001 && miss < (prev.miss || 0));
         if (isNew) saveBest(mode, { time: Math.round(t * 10) / 10, miss: miss });
@@ -688,21 +822,39 @@
         sndFanfare();
         confetti();
         show(resultScreen);
-        hudMsg.textContent = "ぜんぶ われた！";
+        hudMsg.textContent = "ぜんぶ できた！";
         hudTime.textContent = "";
         refreshBests();
+      }
+
+      // 卵の並びを決める（ゆでたまごの位置はランダム。ただし最初は必ず生卵＝割り方を先に覚える）
+      function buildSeq(total, boiledN) {
+        var a = [], i, j, t;
+        for (i = 0; i < total; i++) a.push(i < boiledN);
+        for (i = a.length - 1; i > 0; i--) {
+          j = Math.floor(Math.random() * (i + 1));
+          t = a[i]; a[i] = a[j]; a[j] = t;
+        }
+        if (a[0]) {
+          for (i = 1; i < a.length; i++) {
+            if (!a[i]) { a[i] = true; a[0] = false; break; }
+          }
+        }
+        return a;
       }
 
       function startGame(m) {
         ensureAudio();
         mode = m;
-        cracked = 0; stage = 0; yolkCount = 0; miss = 0;
+        done = 0; stage = 0; yolkCount = 0; miss = 0; boiledMiss = 0;
+        seq = buildSeq(TOTAL[m], BOILED_N[m]); eggIdx = 0; curBoiled = false;
         playing = true; breaking = false; cleaning = false; fragsLeft = 0;
         startAt = null;
         if (timerId) { clearInterval(timerId); timerId = null; }
         stopLine();
         yolkLayer.innerHTML = "";
         shellPile.innerHTML = "";
+        okibaEggs.innerHTML = "";
         eggWhite.style.width = "60px";
         fragBtns.forEach(function (b) { b.classList.remove("show"); });
         hudNum.textContent = "0";
@@ -710,7 +862,7 @@
         hudTime.textContent = mode === "hard" ? "0 びょう" : "";
         eggBtn.style.visibility = "visible";
         eggBtn.disabled = false;
-        eggBtn.classList.remove("stage1");
+        eggBtn.classList.remove("stage1", "is-boiled", "tell", "knock");
         show(gameScreen);
         nextEgg();
         window.scrollTo(0, 0);

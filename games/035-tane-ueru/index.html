@@ -131,10 +131,19 @@
       .spot .layer { display: none; }
       .spot[data-state="0"] .l-dimple { display: block; }
       .spot[data-state="1"] .l-hole { display: block; }
-      .spot[data-state="2"] .l-hole, .spot[data-state="2"] .l-seed { display: block; }
+      .spot[data-state="2"] .l-hole { display: block; }
+      .spot[data-state="2"][data-seed="0"] .l-seed0 { display: block; }
+      .spot[data-state="2"][data-seed="1"] .l-seed1 { display: block; }
+      .spot[data-state="2"][data-seed="2"] .l-seed2 { display: block; }
       .spot[data-state="3"] .l-mound { display: block; }
       .spot[data-state="4"] .l-mound, .spot[data-state="4"] .l-sprout { display: block; }
       .spot[data-state="4"] .l-sprout { transform-origin: 60px 74px; animation: pop .38s ease-out; }
+      .spot[data-state="5"] .l-mound { display: block; }
+      .spot[data-state="5"][data-seed="0"] .l-fl0 { display: block; }
+      .spot[data-state="5"][data-seed="1"] .l-fl1 { display: block; }
+      .spot[data-state="5"][data-seed="2"] .l-fl2 { display: block; }
+      .spot[data-state="5"][data-match="1"] .l-spark { display: block; }
+      .spot[data-state="5"] .l-fl0, .spot[data-state="5"] .l-fl1, .spot[data-state="5"] .l-fl2 { transform-origin: 60px 64px; animation: pop .45s ease-out; }
       @keyframes pop {
         0% { transform: scale(0); }
         60% { transform: scale(1.25); }
@@ -154,7 +163,7 @@
       }
 
       .tray {
-        display: grid; grid-template-columns: 1fr 1fr; gap: 12px;
+        display: grid; grid-template-columns: repeat(4, 1fr); gap: 10px;
         margin-top: 14px;
       }
       .tray-btn {
@@ -164,8 +173,8 @@
         display: flex; flex-direction: column; align-items: center; gap: 2px;
         color: var(--ink);
       }
-      .tray-btn svg { width: 74px; height: 52px; }
-      .tray-btn .tray-label { font-size: 1.15rem; font-weight: 700; }
+      .tray-btn svg { width: 58px; height: 46px; }
+      .tray-btn .tray-label { font-size: 1.05rem; font-weight: 700; }
       .tray-btn.guide { border-color: var(--gold); }
       .tray-btn.hint { border-color: var(--gold); }
 
@@ -217,6 +226,7 @@
       @media (prefers-reduced-motion: reduce) {
         .guide { animation: none; box-shadow: 0 0 0 3px var(--gold); background: rgba(242,183,5,.20); }
         .spot[data-state="4"] .l-sprout { animation: none; }
+        .spot[data-state="5"] .l-fl0, .spot[data-state="5"] .l-fl1, .spot[data-state="5"] .l-fl2 { animation: none; }
         .shake { animation-duration: .01s; }
       }
     </style>
@@ -234,14 +244,14 @@
             <ellipse cx="36" cy="54" rx="26" ry="4" fill="#8a5a33"/>
           </svg>
         </div>
-        <p class="lead">あなを ほって、たねを いれて、つちを かぶせよう</p>
+        <p class="lead">かんばんの はなと おなじ たねを うえよう</p>
         <div class="mode-list">
           <button type="button" class="mode-btn" id="btn-normal">
-            <span>ふつう<span class="mode-sub">5つ うえる・ひかりの あんない つき</span></span>
+            <span>ふつう<span class="mode-sub">5つ うえる・かんばんと たねが ひかる</span></span>
             <span class="mode-best" id="best-normal"></span>
           </button>
           <button type="button" class="mode-btn" id="btn-hard">
-            <span>むずかしい<span class="mode-sub">8つ うえる・あんないは さいしょだけ</span></span>
+            <span>むずかしい<span class="mode-sub">8つ うえる・えを みて たねを あわせる</span></span>
             <span class="mode-best" id="best-hard"></span>
           </button>
         </div>
@@ -249,8 +259,8 @@
         <section class="parents" aria-label="保護者の方へ">
           <h2>保護者の方へ（教育的観点）</h2>
           <p>このゲームは「穴を掘る→種を入れる→土をかぶせる」という、実際に種を植えるときの手順をそのまま遊びにしたものです。決まった順序で作業を進める経験は、手順の理解や見通しを持って行動する力につながります。</p>
-          <p>植え終わったあとに芽が順番に出てくる演出は、「植えたものが育つ」という時間の流れと因果への興味を育てます。身近な植物や野菜がどう育つのか、親子で話すきっかけにもなります。ご家庭で実際に種まきをするときの予行演習としてもお使いいただけます。</p>
-          <p>「むずかしい」では光の案内が最初の1株だけで、手順を覚えて進める必要があります。合計タイムとミスタップ数で星ランクが付き、モード別に自己ベスト（最速タイム）を保存します。</p>
+          <p>各植え場所には、咲かせたい花の絵が描かれた看板が立っています。3種類の種袋から看板と同じ花の種を選ぶことで、「絵と絵を見比べて同じものを見つける」照合の力が育ちます。違う種を入れてしまっても、穴の中の種をタップすれば取り戻して選び直せるので、失敗を恐れずに試せます。</p>
+          <p>植え終わると芽が出て花が咲き、看板どおりの花が咲いたかどうかを目で確かめられます（合っていた株には星のしるしが付きます）。結果の星には、看板どおりに咲かせられた数も効きます。「ふつう」では看板と正しい種袋が対応して光りますが、「むずかしい」では光らないので、絵だけを頼りに合わせます。合計タイムとミスタップ数でも星ランクが付き、モード別に自己ベスト（最速タイム）を保存します。</p>
         </section>
       </section>
 
@@ -275,15 +285,46 @@
             <div class="spots" id="spots"></div>
           </div>
           <div class="tray">
-            <button type="button" class="tray-btn" id="btn-seed" aria-label="たねを いれる">
+            <button type="button" class="tray-btn" id="btn-seed-0" aria-label="あかの はなの たね">
               <svg viewBox="0 0 100 64" aria-hidden="true">
-                <path d="M14 34 h72 l-8 20 a6 6 0 0 1 -6 4 H28 a6 6 0 0 1 -6 -4 Z" fill="#c9572e"/>
-                <path d="M10 30 h80 a4 4 0 0 1 0 8 H10 a4 4 0 0 1 0 -8 Z" fill="#a8431f"/>
-                <ellipse cx="34" cy="26" rx="7" ry="5" fill="#e8c98a" transform="rotate(-20 34 26)"/>
-                <ellipse cx="52" cy="22" rx="7" ry="5" fill="#dcb96f" transform="rotate(15 52 22)"/>
-                <ellipse cx="68" cy="27" rx="7" ry="5" fill="#e8c98a" transform="rotate(-8 68 27)"/>
+                <path d="M24 12 h52 v42 a6 6 0 0 1 -6 6 H30 a6 6 0 0 1 -6 -6 Z" fill="#f3e3c2"/>
+                <path d="M24 12 h52 v9 H24 Z" fill="#e2492f"/>
+                <circle cx="50" cy="32" r="4.6" fill="#e2492f"/>
+                <circle cx="55.7" cy="36.1" r="4.6" fill="#e2492f"/>
+                <circle cx="53.5" cy="42.9" r="4.6" fill="#e2492f"/>
+                <circle cx="46.5" cy="42.9" r="4.6" fill="#e2492f"/>
+                <circle cx="44.3" cy="36.1" r="4.6" fill="#e2492f"/>
+                <circle cx="50" cy="37.5" r="3.4" fill="#ffd94d"/>
               </svg>
-              <span class="tray-label">たね</span>
+              <span class="tray-label">あか</span>
+            </button>
+            <button type="button" class="tray-btn" id="btn-seed-1" aria-label="きいろの はなの たね">
+              <svg viewBox="0 0 100 64" aria-hidden="true">
+                <path d="M24 12 h52 v42 a6 6 0 0 1 -6 6 H30 a6 6 0 0 1 -6 -6 Z" fill="#f3e3c2"/>
+                <path d="M24 12 h52 v9 H24 Z" fill="#d99a06"/>
+                <g fill="#f6b81f">
+                  <ellipse cx="50" cy="31.6" rx="2.6" ry="5.6"/>
+                  <ellipse cx="50" cy="31.6" rx="2.6" ry="5.6" transform="rotate(45 50 38)"/>
+                  <ellipse cx="50" cy="31.6" rx="2.6" ry="5.6" transform="rotate(90 50 38)"/>
+                  <ellipse cx="50" cy="31.6" rx="2.6" ry="5.6" transform="rotate(135 50 38)"/>
+                  <ellipse cx="50" cy="31.6" rx="2.6" ry="5.6" transform="rotate(180 50 38)"/>
+                  <ellipse cx="50" cy="31.6" rx="2.6" ry="5.6" transform="rotate(225 50 38)"/>
+                  <ellipse cx="50" cy="31.6" rx="2.6" ry="5.6" transform="rotate(270 50 38)"/>
+                  <ellipse cx="50" cy="31.6" rx="2.6" ry="5.6" transform="rotate(315 50 38)"/>
+                </g>
+                <circle cx="50" cy="38" r="4.8" fill="#7a4a21"/>
+              </svg>
+              <span class="tray-label">きいろ</span>
+            </button>
+            <button type="button" class="tray-btn" id="btn-seed-2" aria-label="むらさきの はなの たね">
+              <svg viewBox="0 0 100 64" aria-hidden="true">
+                <path d="M24 12 h52 v42 a6 6 0 0 1 -6 6 H30 a6 6 0 0 1 -6 -6 Z" fill="#f3e3c2"/>
+                <path d="M24 12 h52 v9 H24 Z" fill="#8a5fc0"/>
+                <circle cx="50" cy="28.3" r="1.8" fill="#6d4aa8"/>
+                <path d="M46.9 30.1 C41.2 36.4 40.3 41.3 39 45.9 L61 45.9 C59.7 41.3 58.8 36.4 53.1 30.1 Z" fill="#8a5fc0"/>
+                <path d="M41.2 45.9 h17.6" stroke="#6d4aa8" stroke-width="1.6" stroke-linecap="round"/>
+              </svg>
+              <span class="tray-label">むらさき</span>
             </button>
             <button type="button" class="tray-btn" id="btn-soil" aria-label="つちを かぶせる">
               <svg viewBox="0 0 100 64" aria-hidden="true">
@@ -307,6 +348,7 @@
           <dl>
             <div class="row"><dt>かかった じかん</dt><dd id="result-time">0 びょう</dd></div>
             <div class="row"><dt>まちがい</dt><dd id="result-miss">0 かい</dd></div>
+            <div class="row"><dt>かんばんと おなじ</dt><dd id="result-match">0 / 5</dd></div>
             <div class="row"><dt>いちばん はやい きろく</dt><dd id="result-best">―</dd></div>
           </dl>
           <button type="button" class="big-btn" id="btn-again">もういちど</button>
@@ -325,7 +367,8 @@
         var spotsEl = $("spots"), countNum = $("count-num"), countTotal = $("count-total");
         var timerEl = $("timer"), timerNum = $("timer-num");
         var stepDots = $("step-dots").children;
-        var btnSeed = $("btn-seed"), btnSoil = $("btn-soil");
+        var seedBtns = [$("btn-seed-0"), $("btn-seed-1"), $("btn-seed-2")];
+        var btnSoil = $("btn-soil");
         var playArea = $("play-area"), resultEl = $("result");
         var reduced = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
 
@@ -343,18 +386,21 @@
         var busy = false;           // 芽が出る演出中など
         var over = false;
         var spotBtns = [];
+        var signTypes = [];         // 各株の看板の花（0=あか 1=きいろ 2=むらさき）
+        var plantedSeed = [];       // 各株に入れた種（-1=まだ）
+        var matched = 0;            // 看板どおりに植えられた数
 
-        /* 星ランク基準
-           ふつう: ミス3回以内で星3、8回以内で星2、それ以外は星1（時間は不問）
-           むずかしい: 星3＝90秒以内かつミス3回以内、星2＝180秒以内かつミス8回以内、それ以外は星1 */
-        function starsFor(m, sec, miss) {
+        /* 星ランク基準（看板どおりの数が効く）
+           ふつう: 星3＝全部看板どおり＋ミス3回以内、星2＝看板どおりが残り1つまで＋ミス8回以内、それ以外は星1
+           むずかしい: 星3＝90秒以内＋ミス3回以内＋全部看板どおり、星2＝180秒以内＋ミス8回以内＋看板どおりが残り2つまで、それ以外は星1 */
+        function starsFor(m, sec, miss, match, tot) {
           if (m === "hard") {
-            if (sec <= 90 && miss <= 3) return 3;
-            if (sec <= 180 && miss <= 8) return 2;
+            if (sec <= 90 && miss <= 3 && match >= tot) return 3;
+            if (sec <= 180 && miss <= 8 && match >= tot - 2) return 2;
             return 1;
           }
-          if (miss <= 3) return 3;
-          if (miss <= 8) return 2;
+          if (match >= tot && miss <= 3) return 3;
+          if (match >= tot - 1 && miss <= 8) return 2;
           return 1;
         }
 
@@ -439,6 +485,8 @@
         function sndSeed() { tone(880, 420, 0.09, "sine", 0.10); tone(1200, 900, 0.05, "sine", 0.05, 0.02); } // 種が落ちる
         function sndSoil() { noise(0.24, 900, 0.13); }                                              // 土をかぶせる
         function sndPop(i) { tone(320 + i * 40, 760 + i * 40, 0.13, "sine", 0.11); }                // 芽が出る
+        function sndPickup() { tone(420, 780, 0.09, "sine", 0.09); }                                // 種を取り戻す
+        function sndBloom(i) { tone(540 + i * 30, 920 + i * 30, 0.16, "sine", 0.10); tone(1080 + i * 40, 1080 + i * 40, 0.12, "sine", 0.05, 0.05); } // 花が咲く
         function sndMiss() { tone(190, 150, 0.09, "triangle", 0.05); }                              // そっとした不正解音
         function sndFanfare() {                                                                     // クリア
           var notes = [523, 659, 784, 1047];
@@ -446,8 +494,48 @@
           tone(1319, 1319, 0.4, "triangle", 0.10, 0.46);
         }
 
+        /* ===== 花の絵（0=あか・まる 1=きいろ・ひまわり 2=むらさき・ベル） ===== */
+        function bellPath(cx, cy, r) {
+          function f(v) { return v.toFixed(1); }
+          return "M" + f(cx - r * 0.28) + " " + f(cy - r * 0.72) +
+            " C " + f(cx - r * 0.8) + " " + f(cy - r * 0.15) + ", " + f(cx - r * 0.88) + " " + f(cy + r * 0.3) + ", " + f(cx - r) + " " + f(cy + r * 0.72) +
+            " L " + f(cx + r) + " " + f(cy + r * 0.72) +
+            " C " + f(cx + r * 0.88) + " " + f(cy + r * 0.3) + ", " + f(cx + r * 0.8) + " " + f(cy - r * 0.15) + ", " + f(cx + r * 0.28) + " " + f(cy - r * 0.72) + " Z";
+        }
+        function flowerGlyph(type, cx, cy, r) {
+          var s = "", i, a, px, py;
+          if (type === 0) {
+            for (i = 0; i < 5; i++) {
+              a = (-90 + i * 72) * Math.PI / 180;
+              px = (cx + Math.cos(a) * r * 0.52).toFixed(1);
+              py = (cy + Math.sin(a) * r * 0.52).toFixed(1);
+              s += '<circle cx="' + px + '" cy="' + py + '" r="' + (r * 0.42).toFixed(1) + '" fill="#e2492f"/>';
+            }
+            s += '<circle cx="' + cx + '" cy="' + cy + '" r="' + (r * 0.34).toFixed(1) + '" fill="#ffd94d"/>';
+          } else if (type === 1) {
+            for (i = 0; i < 8; i++) {
+              s += '<ellipse cx="' + cx + '" cy="' + (cy - r * 0.58).toFixed(1) + '" rx="' + (r * 0.20).toFixed(1) + '" ry="' + (r * 0.46).toFixed(1) + '" fill="#f6b81f" transform="rotate(' + (i * 45) + ' ' + cx + ' ' + cy + ')"/>';
+            }
+            s += '<circle cx="' + cx + '" cy="' + cy + '" r="' + (r * 0.40).toFixed(1) + '" fill="#7a4a21"/>';
+          } else {
+            s += '<circle cx="' + cx + '" cy="' + (cy - r * 0.88).toFixed(1) + '" r="' + Math.max(r * 0.16, 1.1).toFixed(1) + '" fill="#6d4aa8"/>';
+            s += '<path d="' + bellPath(cx, cy, r) + '" fill="#8a5fc0"/>';
+            s += '<path d="M' + (cx - r * 0.8).toFixed(1) + ' ' + (cy + r * 0.72).toFixed(1) + ' h' + (r * 1.6).toFixed(1) + '" stroke="#6d4aa8" stroke-width="' + Math.max(r * 0.14, 1.1).toFixed(1) + '" stroke-linecap="round" fill="none"/>';
+          }
+          return s;
+        }
+        // 咲いた花（茎＋葉＋花）
+        function bloomInner(type) {
+          return '' +
+            '<path d="M60 64 V36" stroke="#35702b" stroke-width="4" stroke-linecap="round" fill="none"/>' +
+            '<path d="M60 54 C51 54 45 48 44 40 C52 41 58 46 60 54 Z" fill="#6fbf5a"/>' +
+            '<path d="M60 48 C69 48 75 42 76 34 C68 35 62 40 60 48 Z" fill="#4c9a3f"/>' +
+            flowerGlyph(type, 60, 23, 13);
+        }
+
         /* ===== 畑のSVG（1株分） ===== */
-        function spotSVG(n) {
+        function spotSVG(idx) {
+          var t = signTypes[idx];
           return '' +
           '<svg viewBox="0 0 120 110" aria-hidden="true">' +
             // 地面
@@ -457,8 +545,10 @@
             '<g class="layer l-dimple"><ellipse cx="60" cy="78" rx="17" ry="6.5" fill="#7c4f27"/></g>' +
             // 深い穴
             '<g class="layer l-hole"><ellipse cx="60" cy="78" rx="19" ry="8" fill="#3c2410"/><ellipse cx="60" cy="76" rx="15" ry="6" fill="#2a1808"/></g>' +
-            // 種
-            '<g class="layer l-seed"><ellipse cx="60" cy="75" rx="6.5" ry="4.6" fill="#e8c98a" transform="rotate(-18 60 75)"/><ellipse cx="58" cy="74" rx="2" ry="1.3" fill="#c9a355"/></g>' +
+            // 種（種類ごとに形が違う）
+            '<g class="layer l-seed0"><ellipse cx="60" cy="75" rx="6.5" ry="4.6" fill="#e8c98a" transform="rotate(-18 60 75)"/><ellipse cx="58" cy="74" rx="2" ry="1.3" fill="#c9a355"/></g>' +
+            '<g class="layer l-seed1"><path d="M60 68 C65 72 65 79 60 82 C55 79 55 72 60 68 Z" fill="#9a917f"/><path d="M60 70 V80" stroke="#6e6656" stroke-width="1.8" stroke-linecap="round"/></g>' +
+            '<g class="layer l-seed2"><circle cx="55" cy="75" r="2.7" fill="#503a28"/><circle cx="61.5" cy="77" r="2.7" fill="#5d422c"/><circle cx="58" cy="71.5" r="2.3" fill="#503a28"/></g>' +
             // 土の山
             '<g class="layer l-mound"><path d="M34 84 C40 68 48 62 60 62 C72 62 80 68 86 84 Z" fill="#8a5a33"/><path d="M46 72 C50 67 56 65 60 65" stroke="#a5713f" stroke-width="3.4" fill="none" stroke-linecap="round"/><circle cx="70" cy="76" r="2.6" fill="#6e4525"/></g>' +
             // 芽
@@ -467,7 +557,29 @@
               '<path d="M60 50 C50 50 43 43 42 33 C52 34 59 40 60 50 Z" fill="#6fbf5a"/>' +
               '<path d="M60 45 C70 45 77 38 78 28 C68 29 61 35 60 45 Z" fill="#4c9a3f"/>' +
             '</g>' +
+            // 咲いた花（入れた種の花が咲く）
+            '<g class="layer l-fl0">' + bloomInner(0) + '</g>' +
+            '<g class="layer l-fl1">' + bloomInner(1) + '</g>' +
+            '<g class="layer l-fl2">' + bloomInner(2) + '</g>' +
+            // 看板どおりに咲いた印
+            '<g class="layer l-spark"><path d="M95 5 l2.4 5.8 5.8 2.4 -5.8 2.4 -2.4 5.8 -2.4 -5.8 -5.8 -2.4 5.8 -2.4 Z" fill="#f2b705"/><circle cx="105" cy="27" r="2.4" fill="#f2b705"/></g>' +
+            // 看板（咲かせたい花の絵）
+            '<g>' +
+              '<path d="M17 24 V66" stroke="#7c4f27" stroke-width="4" stroke-linecap="round"/>' +
+              '<rect x="3" y="2" width="28" height="24" rx="4" fill="#e9bc72" stroke="#8a5a33" stroke-width="2"/>' +
+              flowerGlyph(t, 17, 14, 8) +
+            '</g>' +
           '</svg>';
+        }
+
+        function makeSignTypes() {
+          var arr = [], i, j, tmp;
+          for (i = 0; i < total; i++) arr.push(i % 3);
+          for (i = arr.length - 1; i > 0; i--) {
+            j = Math.floor(Math.random() * (i + 1));
+            tmp = arr[i]; arr[i] = arr[j]; arr[j] = tmp;
+          }
+          return arr;
         }
 
         function buildSpots() {
@@ -490,22 +602,34 @@
         }
 
         /* ===== 案内（光）とヒント（金色） ===== */
-        function targetEl() {
-          if (over || busy) return null;
-          if (step === 0) return spotBtns[current];
-          if (step === 1) return btnSeed;
-          return btnSoil;
+        function clearMarks() {
+          spotBtns.forEach(function (b) { b.classList.remove("guide", "hint"); });
+          seedBtns.forEach(function (b) { b.classList.remove("guide", "hint"); });
+          btnSoil.classList.remove("guide", "hint");
         }
         function guideOn() {
-          // むずかしいは最初の1株だけ案内する
+          // むずかしいは最初の1株だけ手順を案内する
           return mode === "normal" || current === 0;
         }
+        function guideTargets() {
+          if (over || busy) return [];
+          if (step === 0) return guideOn() ? [spotBtns[current]] : [];
+          if (step === 1) {
+            // ふつうは看板のある株と正しい種袋が対応して光る。むずかしいは光らない
+            if (mode === "normal") return [spotBtns[current], seedBtns[signTypes[current]]];
+            return [];
+          }
+          return guideOn() ? [btnSoil] : [];
+        }
+        function hintTarget() {
+          if (over || busy) return null;
+          if (step === 0) return spotBtns[current];
+          if (step === 1) return seedBtns[signTypes[current]];
+          return btnSoil;
+        }
         function refreshGuide() {
-          spotBtns.forEach(function (b) { b.classList.remove("guide", "hint"); });
-          btnSeed.classList.remove("guide", "hint");
-          btnSoil.classList.remove("guide", "hint");
-          var t = targetEl();
-          if (t && guideOn()) t.classList.add("guide");
+          clearMarks();
+          guideTargets().forEach(function (el) { if (el) el.classList.add("guide"); });
           updateDots();
         }
         function updateDots() {
@@ -516,13 +640,14 @@
         function armHint() {
           clearTimeout(hintId);
           hintId = setTimeout(function () {
-            var t = targetEl();
+            var t = hintTarget();
             if (t) { t.classList.remove("guide"); t.classList.add("hint"); }
           }, 7000);
         }
         function poke() { // 操作があったらヒントを仕切り直す
-          var t = targetEl();
-          if (t) t.classList.remove("hint");
+          spotBtns.forEach(function (b) { b.classList.remove("hint"); });
+          seedBtns.forEach(function (b) { b.classList.remove("hint"); });
+          btnSoil.classList.remove("hint");
           armHint();
         }
 
@@ -561,20 +686,31 @@
             sndDig();
             step = 1;
             advance();
+          } else if (step === 2 && idx === current) {
+            // 入れた種をタップすると取り戻して選び直せる（罰なし）
+            plantedSeed[current] = -1;
+            el.removeAttribute("data-seed");
+            el.setAttribute("data-state", "1");
+            sndPickup();
+            step = 1;
+            advance();
           } else {
             miss(el);
           }
         }
-        function onSeed() {
+        function onSeed(type, el) {
           if (over || busy) return;
           audio();
           if (step === 1) {
-            spotBtns[current].setAttribute("data-state", "2");
+            plantedSeed[current] = type;
+            var sp = spotBtns[current];
+            sp.setAttribute("data-seed", String(type));
+            sp.setAttribute("data-state", "2");
             sndSeed();
             step = 2;
             advance();
           } else {
-            miss(btnSeed);
+            miss(el);
           }
         }
         function onSoil() {
@@ -599,19 +735,33 @@
           finishedAt = Date.now();
           stopTimer();
           clearTimeout(hintId);
-          spotBtns.forEach(function (b) { b.classList.remove("guide", "hint"); });
-          btnSeed.classList.remove("guide", "hint");
-          btnSoil.classList.remove("guide", "hint");
+          clearMarks();
           for (var i = 0; i < 3; i++) stepDots[i].className = "done";
-          var delay = reduced ? 60 : 380;
+          // 答え合わせ: 看板どおりに植えられた数を数え、印を付ける
+          matched = 0;
+          spotBtns.forEach(function (b, i) {
+            if (plantedSeed[i] === signTypes[i]) {
+              matched++;
+              b.setAttribute("data-match", "1");
+            }
+          });
+          var delay = reduced ? 60 : 340;
+          // まず芽が順番に出て、つぎに花が順番に咲く
           spotBtns.forEach(function (b, i) {
             setTimeout(function () {
               b.setAttribute("data-state", "4");
               sndPop(i);
+            }, 700 + i * delay);
+          });
+          var bloomStart = 700 + spotBtns.length * delay + (reduced ? 120 : 500);
+          spotBtns.forEach(function (b, i) {
+            setTimeout(function () {
+              b.setAttribute("data-state", "5");
+              sndBloom(i);
               if (i === spotBtns.length - 1) {
-                setTimeout(showResult, reduced ? 60 : 500);
+                setTimeout(showResult, reduced ? 60 : 550);
               }
-            }, 800 + i * delay);
+            }, bloomStart + i * delay);
           });
         }
         function confetti() {
@@ -636,12 +786,13 @@
         function showResult() {
           over = true; busy = false;
           var sec = elapsedSec();
-          var st = starsFor(mode, sec, misses);
+          var st = starsFor(mode, sec, misses, matched, total);
           var starsHtml = "";
           for (var i = 0; i < 3; i++) starsHtml += i < st ? "★" : '<span class="off">★</span>';
           $("result-stars").innerHTML = starsHtml;
           $("result-time").textContent = sec + " びょう";
           $("result-miss").textContent = misses + " かい";
+          $("result-match").textContent = matched + " / " + total;
           var rec = { time: sec, miss: misses };
           var prev = getBest(mode);
           var isNew = isBetter(rec, prev);
@@ -658,7 +809,10 @@
         function startGame(m) {
           mode = m;
           total = m === "hard" ? 8 : 5;
-          planted = 0; current = 0; step = 0; misses = 0;
+          planted = 0; current = 0; step = 0; misses = 0; matched = 0;
+          signTypes = makeSignTypes();
+          plantedSeed = [];
+          for (var i = 0; i < total; i++) plantedSeed.push(-1);
           startedAt = null; finishedAt = null; over = false; busy = false;
           stopTimer();
           countNum.textContent = "0";
@@ -685,7 +839,9 @@
 
         $("btn-normal").addEventListener("click", function () { audio(); startGame("normal"); });
         $("btn-hard").addEventListener("click", function () { audio(); startGame("hard"); });
-        btnSeed.addEventListener("click", onSeed);
+        seedBtns.forEach(function (b, i) {
+          b.addEventListener("click", function () { onSeed(i, b); });
+        });
         btnSoil.addEventListener("click", onSoil);
         $("btn-quit").addEventListener("click", backToTitle);
         $("btn-again").addEventListener("click", function () { audio(); startGame(mode); });
@@ -694,6 +850,5 @@
         renderTitleBests();
       })();
     </script>
-    <script src="../../shared/back.js" defer></script>
-</body>
+  </body>
 </html>

@@ -164,7 +164,7 @@
       }
       #stage svg { width: 100%; height: 100%; display: block; user-select: none; -webkit-user-select: none; }
       #stageSvg { position: absolute; inset: 0; }
-      #hitBtn {
+      #hitBtn, #fixBtn {
         position: absolute;
         background: transparent;
         border: none;
@@ -173,6 +173,7 @@
         z-index: 4;
         cursor: pointer;
       }
+      #fixBtn { z-index: 5; }
       #stage .enter { animation: enterIn 0.35s ease; transform-origin: center; }
       @keyframes enterIn { from { opacity: 0; transform: scale(0.92); } to { opacity: 1; transform: scale(1); } }
       #stage .shake { animation: shakeX 0.3s ease; }
@@ -191,6 +192,18 @@
       @keyframes hintPulse {
         0%, 100% { filter: drop-shadow(0 0 4px rgba(255, 183, 3, 0.75)); }
         50% { filter: drop-shadow(0 0 15px rgba(255, 183, 3, 1)) drop-shadow(0 0 6px rgba(255, 150, 0, 0.85)); }
+      }
+      /* おかしい場所の わずかなキラキラ（ふつうのみ。むずかしいは光らない） */
+      .fix-sparkle { animation: fixSparkle 1.7s ease-in-out infinite; }
+      @keyframes fixSparkle {
+        0%, 100% { filter: drop-shadow(0 0 0 rgba(255, 255, 255, 0)); }
+        50% { filter: drop-shadow(0 0 6px rgba(255, 255, 255, 0.9)); }
+      }
+      #fixTarget.hint { animation: hintPulse 0.8s ease-in-out infinite; }
+      .sparkleMark { animation: sparkleTwinkle 1.3s ease-in-out infinite; transform-box: fill-box; transform-origin: center; }
+      @keyframes sparkleTwinkle {
+        0%, 100% { opacity: 0.25; transform: scale(0.7); }
+        50% { opacity: 1; transform: scale(1.15); }
       }
 
       #pileWrap {
@@ -281,8 +294,8 @@
       }
 
       @media (prefers-reduced-motion: reduce) {
-        .flap-next, .flap-next.hint, #stage .enter, #counter .pop { animation: none; }
-        .flap-next.hint { filter: drop-shadow(0 0 10px rgba(255, 183, 3, 0.95)); }
+        .flap-next, .flap-next.hint, #stage .enter, #counter .pop, .fix-sparkle, .sparkleMark, #fixTarget.hint { animation: none; }
+        .flap-next.hint, #fixTarget.hint { filter: drop-shadow(0 0 10px rgba(255, 183, 3, 0.95)); }
         .flapG { transition-duration: 0.05s; }
       }
     </style>
@@ -306,7 +319,7 @@
         <!-- スタート画面 -->
         <section id="startScreen">
           <div class="startInner">
-            <p class="howto">ひかってる ところを おすと<br />ぱたんと たためるよ</p>
+            <p class="howto">おかしい ところは さきに なおそう<br />ひかってる ところを おすと たためるよ</p>
 
             <button class="modeBtn" id="normalBtn" type="button">
               <span class="modeName">ふつう</span>
@@ -323,8 +336,9 @@
             <div class="parentCard">
               <h2>保護者の方へ（教育的観点）</h2>
               <p>この遊びでは、やさしく光っている部分を順番にタップして、タオルやTシャツなどの洗濯物をたたんでいきます。「袖を先に折ってから、半分にたたむ」といった手順を追う経験は、物事の順序を理解する力につながります。</p>
+              <p>ときどき、裏返しになっていたり、袖が飛び出していたりする洗濯物が混ざります。そのままではたためないので、まず様子をよく見て、おかしいところを見つけて直してからたたみ始めます。色の違いや縫い目・タグといった見た目の手がかりに気づく観察力と、「どこがおかしいのか」を考える力が育ちます。「ふつう」ではおかしい場所がわずかにキラキラして気づけますが、「むずかしい」では光らないので、見た目だけで見分ける必要があります。</p>
               <p>大きな部分を狙ってタップする操作は、手指の運動や目と手の協調を育てます。たたみ終わった洗濯物が端に山になって積み上がっていく様子は、「片付けると気持ちよくなる」という生活習慣への関心にもつながるはずです。</p>
-              <p>間違った場所をタップしても、音と小さな揺れだけで叱る要素はありません。制限時間もないので、お子さんのペースで繰り返し遊べます。「むずかしい」モードでは枚数と手順が増え、合計タイムと星ランクで大人の方も一緒に楽しめます。</p>
+              <p>直さずにたたもうとしたり、間違った場所をタップしたりしても、音と小さな揺れだけで叱る要素はありません（結果の「まちがい」の数には入ります）。制限時間もないので、お子さんのペースで繰り返し遊べます。「むずかしい」モードでは枚数と手順が増え、合計タイムと星ランクで大人の方も一緒に楽しめます。</p>
             </div>
           </div>
         </section>
@@ -334,6 +348,7 @@
           <div id="stage" aria-label="せんたくもの">
             <div id="stageSvg"></div>
             <button id="hitBtn" type="button" aria-label="たたむ ところ" hidden></button>
+            <button id="fixBtn" type="button" aria-label="なおす ところ" hidden></button>
           </div>
           <div id="pileWrap">
             <div class="pileLabel">たたんだ<br />もの</div>
@@ -575,6 +590,21 @@
         toneAt(150 * mult, 0.11, "sine", 0.14, t);
       }
       function missSound() { toneAt(175, 0.09, "triangle", 0.06, null, 135); }
+      /* 直す音：布をひっくり返す「ふわっ」という帯域スイープ＋軽い上昇音 */
+      function fixSound() {
+        if (!actx) return;
+        const t = actx.currentTime;
+        const src = actx.createBufferSource(); src.buffer = noiseBuf;
+        const f = actx.createBiquadFilter(); f.type = "bandpass"; f.Q.value = 1.2;
+        f.frequency.setValueAtTime(600, t);
+        f.frequency.exponentialRampToValueAtTime(2400, t + 0.18);
+        const g = actx.createGain();
+        g.gain.setValueAtTime(0.12, t);
+        g.gain.exponentialRampToValueAtTime(0.001, t + 0.2);
+        src.connect(f); f.connect(g); g.connect(master);
+        src.start(t); src.stop(t + 0.22);
+        toneAt(520, 0.14, "triangle", 0.10, t + 0.05, 780);
+      }
       function completeSound(itemIdx) {
         if (!actx) return;
         const t = actx.currentTime;
@@ -614,7 +644,7 @@
       }
 
       /* ---------- ゲーム状態 ---------- */
-      const stageEl = $("#stage"), stageSvgEl = $("#stageSvg"), pileEl = $("#pile"), hitBtn = $("#hitBtn");
+      const stageEl = $("#stage"), stageSvgEl = $("#stageSvg"), pileEl = $("#pile"), hitBtn = $("#hitBtn"), fixBtn = $("#fixBtn");
       let viewT = { s: 1, tx: 0, ty: 0 };
       let mode = "normal";
       let items = [], idx = 0, stageIdx = 0;
@@ -639,51 +669,132 @@
           types = shuffle(["shirt", "pants", "hanky", "shirt", "pants", "hanky", "towel", "pants"]);
         }
         const order = shuffle(PALETTES.map((_, i) => i));
-        return types.map((t, i) => ({ type: t, colors: PALETTES[order[i % order.length]] }));
+        const list = types.map((t, i) => ({ type: t, colors: PALETTES[order[i % order.length]], fix: null }));
+        assignFixes(list, m);
+        return list;
+      }
+
+      /* 洗濯物の「状態」を割り当てる：ときどき裏返し（ura）や、シャツは袖の飛び出し（sode）が混ざる。
+         直すまで（stageIdx===0 の間）たたむことはできない */
+      function assignFixes(list, m) {
+        const rate = m === "normal" ? 0.45 : 0.65;
+        list.forEach((it) => {
+          if (Math.random() < rate) {
+            it.fix = (it.type === "shirt" && Math.random() < 0.5) ? "sode" : "ura";
+          }
+        });
+        if (m === "normal") list[0].fix = null; /* 1枚目は必ずまっすぐな状態で始める */
+        const need = m === "normal" ? 1 : 2;
+        let have = list.filter((it) => it.fix).length;
+        for (let i = 1; have < need && i < list.length; i++) {
+          if (!list[i].fix) {
+            list[i].fix = list[i].type === "shirt" ? "sode" : "ura";
+            have++;
+          }
+        }
+      }
+      function isFixing() {
+        return !!(items.length && items[idx] && items[idx].fix && stageIdx === 0);
       }
 
       function currentStage() { return GARMENTS[items[idx].type].stages[stageIdx]; }
 
+      /* キラキラの星マーク（SVG・ふつうモードの「おかしい場所」の目印） */
+      function sparkle(x, y, s) {
+        const k = (s * 0.28).toFixed(1);
+        return '<path class="sparkleMark" d="M' + x + " " + (y - s) + " L" + (x + parseFloat(k)) + " " + (y - parseFloat(k)) + " L" + (x + s) + " " + y + " L" + (x + parseFloat(k)) + " " + (y + parseFloat(k)) + " L" + x + " " + (y + s) + " L" + (x - parseFloat(k)) + " " + (y + parseFloat(k)) + " L" + (x - s) + " " + y + " L" + (x - parseFloat(k)) + " " + (y - parseFloat(k)) + ' Z" fill="#fff6c9"/>';
+      }
+      /* 裏返しの見た目：縫い目（破線のステッチ）とタグ */
+      function uraOverlay(bbox, c) {
+        const x = bbox[0], y = bbox[1], w = bbox[2], h = bbox[3];
+        let s = '<g id="fixTarget"' + (mode === "normal" ? ' class="fix-sparkle"' : "") + ">";
+        s += '<rect x="' + (x + 5) + '" y="' + (y + 5) + '" width="' + (w - 10) + '" height="' + (h - 10) + '" rx="7" fill="none" stroke="' + c.dark + '" stroke-width="2" stroke-dasharray="5 4" opacity="0.75"/>';
+        s += '<g transform="rotate(-14 ' + (x + w - 16) + " " + (y + 11) + ')">' +
+          rect(x + w - 27, y + 4, 22, 15, "#ffffff", 2) +
+          line(x + w - 23, y + 9, x + w - 9, y + 9, "#b9c6cc", 1.6) +
+          line(x + w - 23, y + 13.5, x + w - 9, y + 13.5, "#b9c6cc", 1.6) + "</g>";
+        if (mode === "normal") s += sparkle(x + w * 0.3, y + h * 0.35, 6) + sparkle(x + w * 0.68, y + h * 0.62, 4.5);
+        s += "</g>";
+        return s;
+      }
+      /* 飛び出した袖の見た目（シャツの右肩から上に飛び出す） */
+      function sodeOverlay(c) {
+        let s = '<g id="fixTarget"' + (mode === "normal" ? ' class="fix-sparkle"' : "") + ">";
+        s += poly("132,74 170,36 188,58 150,98", c.light);
+        s += line(141, 69, 161, 91, c.dark, 2, true);
+        if (mode === "normal") s += sparkle(170, 50, 5.5);
+        s += "</g>";
+        return s;
+      }
+      /* 直す場所の当たり判定（SVG座標） */
+      function fixRectFor(item, st) {
+        if (item.fix === "sode") return [124, 28, 72, 78];
+        const b = st.bbox;
+        return [b[0] - 4, b[1] - 4, b[2] + 8, b[3] + 8];
+      }
+
       function renderStage() {
         const item = items[idx], st = currentStage(), c = item.colors;
+        const fixing = isFixing();
+        /* 裏返しは表裏の色を入れ替えて描く（淡い裏地＋縫い目とタグが目印） */
+        const cUse = (fixing && item.fix === "ura")
+          ? { main: c.light, light: c.main, dark: c.dark, accent: c.accent }
+          : c;
         const bw = st.bbox[2], bh = st.bbox[3];
         const cx = st.bbox[0] + bw / 2, cy = st.bbox[1] + bh / 2;
         const s = Math.min(1.75, 132 / Math.max(bw, bh));
         const tx = (100 - s * cx).toFixed(1), ty = (106 - s * cy).toFixed(1);
         viewT = { s: s, tx: parseFloat(tx), ty: parseFloat(ty) };
         let html = '<svg viewBox="0 0 200 200" class="enter" aria-hidden="true"><g transform="translate(' + tx + " " + ty + ") scale(" + s.toFixed(3) + ')">';
-        html += st.body(c);
+        html += st.body(cUse);
         if (st.flap) {
-          html += '<g class="flapG flap-next" id="curFlap">' + st.flap(c) + hitRect(st.target) + "</g>";
+          /* 直しが終わるまでは、たたむ部分は光らせない */
+          html += '<g class="flapG' + (fixing ? "" : " flap-next") + '" id="curFlap">' + st.flap(cUse) + hitRect(st.target) + "</g>";
         }
+        if (fixing && item.fix === "ura") html += uraOverlay(st.bbox, cUse);
+        if (fixing && item.fix === "sode") html += sodeOverlay(cUse);
         html += "</g></svg>";
         stageSvgEl.innerHTML = html;
         positionHit();
       }
 
-      /* 当たり判定ボタンを、次にたたむ部分の真上に置く（SVGの meet 配置に合わせる） */
+      /* 当たり判定ボタンを、次にたたむ部分／直す部分の真上に置く（SVGの meet 配置に合わせる） */
       function positionHit() {
         const st = items.length ? currentStage() : null;
-        if (!st || !st.target) { hitBtn.hidden = true; return; }
+        if (!st) { hitBtn.hidden = true; fixBtn.hidden = true; return; }
         const W = stageEl.clientWidth, H = stageEl.clientHeight;
-        if (!W || !H) { hitBtn.hidden = true; return; }
+        if (!W || !H) { hitBtn.hidden = true; fixBtn.hidden = true; return; }
         const disp = Math.min(W, H), offX = (W - disp) / 2, offY = (H - disp) / 2;
-        const x0 = viewT.tx + viewT.s * st.target[0], y0 = viewT.ty + viewT.s * st.target[1];
-        const w = viewT.s * st.target[2], h = viewT.s * st.target[3];
-        hitBtn.style.left = (offX + (x0 / 200) * disp) + "px";
-        hitBtn.style.top = (offY + (y0 / 200) * disp) + "px";
-        hitBtn.style.width = ((w / 200) * disp) + "px";
-        hitBtn.style.height = ((h / 200) * disp) + "px";
-        hitBtn.hidden = false;
+        const place = (btn, t) => {
+          const x0 = viewT.tx + viewT.s * t[0], y0 = viewT.ty + viewT.s * t[1];
+          btn.style.left = (offX + (x0 / 200) * disp) + "px";
+          btn.style.top = (offY + (y0 / 200) * disp) + "px";
+          btn.style.width = ((viewT.s * t[2] / 200) * disp) + "px";
+          btn.style.height = ((viewT.s * t[3] / 200) * disp) + "px";
+          btn.hidden = false;
+        };
+        const fixing = isFixing();
+        /* 裏返しの間は全体が直す対象なので、たたむボタンは隠す */
+        if (!st.target || (fixing && items[idx].fix === "ura")) hitBtn.hidden = true;
+        else place(hitBtn, st.target);
+        if (fixing) place(fixBtn, fixRectFor(items[idx], st));
+        else fixBtn.hidden = true;
       }
       window.addEventListener("resize", positionHit);
 
+      function clearHints() {
+        ["curFlap", "fixTarget"].forEach((id) => {
+          const el = document.getElementById(id);
+          if (el) el.classList.remove("hint");
+        });
+      }
       function resetHintTimer() {
         if (hintTO) { clearTimeout(hintTO); hintTO = null; }
         if (!playing || finished) return;
         hintTO = setTimeout(() => {
-          const f = document.getElementById("curFlap");
-          if (f && playing && !finished) f.classList.add("hint");
+          /* 直し待ちの間は直す場所、それ以外はたたむ部分がヒントで光る */
+          const t = document.getElementById("fixTarget") || document.getElementById("curFlap");
+          if (t && playing && !finished) t.classList.add("hint");
         }, 7000);
       }
 
@@ -750,7 +861,44 @@
         right: { origin: "100% 50%", tf: "scaleX(-1)" }
       };
 
+      /* おかしい場所を直す：裏返しはひっくり返し、飛び出した袖は戻す。直したら通常の手順へ */
+      function doFix() {
+        if (animating) return;
+        animating = true;
+        fixSound();
+        const item = items[idx];
+        const was = item.fix;
+        const target = document.getElementById("fixTarget");
+        if (target) target.classList.remove("hint");
+        const svg = stageSvgEl.querySelector("svg");
+        const apply = () => {
+          item.fix = null;
+          renderStage();
+          animating = false;
+          setPraise("なおった！");
+          resetHintTimer();
+        };
+        if (REDUCED.matches || !svg) { setTimeout(apply, 60); return; }
+        if (was === "ura") {
+          svg.style.transition = "transform 0.16s ease-in";
+          svg.style.transform = "scaleX(0.08)";
+          setTimeout(apply, 170);
+        } else {
+          if (target) {
+            target.style.transition = "transform 0.25s ease, opacity 0.25s ease";
+            target.style.transform = "translate(-14px, 14px)";
+            target.style.opacity = "0";
+          }
+          setTimeout(apply, 260);
+        }
+      }
+
       function doFold() {
+        if (isFixing()) { /* 直す前にたたもうとしたタップはミス（罰にはしない） */
+          doMiss();
+          setPraise("さきに なおそう");
+          return;
+        }
         const st = currentStage();
         const flapEl = document.getElementById("curFlap");
         if (!flapEl || !st.flip) return;
@@ -891,12 +1039,14 @@
       stageEl.addEventListener("pointerdown", (e) => {
         ensureAudio();
         if (!playing || finished || animating) return;
-        if (e.target === hitBtn) return; /* 正解側は click で処理する */
+        if (e.target === hitBtn || e.target === fixBtn) return; /* ボタン側は click で処理する */
         const flapEl = document.getElementById("curFlap");
-        if (flapEl) flapEl.classList.remove("hint");
+        clearHints();
         resetHintTimer();
         if (flapEl && flapEl.contains(e.target)) {
-          doFold();
+          doFold(); /* 直し待ちの間は doFold 側でミスとして扱う */
+        } else if (isFixing() && items[idx].fix === "ura" && e.target !== stageSvgEl.querySelector("svg")) {
+          doFix(); /* 裏返しは洗濯物全体のどこを触ってもひっくり返せる */
         } else {
           doMiss();
         }
@@ -905,10 +1055,18 @@
       hitBtn.addEventListener("click", () => {
         ensureAudio();
         if (!playing || finished || animating) return;
-        const flapEl = document.getElementById("curFlap");
-        if (flapEl) flapEl.classList.remove("hint");
+        clearHints();
         resetHintTimer();
         doFold();
+      });
+      /* 直す場所のボタン（裏返しは全体、袖は飛び出した袖） */
+      fixBtn.addEventListener("click", () => {
+        ensureAudio();
+        if (!playing || finished || animating) return;
+        if (!isFixing()) return;
+        clearHints();
+        resetHintTimer();
+        doFix();
       });
 
       $("#normalBtn").addEventListener("click", () => startGame("normal"));
@@ -919,6 +1077,5 @@
 
       updateBestsUI();
     </script>
-    <script src="../../shared/back.js" defer></script>
-</body>
+  </body>
 </html>
