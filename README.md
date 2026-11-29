@@ -14,6 +14,7 @@
 │   └── 001-grass-mowing/
 │       ├── index.html
 │       ├── main.js
+│       ├── icon.svg    # 一覧カードの背景に出すアイコン（64×64）
 │       └── README.md   # テーマ・学んだこと・反省
 ├── shared/             # 共通処理
 │   ├── canvas.js       # 高解像度対応の canvas 準備
@@ -21,6 +22,7 @@
 │   ├── input.js        # キーボード・ポインター入力
 │   ├── storage.js      # ハイスコア保存（localStorage）
 │   ├── ui.js           # 読み上げ・一時停止・canvas 用フォント
+│   ├── back.js         # ゲーム画面の左上に「もどる」ボタンを出す
 │   └── game.css        # 共通スタイル・デザイントークン（ダークモード対応）
 └── .github/workflows/deploy.yml  # GitHub Pages へ自動公開
 ```
@@ -33,7 +35,9 @@
    ```
 2. `index.html` のタイトルと `main.js` を書き換える
 3. `games.json` に1件追加する（`no` が一覧での位置になる）
-4. `README.md` に振り返りを書く
+4. `icon.svg`（`viewBox="0 0 64 64"` のアイコン）を置く。一覧のカードの背景に表示される
+5. `index.html` の `</body>` の前に `<script src="../../shared/back.js" defer></script>` があることを確認する（テンプレートには入っている）
+6. `README.md` に振り返りを書く
 
 ## ローカルで動かす
 
