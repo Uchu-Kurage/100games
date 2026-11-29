@@ -1,0 +1,288 @@
+<!doctype html>
+<html lang="ja">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+    <meta name="color-scheme" content="light dark" />
+    <link rel="icon" href="data:," />
+    <title>すいどう パイプ</title>
+    <style>
+      button, [role="button"], select, summary, input:not([type="checkbox"], [type="radio"]) { min-height: 2rem; }
+      * { box-sizing: border-box; }
+      :root { --bg: #eaf4fb; --panel: #ffffff; --ink: #14304a; --ink-soft: #5a7890; --accent: #1e88e5; --frame: linear-gradient(160deg,#cfe6f7,#9cc9ec); --shadow: 0 6px 24px rgba(20,48,74,.14); --accent-ink: #ffffff; --gold: #f5a623; }
+      @media (prefers-color-scheme: dark) { :root { --bg: #081018; --panel: #132230; --ink: #e2f0fb; --ink-soft: #9bb9d0; --accent: #5ab0ff; --frame: linear-gradient(160deg,#1f3a52,#152a3c); --shadow: 0 6px 24px rgba(0,0,0,.45); } }
+      html, body { margin: 0; padding: 0; }
+      body { background: var(--bg); color: var(--ink); font-family: "Hiragino Maru Gothic ProN", "Hiragino Sans", "Noto Sans JP", sans-serif; -webkit-tap-highlight-color: transparent; }
+      .wrap { max-width: 760px; margin: 0 auto; padding: 10px 12px 40px; }
+      .top { height: 130px; display: flex; align-items: center; justify-content: space-between; gap: 10px; padding: 8px 6px 4px; overflow: hidden; }
+      .num-box { min-width: 140px; }
+      .num-label { font-size: 15px; color: var(--ink-soft); font-weight: 700; letter-spacing: .05em; }
+      .num { font-size: 62px; font-weight: 800; line-height: 1; color: var(--accent); font-variant-numeric: tabular-nums; display: inline-block; transform-origin: left bottom; }
+      .num small { font-size: 26px; }
+      .info { text-align: right; }
+      .title { font-size: 24px; font-weight: 800; line-height: 1.2; }
+      .sub-line { font-size: 17px; color: var(--ink-soft); font-weight: 700; margin-top: 6px; font-variant-numeric: tabular-nums; min-height: 24px; }
+      .sub-line .big { color: var(--ink); font-size: 21px; }
+      .frame { background: var(--frame); border-radius: 18px; padding: 10px; box-shadow: var(--shadow); }
+      canvas#game { width: 100%; display: block; border-radius: 10px; touch-action: none; aspect-ratio: 800 / 560; user-select: none; -webkit-user-select: none; }
+      .controls { display: flex; flex-wrap: wrap; gap: 10px; justify-content: center; margin-top: 14px; }
+      .btn { font-family: inherit; font-weight: 800; font-size: 19px; border: none; border-radius: 999px; padding: 12px 22px; min-height: 52px; background: var(--panel); color: var(--ink); box-shadow: var(--shadow); cursor: pointer; }
+      .btn:active { transform: scale(.96); }
+      .btn.primary { background: var(--accent); color: var(--accent-ink); }
+      .btn.mode-on { background: var(--ink); color: var(--bg); }
+      .btn:disabled { opacity: .4; cursor: default; }
+      .overlay { position: fixed; inset: 0; z-index: 60; display: none; align-items: center; justify-content: center; padding: 18px; background: rgba(20, 20, 30, .45); }
+      .overlay.show { display: flex; }
+      .card { background: var(--panel); color: var(--ink); border-radius: 22px; box-shadow: var(--shadow); padding: 24px; text-align: center; max-width: 420px; width: 100%; max-height: calc(100vh - 36px); overflow: auto; }
+      .card .cheer { font-size: 32px; font-weight: 800; }
+      .stars { font-size: 46px; color: var(--gold); letter-spacing: .08em; margin: 6px 0 2px; min-height: 56px; }
+      .stars .off { color: var(--ink-soft); opacity: .35; }
+      .card .detail { font-size: 18px; font-weight: 700; color: var(--ink-soft); line-height: 1.7; font-variant-numeric: tabular-nums; }
+      .card .detail .big { color: var(--ink); font-size: 23px; }
+      .card .unlock { margin-top: 8px; font-size: 19px; font-weight: 800; color: var(--accent); min-height: 2px; }
+      .card .btns { display: flex; flex-wrap: wrap; gap: 10px; justify-content: center; margin-top: 16px; }
+      #confetti { position: fixed; inset: 0; z-index: 55; pointer-events: none; display: none; }
+      .for-parents { margin-top: 44px; background: var(--panel); border-radius: 16px; box-shadow: var(--shadow); padding: 22px 22px 10px; font-family: "Hiragino Sans", "Noto Sans JP", sans-serif; }
+      .for-parents h2 { font-size: 19px; margin: 0 0 10px; }
+      .for-parents p, .for-parents li { font-size: 14.5px; line-height: 1.85; color: var(--ink); }
+      .for-parents ul { padding-left: 20px; margin: 6px 0 12px; }
+      .for-parents .note { color: var(--ink-soft); font-size: 13.5px; }
+      .visually-hidden { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }
+      @media (max-width: 480px) {
+        .top { height: 116px; } .num { font-size: 50px; } .num small { font-size: 20px; }
+        .title { font-size: 19px; } .sub-line { font-size: 14px; } .sub-line .big { font-size: 17px; }
+        .btn { font-size: 16px; padding: 10px 16px; min-height: 48px; }
+      }
+
+      .pw { background: var(--frame); border-radius: 20px; padding: 12px; box-shadow: var(--shadow); display: flex; justify-content: center; }
+      .pg { display: grid; gap: 3px; width: min(92vw, 470px); }
+      .end { display: flex; align-items: center; justify-content: center; font-size: clamp(22px, 7vw, 40px); }
+      .end.flower { transition: transform .4s; } .end.flower.bloom { transform: scale(1.35); }
+      .pc { aspect-ratio: 1; border: none; padding: 0; border-radius: 8px; background: #f4efe2; cursor: pointer; box-shadow: inset 0 -4px 0 rgba(0,0,0,.08); }
+      .pc svg { width: 100%; height: 100%; display: block; transition: transform .15s ease-out; }
+      .pc.hint { outline: 3px dashed #f5a623; outline-offset: -3px; }
+      .pc .p { stroke: #9aa7b2; } .pc.lit .p { stroke: #2196f3; } .pc .hub { fill: #9aa7b2; } .pc.lit .hub { fill: #2196f3; }
+      .pg.win .pc.lit .p { animation: flow .8s linear infinite; stroke-dasharray: 8 6; }
+      @keyframes flow { to { stroke-dashoffset: -28; } }
+      .msg { text-align: center; font-weight: 800; font-size: 19px; min-height: 28px; margin-top: 10px; }
+      @media (prefers-reduced-motion: reduce) { .pc svg { transition: none; } .pg.win .pc.lit .p { animation: none; } }
+
+    </style>
+  </head>
+  <body>
+    <main class="wrap">
+
+      <div class="top">
+        <div class="num-box">
+          <div class="num-label">まわした かず</div>
+          <div class="num"><span id="tapNum">0</span><small> かい</small></div>
+        </div>
+        <div class="info">
+          <div class="title" id="title">もんだい 1 / 6</div>
+          <div class="sub-line" id="subLine">パイプを タップして まわし、🚰から 🌷まで みずを とどけよう</div>
+        </div>
+      </div>
+      <div class="pw"><div class="pg" id="pg" aria-label="パイプの ばん"></div></div>
+      <div class="msg" id="msg" aria-live="polite"></div>
+
+      <section class="for-parents">
+        <h2>保護者の方へ</h2>
+
+        <p>「すいどう パイプ」は、パイプをタップしてくるっと回し、左のじゃぐちから右の花まで水の通り道をつなげるパズルです。じゃぐちとつながっているパイプは青くなるので、どこまで水が来ているかがすぐわかります。4×4から6×6まで、6問あります。</p>
+        <ul>
+          <li><strong>向きを考える</strong>：まっすぐ・まがりかど・三つまたのパイプを、どちら向きにすればつながるかを考えます。</li>
+          <li><strong>道すじを見通す</strong>：じゃぐちから花まで、どのパイプを通っていけばいいかを先に見つけると早く解けます。</li>
+          <li><strong>ためして確かめる</strong>：回すたびに青い水がのびたり止まったりするので、試しながら考えられます。</li>
+          <li><strong>罰なし設計</strong>：何回回しても大丈夫です。しばらく止まると、向きを直すとよいパイプが点線で光ります。</li>
+        </ul>
+        <p class="note">※これらは遊びの設計意図であり、発達への効果を保証するものではありません。お子さんのペースで、無理のない範囲でお楽しみください。星は回した回数が少ないほど高くなります（めやすは、正しい向きにするのに必要な最少回数）。記録はこのブラウザ内に保存されます。</p>
+
+      </section>
+    </main>
+    <div class="overlay" id="overlay" role="dialog" aria-modal="true" aria-labelledby="cheerText">
+      <div class="card">
+        <div class="cheer" id="cheerText">できた！</div>
+        <div class="stars" id="starRow"></div>
+        <div class="detail" id="detailText"></div>
+        <div class="unlock" id="unlockText"></div>
+        <div class="btns">
+          <button class="btn" id="subBtn" type="button" hidden>もういちど</button>
+          <button class="btn primary" id="nextBtn" type="button">つぎへ</button>
+        </div>
+      </div>
+    </div>
+    <canvas id="confetti"></canvas>
+    <div class="visually-hidden" id="live" aria-live="polite"></div>
+    <script>
+    (function () {
+      "use strict";
+      /* ===== 共通：要素・音・紙吹雪・保存 ===== */
+      var overlay = document.getElementById("overlay"), cheerText = document.getElementById("cheerText"), starRow = document.getElementById("starRow"),
+        detailText = document.getElementById("detailText"), unlockText = document.getElementById("unlockText"), nextBtn = document.getElementById("nextBtn"), subBtn = document.getElementById("subBtn");
+      var live = document.getElementById("live");
+      var reduceMotion = window.matchMedia && window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+      var FONT = getComputedStyle(document.body).fontFamily;
+      function loadBest(key, def) { try { var o = JSON.parse(localStorage.getItem(key) || "null"); if (o) { for (var k in def) if (!(k in o)) o[k] = def[k]; return o; } } catch (e) {} return JSON.parse(JSON.stringify(def)); }
+      function saveBest(key, v) { try { localStorage.setItem(key, JSON.stringify(v)); } catch (e) {} }
+      var actx = null;
+      function ensureAudio() { if (!actx) { try { actx = new (window.AudioContext || window.webkitAudioContext)(); } catch (e) { actx = null; } } if (actx && actx.state === "suspended") actx.resume(); }
+      function tone(type, fr, t, vol, dur, f2) {
+        if (!actx) return;
+        var o = actx.createOscillator(), g = actx.createGain();
+        o.type = type; o.frequency.setValueAtTime(fr, t); if (f2) o.frequency.exponentialRampToValueAtTime(f2, t + dur);
+        g.gain.setValueAtTime(0.0001, t); g.gain.exponentialRampToValueAtTime(vol, t + 0.006); g.gain.exponentialRampToValueAtTime(0.0001, t + dur);
+        o.connect(g); g.connect(actx.destination); o.start(t); o.stop(t + dur + 0.02);
+      }
+      function noise(t, dur, vol, freq, type) {
+        if (!actx) return;
+        var len = Math.max(1, Math.floor(actx.sampleRate * dur)), buf = actx.createBuffer(1, len, actx.sampleRate), d = buf.getChannelData(0);
+        for (var i = 0; i < len; i++) d[i] = (Math.random() * 2 - 1) * Math.pow(1 - i / len, 2);
+        var s = actx.createBufferSource(); s.buffer = buf; var f = actx.createBiquadFilter(); f.type = type || "lowpass"; f.frequency.value = freq;
+        var g = actx.createGain(); g.gain.value = vol; s.connect(f); f.connect(g); g.connect(actx.destination); s.start(t);
+      }
+      function now() { return actx ? actx.currentTime : 0; }
+      var PENTA = [523.25, 587.33, 659.25, 783.99, 880, 1046.5, 1174.66, 1318.51, 1567.98, 1760, 2093];
+      function chime(i) { var t = now(); tone("triangle", PENTA[Math.min(i, PENTA.length - 1)], t, 0.16, 0.3); tone("sine", PENTA[Math.min(i, PENTA.length - 1)] * 2, t + 0.04, 0.05, 0.25); }
+      function buzz() { var t = now(); tone("sine", 300, t, 0.1, 0.18, 220); }
+      function fanfare() { var t0 = now(); [523.25, 659.25, 783.99, 1046.5].forEach(function (f, i) { tone("triangle", f, t0 + i * 0.1, 0.24, 0.45); }); tone("triangle", 1318.51, t0 + 0.45, 0.2, 0.9); }
+      function starsHtml(n) { var s = ""; for (var i = 0; i < 3; i++) s += i < n ? "★" : "<span class='off'>★</span>"; return s; }
+      function say(t) { live.textContent = ""; setTimeout(function () { live.textContent = t; }, 50); }
+      function showResult(o) {
+        cheerText.textContent = o.cheer; starRow.innerHTML = o.stars ? starsHtml(o.stars) : ""; detailText.innerHTML = o.detail || ""; unlockText.textContent = o.unlock || "";
+        nextBtn.textContent = o.next || "つぎへ"; subBtn.hidden = !o.sub; if (o.sub) subBtn.textContent = o.sub;
+        overlay.classList.add("show"); nextBtn.focus(); say(o.say || o.cheer);
+      }
+      function hideResult() { overlay.classList.remove("show"); }
+      var confettiCv = document.getElementById("confetti"), cctx = confettiCv.getContext("2d"), confettiPieces = [], confettiRaf = null;
+      function burstConfetti(n) {
+        if (reduceMotion) n = Math.min(n, 40);
+        confettiCv.width = window.innerWidth; confettiCv.height = window.innerHeight; confettiCv.style.display = "block";
+        var colors = ["#ff6b6b", "#ffa94d", "#ffd94d", "#69db7c", "#4dabf7", "#ff9ec7"];
+        for (var i = 0; i < n; i++) confettiPieces.push({ x: Math.random() * confettiCv.width, y: -20 - Math.random() * confettiCv.height * 0.3, w: 6 + Math.random() * 7, h: 8 + Math.random() * 8, vy: 2 + Math.random() * 3.2, vx: -1.4 + Math.random() * 2.8, rot: Math.random() * 3, vr: -0.12 + Math.random() * 0.24, color: colors[i % colors.length] });
+        if (!confettiRaf) confettiTick();
+      }
+      function confettiTick() {
+        cctx.clearRect(0, 0, confettiCv.width, confettiCv.height);
+        confettiPieces = confettiPieces.filter(function (p) { return p.y < confettiCv.height + 30; });
+        confettiPieces.forEach(function (p) { p.x += p.vx; p.y += p.vy; p.rot += p.vr; cctx.save(); cctx.translate(p.x, p.y); cctx.rotate(p.rot); cctx.fillStyle = p.color; cctx.fillRect(-p.w / 2, -p.h / 2, p.w, p.h); cctx.restore(); });
+        if (confettiPieces.length) confettiRaf = requestAnimationFrame(confettiTick); else { confettiRaf = null; confettiCv.style.display = "none"; }
+      }
+      // canvas（あれば）：ゲーム内座標 800x560
+      var W = 800, H = 560, cv = document.getElementById("game"), ctx = cv ? cv.getContext("2d") : null, scale = 1;
+      function resize() { if (!cv) return; var dpr = Math.min(window.devicePixelRatio || 1, 2); scale = ((cv.clientWidth || W) * dpr) / W; var pw = Math.round(W * scale), ph = Math.round(H * scale); if (cv.width !== pw) { cv.width = pw; cv.height = ph; } }
+      if (cv) { if ("ResizeObserver" in window) new ResizeObserver(resize).observe(cv); else window.addEventListener("resize", resize); resize(); }
+      function toG(e) { var r = cv.getBoundingClientRect(); return { x: (e.clientX - r.left) / r.width * W, y: (e.clientY - r.top) / r.height * H }; }
+      function roundRect(x, y, w, h, r) { ctx.beginPath(); ctx.moveTo(x + r, y); ctx.arcTo(x + w, y, x + w, y + h, r); ctx.arcTo(x + w, y + h, x, y + h, r); ctx.arcTo(x, y + h, x, y, r); ctx.arcTo(x, y, x + w, y, r); ctx.closePath(); }
+      function floatText(list, x, y, text, col) { list.push({ x: x, y: y, text: text, col: col || "#e0457b", t: 0 }); }
+      function drawFloaters(list, dt) {
+        for (var i = list.length - 1; i >= 0; i--) { var f = list[i]; f.t += dt; if (f.t > 1.1) { list.splice(i, 1); continue; }
+          ctx.globalAlpha = Math.max(0, 1 - f.t); ctx.font = "800 26px " + FONT; ctx.textAlign = "center"; ctx.lineWidth = 5; ctx.strokeStyle = "#fff"; ctx.strokeText(f.text, f.x, f.y - f.t * 30); ctx.fillStyle = f.col; ctx.fillText(f.text, f.x, f.y - f.t * 30); }
+        ctx.globalAlpha = 1;
+      }
+      document.addEventListener("pointerdown", ensureAudio, { capture: true });
+      /* ===== ゲーム本体 ===== */
+
+      var BEST_KEY = "pipe-best-v1";
+      var SIZES = [4, 4, 5, 5, 6, 6];
+      var N_ = 1, E_ = 2, S_ = 4, W_ = 8, DV = [[-1, 0, 1, 4], [0, 1, 2, 8], [1, 0, 4, 1], [0, -1, 8, 2]];
+      var pg = document.getElementById("pg"), tapNum = document.getElementById("tapNum"), titleEl = document.getElementById("title"), msg = document.getElementById("msg");
+      var best = loadBest(BEST_KEY, { taps: null });
+      var qi = 0, n, cells, src, dst, taps = 0, total = 0, par = 0, totalPar = 0, busy = false, idleT, flower;
+      function rot(m) { return ((m << 1) | (m >> 3)) & 15; }
+      function rotK(m, k) { for (var i = 0; i < k; i++) m = rot(m); return m; }
+      function shuffle(a) { for (var i = a.length - 1; i > 0; i--) { var j = Math.floor(Math.random() * (i + 1)), t = a[i]; a[i] = a[j]; a[j] = t; } return a; }
+      function makePath() {
+        for (var tries = 0; tries < 500; tries++) {
+          var r0 = Math.floor(Math.random() * n), path = [[r0, 0]], seen = {}; seen[r0 + ",0"] = 1;
+          var ok = (function walk() {
+            var cur = path[path.length - 1];
+            if (cur[1] === n - 1 && path.length >= n + 2 && Math.random() < 0.6) return true;
+            var dirs = shuffle([0, 1, 2, 3]);
+            for (var i = 0; i < 4; i++) { var d = DV[dirs[i]], nr = cur[0] + d[0], nc = cur[1] + d[1]; if (nr < 0 || nc < 0 || nr >= n || nc >= n || seen[nr + "," + nc]) continue; seen[nr + "," + nc] = 1; path.push([nr, nc]); if (walk()) return true; path.pop(); delete seen[nr + "," + nc]; }
+            return false;
+          })();
+          if (ok && path.length <= n * n * 0.7) return path;
+        }
+      }
+      function ask() {
+        n = SIZES[qi]; busy = false; taps = 0; tapNum.textContent = "0"; msg.textContent = "";
+        titleEl.textContent = "もんだい " + (qi + 1) + " / " + SIZES.length;
+        var path = makePath(); src = path[0][0]; dst = path[path.length - 1][0];
+        cells = []; for (var r = 0; r < n; r++) { cells[r] = []; for (var c = 0; c < n; c++) cells[r][c] = null; }
+        path.forEach(function (p, i) {
+          var m = 0, prev = i ? path[i - 1] : [p[0], -1], next = i < path.length - 1 ? path[i + 1] : [p[0], n];
+          [prev, next].forEach(function (q) { DV.forEach(function (d) { if (q[0] === p[0] + d[0] && q[1] === p[1] + d[1]) m |= d[2]; }); });
+          cells[p[0]][p[1]] = { need: m, onPath: true };
+        });
+        var shapes = [5, 3, 3, 7];
+        for (r = 0; r < n; r++) for (c = 0; c < n; c++) if (!cells[r][c]) cells[r][c] = { need: rotK(shapes[Math.floor(Math.random() * 4)], Math.floor(Math.random() * 4)), onPath: false };
+        par = 0;
+        for (r = 0; r < n; r++) for (c = 0; c < n; c++) {
+          var cl = cells[r][c], k = Math.floor(Math.random() * 4); if (cl.onPath && k === 0) k = 1 + Math.floor(Math.random() * 3);
+          cl.base = cl.need; cl.rot = 0; cl.m = rotK(cl.need, k); cl.rot = k; cl.turns = 0;
+          if (cl.onPath) { var mm = cl.m, kk = 0; while (mm !== cl.need) { mm = rot(mm); kk++; } par += kk; }
+        }
+        totalPar += par; build(); flowCalc(); armIdle();
+      }
+      function pipeSvg(base) {
+        var s = '<svg viewBox="0 0 40 40" aria-hidden="true">', seg = { 1: "M20 20 V0", 2: "M20 20 H40", 4: "M20 20 V40", 8: "M20 20 H0" };
+        [1, 2, 4, 8].forEach(function (b) { if (base & b) s += '<path class="p" d="' + seg[b] + '" stroke-width="10" stroke-linecap="butt" fill="none"/>'; });
+        return s + '<circle class="hub" cx="20" cy="20" r="5"/></svg>';
+      }
+      function build() {
+        pg.innerHTML = ""; pg.classList.remove("win"); pg.style.gridTemplateColumns = "0.8fr repeat(" + n + ", 1fr) 0.8fr";
+        for (var r = 0; r < n; r++) {
+          var L = document.createElement("div"); L.className = "end"; L.textContent = r === src ? "🚰" : ""; pg.appendChild(L);
+          for (var c = 0; c < n; c++) (function (r, c) {
+            var cl = cells[r][c], b = document.createElement("button"); b.type = "button"; b.className = "pc"; b.setAttribute("aria-label", (r + 1) + "ぎょう " + (c + 1) + "れつの パイプ");
+            // もとの かたち（need）を k かい まわした むき で ひょうじ
+            b.innerHTML = pipeSvg(cl.base); cl.el = b; cl.deg = cl.rot * 90; b.firstChild.style.transform = "rotate(" + cl.deg + "deg)";
+            b.addEventListener("click", function () { turn(r, c); }); pg.appendChild(b);
+          })(r, c);
+          var R = document.createElement("div"); R.className = "end flower"; R.textContent = r === dst ? "🌱" : ""; if (r === dst) flower = R; pg.appendChild(R);
+        }
+      }
+      function turn(r, c) {
+        if (busy) return; ensureAudio(); var cl = cells[r][c];
+        cl.m = rot(cl.m); cl.deg += 90; cl.el.firstChild.style.transform = "rotate(" + cl.deg + "deg)";
+        taps++; total++; tapNum.textContent = String(taps); tone("triangle", 600, now(), 0.06, 0.05); noise(now(), 0.03, 0.08, 3000);
+        armIdle(); flowCalc(true);
+      }
+      function flowCalc(sound) {
+        var lit = {}, q = [];
+        if (cells[src][0].m & W_) { lit[src + ",0"] = 1; q.push([src, 0]); }
+        while (q.length) { var p = q.shift(), m = cells[p[0]][p[1]].m; DV.forEach(function (d) { if (!(m & d[2])) return; var nr = p[0] + d[0], nc = p[1] + d[1]; if (nr < 0 || nc < 0 || nr >= n || nc >= n || lit[nr + "," + nc]) return; if (cells[nr][nc].m & d[3]) { lit[nr + "," + nc] = 1; q.push([nr, nc]); } }); }
+        var cnt = 0; for (var r = 0; r < n; r++) for (var c = 0; c < n; c++) { var on = !!lit[r + "," + c]; cells[r][c].el.classList.toggle("lit", on); if (on) cnt++; }
+        if (sound && cnt) tone("sine", 300 + cnt * 30, now() + 0.05, 0.05, 0.08);
+        if (lit[dst + "," + (n - 1)] && (cells[dst][n - 1].m & E_)) win();
+      }
+      function win() {
+        busy = true; clearHint(); pg.classList.add("win"); flower.textContent = "🌷"; flower.classList.add("bloom");
+        var t = now(); noise(t, 0.6, 0.12, 900); tone("triangle", 1046.5, t + 0.2, 0.16, 0.2); tone("triangle", 1318.5, t + 0.3, 0.16, 0.2); tone("triangle", 1568, t + 0.4, 0.18, 0.4);
+        burstConfetti(40); msg.textContent = taps <= par + 2 ? "ぴったり！ はなが さいた！" : "みずが とどいた！ はなが さいた！";
+        qi++; setTimeout(function () { if (qi < SIZES.length) ask(); else finish(); }, 1900);
+      }
+      function finish() {
+        var isBest = best.taps === null || total < best.taps; if (isBest) { best.taps = total; saveBest(BEST_KEY, best); }
+        var stars = total <= totalPar * 1.3 + 4 ? 3 : total <= totalPar * 2 + 10 ? 2 : 1;
+        fanfare(); burstConfetti(100);
+        showResult({ cheer: "6つの はなが さいた！", stars: stars, detail: "まわした かず <span class='big'>" + total + "</span>（めやす " + totalPar + "）" + (isBest ? "<br>いちばん すくない きろく！" : "<br>いちばん すくない <span class='big'>" + best.taps + "</span>"), next: "もういちど" });
+      }
+      nextBtn.addEventListener("click", function () { qi = 0; total = 0; totalPar = 0; hideResult(); ask(); });
+      function clearHint() { clearTimeout(idleT); pg.querySelectorAll(".hint").forEach(function (e) { e.classList.remove("hint"); }); }
+      function armIdle() {
+        clearHint();
+        idleT = setTimeout(function () {
+          if (busy) return;
+          // じゃぐちから じゅんに たどって、さいしょに むきが ちがう みちの パイプ
+          for (var r = 0; r < n; r++) for (var c = 0; c < n; c++) { var cl = cells[r][c]; if (cl.onPath && cl.m !== cl.need && !cl.el.classList.contains("lit")) { cl.el.classList.add("hint"); msg.textContent = "てんせんの パイプを まわしてみよう"; return; } }
+        }, 10000);
+      }
+      window.__pipe = function () { var o = []; for (var r = 0; r < n; r++) for (var c = 0; c < n; c++) { var cl = cells[r][c]; if (cl.onPath) { var mm = cl.m, k = 0; while (mm !== cl.need) { mm = rot(mm); k++; } if (k) o.push([r, c, k]); } } return { todo: o, busy: busy, n: n, qi: qi }; };
+      ask();
+
+    })();
+    </script>
+    <script src="../../shared/back.js" defer></script>
+  </body>
+</html>
