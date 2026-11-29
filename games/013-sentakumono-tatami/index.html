@@ -1,0 +1,923 @@
+<!doctype html>
+<html lang="ja">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+    <meta name="color-scheme" content="light dark" />
+    <link rel="icon" href="data:," />
+    <title>せんたくもの たたみ</title>
+    <style>
+      :root {
+        --bg: #eaf4f8;
+        --panel: #ffffff;
+        --ink: #2b3a42;
+        --ink-soft: #5b7180;
+        --accent: #ff7a59;
+        --accent-dark: #d94f2a;
+        --teal: #2a9d8f;
+        --gold: #ffb703;
+        --mat: #d8edf5;
+        --line: #c8dde8;
+        --shadow: rgba(43, 58, 66, 0.16);
+      }
+      @media (prefers-color-scheme: dark) {
+        :root {
+          --bg: #13202b;
+          --panel: #1e2f3d;
+          --ink: #e9f2f6;
+          --ink-soft: #a9c0cc;
+          --accent: #ff8a6b;
+          --accent-dark: #ffa186;
+          --teal: #43c6b4;
+          --gold: #ffc233;
+          --mat: #274254;
+          --line: #38586e;
+          --shadow: rgba(0, 0, 0, 0.4);
+        }
+      }
+      * { box-sizing: border-box; }
+      [hidden] { display: none !important; }
+      html, body { height: 100%; }
+      body {
+        margin: 0;
+        background: var(--bg);
+        color: var(--ink);
+        font-family: "Hiragino Maru Gothic ProN", "Hiragino Sans", "Noto Sans JP", "Yu Gothic", sans-serif;
+        touch-action: manipulation;
+        -webkit-tap-highlight-color: transparent;
+        overflow: hidden;
+      }
+      button { font-family: inherit; cursor: pointer; }
+      .wrap { display: flex; flex-direction: column; height: 100vh; height: 100dvh; }
+
+      /* ===== 上部エリア（固定の高さ。盤面は絶対に動かない） ===== */
+      #hud {
+        flex: none;
+        height: 100px;
+        background: var(--panel);
+        border-bottom: 2px solid var(--line);
+        display: flex;
+        align-items: center;
+        padding: 8px 16px;
+        position: relative;
+        z-index: 3;
+      }
+      #hudTitle {
+        width: 100%;
+        text-align: center;
+        font-size: 30px;
+        font-weight: 800;
+        letter-spacing: 0.04em;
+      }
+      #hudGame { width: 100%; display: flex; align-items: center; gap: 10px; }
+      #counter {
+        font-size: 38px;
+        font-weight: 800;
+        font-variant-numeric: tabular-nums;
+        white-space: nowrap;
+        min-width: 108px;
+      }
+      #counter .pop { display: inline-block; animation: popNum 0.45s ease; }
+      @keyframes popNum {
+        0% { transform: scale(1); }
+        35% { transform: scale(1.45); color: var(--accent-dark); }
+        100% { transform: scale(1); }
+      }
+      #praise {
+        flex: 1;
+        text-align: center;
+        font-size: 20px;
+        font-weight: 800;
+        color: var(--accent-dark);
+        min-height: 28px;
+        line-height: 28px;
+        white-space: nowrap;
+        overflow: hidden;
+      }
+      #hudRight { display: flex; flex-direction: column; align-items: flex-end; gap: 2px; }
+      #timer { font-size: 17px; font-weight: 700; color: var(--ink-soft); font-variant-numeric: tabular-nums; }
+      #quitBtn {
+        min-height: 36px;
+        padding: 4px 14px;
+        font-size: 14px;
+        font-weight: 700;
+        color: var(--ink-soft);
+        background: transparent;
+        border: 2px solid var(--line);
+        border-radius: 999px;
+      }
+
+      /* ===== 盤面エリア ===== */
+      #boardWrap { flex: 1; position: relative; display: flex; flex-direction: column; min-height: 0; }
+
+      /* --- スタート画面 --- */
+      #startScreen { flex: 1; overflow-y: auto; padding: 18px 16px 28px; }
+      .startInner { max-width: 520px; margin: 0 auto; }
+      .howto {
+        text-align: center;
+        font-size: 17px;
+        font-weight: 700;
+        margin: 2px 0 18px;
+        line-height: 1.6;
+      }
+      .modeBtn {
+        width: 100%;
+        min-height: 68px;
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        gap: 10px;
+        padding: 12px 20px;
+        background: var(--panel);
+        border: 3px solid var(--teal);
+        border-radius: 18px;
+        color: var(--ink);
+        box-shadow: 0 3px 0 var(--shadow);
+      }
+      .modeBtn.hard { border-color: var(--accent); }
+      .modeBtn .modeName { font-size: 27px; font-weight: 800; }
+      .modeBtn .modeSub { font-size: 15px; font-weight: 700; color: var(--ink-soft); }
+      .modeBtn:active { transform: translateY(2px); box-shadow: none; }
+      .bestLine { font-size: 14px; color: var(--ink-soft); margin: 7px 4px 18px; font-variant-numeric: tabular-nums; }
+      .parentCard {
+        margin-top: 8px;
+        background: var(--panel);
+        border: 2px solid var(--line);
+        border-radius: 16px;
+        padding: 16px 18px;
+        font-size: 14px;
+        line-height: 1.75;
+      }
+      .parentCard h2 { font-size: 16px; margin: 0 0 8px; }
+      .parentCard p { margin: 0 0 8px; }
+      .parentCard p:last-child { margin-bottom: 0; }
+
+      /* --- ゲーム画面 --- */
+      #gameScreen { flex: 1; display: flex; gap: 10px; padding: 12px; min-height: 0; }
+      #stage {
+        flex: 1;
+        background: var(--mat);
+        border-radius: 20px;
+        position: relative;
+        overflow: hidden;
+        min-width: 0;
+      }
+      #stage svg { width: 100%; height: 100%; display: block; user-select: none; -webkit-user-select: none; }
+      #stageSvg { position: absolute; inset: 0; }
+      #hitBtn {
+        position: absolute;
+        background: transparent;
+        border: none;
+        padding: 0;
+        margin: 0;
+        z-index: 4;
+        cursor: pointer;
+      }
+      #stage .enter { animation: enterIn 0.35s ease; transform-origin: center; }
+      @keyframes enterIn { from { opacity: 0; transform: scale(0.92); } to { opacity: 1; transform: scale(1); } }
+      #stage .shake { animation: shakeX 0.3s ease; }
+      @keyframes shakeX {
+        0%, 100% { transform: translateX(0); }
+        25% { transform: translateX(-6px); }
+        75% { transform: translateX(6px); }
+      }
+      .flapG { transition: transform 0.38s ease-in; transform-box: fill-box; }
+      .flap-next { animation: flapPulse 1.5s ease-in-out infinite; }
+      @keyframes flapPulse {
+        0%, 100% { filter: drop-shadow(0 0 0 rgba(255, 255, 255, 0)); }
+        50% { filter: drop-shadow(0 0 7px rgba(255, 255, 255, 0.95)) drop-shadow(0 0 3px rgba(255, 183, 3, 0.35)); }
+      }
+      .flap-next.hint { animation: hintPulse 0.8s ease-in-out infinite; }
+      @keyframes hintPulse {
+        0%, 100% { filter: drop-shadow(0 0 4px rgba(255, 183, 3, 0.75)); }
+        50% { filter: drop-shadow(0 0 15px rgba(255, 183, 3, 1)) drop-shadow(0 0 6px rgba(255, 150, 0, 0.85)); }
+      }
+
+      #pileWrap {
+        flex: none;
+        width: 78px;
+        background: var(--panel);
+        border: 2px solid var(--line);
+        border-radius: 20px;
+        display: flex;
+        flex-direction: column;
+        align-items: center;
+        padding: 8px 4px 10px;
+      }
+      .pileLabel { font-size: 11px; font-weight: 800; color: var(--ink-soft); text-align: center; line-height: 1.3; margin-bottom: 4px; }
+      #pile {
+        flex: 1;
+        width: 100%;
+        display: flex;
+        flex-direction: column-reverse;
+        justify-content: flex-start;
+        align-items: center;
+        gap: 3px;
+        overflow: hidden;
+      }
+      .pile-chip {
+        flex: none;
+        width: 54px;
+        height: 25px;
+        border-radius: 6px;
+        border: 2px solid;
+        box-shadow: inset 0 -5px 0 rgba(0, 0, 0, 0.10);
+      }
+      .ghost { position: fixed; z-index: 60; pointer-events: none; }
+      .ghost svg { width: 100%; height: 100%; display: block; }
+
+      /* --- 結果カード --- */
+      #resultCard {
+        position: absolute;
+        left: 50%;
+        top: 50%;
+        transform: translate(-50%, -50%);
+        width: min(88vw, 320px);
+        background: var(--panel);
+        border-radius: 22px;
+        box-shadow: 0 12px 32px var(--shadow);
+        padding: 18px 20px 16px;
+        text-align: center;
+        z-index: 20;
+      }
+      .stars { font-size: 42px; line-height: 1.1; letter-spacing: 0.08em; }
+      .stars .on { color: var(--gold); }
+      .stars .off { color: var(--line); }
+      .resRow {
+        display: flex;
+        justify-content: space-between;
+        align-items: baseline;
+        font-size: 17px;
+        font-weight: 700;
+        padding: 5px 6px;
+        border-bottom: 2px dashed var(--line);
+        font-variant-numeric: tabular-nums;
+      }
+      .resRow b { font-size: 22px; }
+      .resBest {
+        margin-top: 10px;
+        font-size: 17px;
+        font-weight: 800;
+        color: var(--accent-dark);
+      }
+      .resBtns { display: flex; gap: 10px; margin-top: 14px; }
+      .resBtns button {
+        flex: 1;
+        min-height: 52px;
+        font-size: 19px;
+        font-weight: 800;
+        border-radius: 14px;
+        border: 3px solid var(--teal);
+        background: var(--teal);
+        color: #fff;
+      }
+      .resBtns button.sub { background: var(--panel); color: var(--ink); border-color: var(--line); }
+      .resBtns button:active { transform: translateY(2px); }
+
+      #confetti { position: absolute; inset: 0; overflow: hidden; pointer-events: none; z-index: 15; }
+      .confetti-piece { position: absolute; top: -18px; border-radius: 2px; animation-name: confFall; animation-timing-function: linear; animation-fill-mode: forwards; }
+      @keyframes confFall {
+        to { transform: translateY(88vh) rotate(620deg); }
+      }
+
+      @media (prefers-reduced-motion: reduce) {
+        .flap-next, .flap-next.hint, #stage .enter, #counter .pop { animation: none; }
+        .flap-next.hint { filter: drop-shadow(0 0 10px rgba(255, 183, 3, 0.95)); }
+        .flapG { transition-duration: 0.05s; }
+      }
+    </style>
+  </head>
+  <body>
+    <div class="wrap">
+      <!-- 上部エリア：高さ固定 -->
+      <div id="hud">
+        <div id="hudTitle">せんたくもの たたみ</div>
+        <div id="hudGame" hidden>
+          <div id="counter"><span id="countNum">0</span> / <span id="countTotal">5</span></div>
+          <div id="praise"></div>
+          <div id="hudRight">
+            <div id="timer">0:00</div>
+            <button id="quitBtn" type="button">もどる</button>
+          </div>
+        </div>
+      </div>
+
+      <main id="boardWrap">
+        <!-- スタート画面 -->
+        <section id="startScreen">
+          <div class="startInner">
+            <p class="howto">ひかってる ところを おすと<br />ぱたんと たためるよ</p>
+
+            <button class="modeBtn" id="normalBtn" type="button">
+              <span class="modeName">ふつう</span>
+              <span class="modeSub">5まい たたむ</span>
+            </button>
+            <p class="bestLine" id="bestNormal">きろく： なし</p>
+
+            <button class="modeBtn hard" id="hardBtn" type="button">
+              <span class="modeName">むずかしい</span>
+              <span class="modeSub">8まい たたむ</span>
+            </button>
+            <p class="bestLine" id="bestHard">きろく： なし</p>
+
+            <div class="parentCard">
+              <h2>保護者の方へ（教育的観点）</h2>
+              <p>この遊びでは、やさしく光っている部分を順番にタップして、タオルやTシャツなどの洗濯物をたたんでいきます。「袖を先に折ってから、半分にたたむ」といった手順を追う経験は、物事の順序を理解する力につながります。</p>
+              <p>大きな部分を狙ってタップする操作は、手指の運動や目と手の協調を育てます。たたみ終わった洗濯物が端に山になって積み上がっていく様子は、「片付けると気持ちよくなる」という生活習慣への関心にもつながるはずです。</p>
+              <p>間違った場所をタップしても、音と小さな揺れだけで叱る要素はありません。制限時間もないので、お子さんのペースで繰り返し遊べます。「むずかしい」モードでは枚数と手順が増え、合計タイムと星ランクで大人の方も一緒に楽しめます。</p>
+            </div>
+          </div>
+        </section>
+
+        <!-- ゲーム画面 -->
+        <section id="gameScreen" hidden>
+          <div id="stage" aria-label="せんたくもの">
+            <div id="stageSvg"></div>
+            <button id="hitBtn" type="button" aria-label="たたむ ところ" hidden></button>
+          </div>
+          <div id="pileWrap">
+            <div class="pileLabel">たたんだ<br />もの</div>
+            <div id="pile"></div>
+          </div>
+        </section>
+
+        <div id="confetti"></div>
+
+        <!-- 結果カード -->
+        <div id="resultCard" hidden>
+          <div class="stars" id="resStars"></div>
+          <div class="resRow"><span>じかん</span><b id="resTime">0:00</b></div>
+          <div class="resRow"><span>まちがい</span><b id="resMiss">0</b></div>
+          <div class="resBest" id="resBest" hidden>きろく こうしん！</div>
+          <div class="resBtns">
+            <button id="againBtn" type="button">もういちど</button>
+            <button id="homeBtn" type="button" class="sub">もどる</button>
+          </div>
+        </div>
+      </main>
+    </div>
+
+    <script>
+      "use strict";
+      const $ = (s) => document.querySelector(s);
+      const REDUCED = window.matchMedia("(prefers-reduced-motion: reduce)");
+
+      /* ============================================================
+         星ランクの基準（合計タイムとミスタップ数）
+         ふつう:     星3 = 60秒以内 かつ ミス3回以内
+                     星2 = 120秒以内 かつ ミス8回以内
+         むずかしい: 星3 = 100秒以内 かつ ミス5回以内
+                     星2 = 200秒以内 かつ ミス12回以内
+         ============================================================ */
+      const STAR_RULES = {
+        normal: { s3: { t: 60, m: 3 }, s2: { t: 120, m: 8 }, count: 5 },
+        hard:   { s3: { t: 100, m: 5 }, s2: { t: 200, m: 12 }, count: 8 }
+      };
+      const BEST_KEY = "sentakumono-tatami-best-v1-";
+
+      /* ---------- SVG部品ヘルパー ---------- */
+      function rect(x, y, w, h, fill, rx, op) {
+        return '<rect x="' + x + '" y="' + y + '" width="' + w + '" height="' + h + '" rx="' + (rx || 0) + '" fill="' + fill + '"' + (op != null ? ' opacity="' + op + '"' : "") + "/>";
+      }
+      function line(x1, y1, x2, y2, stroke, w, dash, op) {
+        return '<line x1="' + x1 + '" y1="' + y1 + '" x2="' + x2 + '" y2="' + y2 + '" stroke="' + stroke + '" stroke-width="' + (w || 2) + '"' + (dash ? ' stroke-dasharray="5 4"' : "") + ' stroke-linecap="round"' + (op != null ? ' opacity="' + op + '"' : "") + "/>";
+      }
+      function poly(points, fill, op) {
+        return '<polygon points="' + points + '" fill="' + fill + '"' + (op != null ? ' opacity="' + op + '"' : "") + "/>";
+      }
+      function shadow(cx, cy) {
+        return '<ellipse cx="' + cx + '" cy="' + cy + '" rx="54" ry="7" fill="rgba(60,50,30,0.10)"/>';
+      }
+      function dots(xs, ys, r, fill, op) {
+        let s = "";
+        ys.forEach((y) => xs.forEach((x) => { s += '<circle cx="' + x + '" cy="' + y + '" r="' + r + '" fill="' + fill + '" opacity="' + op + '"/>'; }));
+        return s;
+      }
+      function hitRect(t) {
+        return '<rect x="' + t[0] + '" y="' + t[1] + '" width="' + t[2] + '" height="' + t[3] + '" fill="#ffffff" fill-opacity="0.01"/>';
+      }
+
+      /* ---------- 洗濯物の定義（段階ごとに body / 次に折れる flap / 折り方） ---------- */
+      const GARMENTS = {
+        /* タオル：2手順 */
+        towel: {
+          steps: 2,
+          stages: [
+            {
+              bbox: [45, 55, 110, 90], flip: "up", target: [30, 90, 140, 68],
+              body: (c) => shadow(100, 150) + rect(45, 55, 110, 90, c.main, 9) + rect(45, 67, 110, 8, c.accent, 0, 0.85) + rect(45, 79, 110, 4, c.accent, 0, 0.45),
+              flap: (c) => rect(45, 100, 110, 45, c.light, 9) + rect(45, 126, 110, 8, c.accent, 0, 0.85) + line(45, 100, 155, 100, c.dark, 2, true)
+            },
+            {
+              bbox: [45, 55, 110, 45], flip: "left", target: [90, 43, 78, 68],
+              body: (c) => shadow(100, 108) + rect(45, 59, 110, 45, c.dark, 9) + rect(45, 55, 110, 45, c.light, 9) + rect(45, 66, 110, 7, c.accent, 0, 0.85) + line(45, 99, 155, 99, c.dark, 2, false, 0.5),
+              flap: (c) => rect(100, 55, 55, 45, c.main, 9) + line(100, 57, 100, 98, c.dark, 2, true)
+            },
+            {
+              bbox: [45, 55, 55, 45], flip: null, target: null,
+              body: (c) => shadow(72, 108) + rect(45, 59, 55, 45, c.dark, 8) + rect(45, 55, 55, 45, c.main, 8) + rect(51, 61, 43, 33, c.light, 6, 0.55) + rect(45, 66, 55, 6, c.accent, 0, 0.8),
+              flap: null
+            }
+          ]
+        },
+        /* ハンカチ：3手順 */
+        hanky: {
+          steps: 3,
+          stages: [
+            {
+              bbox: [40, 40, 120, 120], flip: "up", target: [26, 90, 148, 82],
+              body: (c) => shadow(100, 166) + rect(40, 40, 120, 120, c.main, 10) +
+                '<rect x="49" y="49" width="102" height="102" rx="7" fill="none" stroke="' + c.accent + '" stroke-width="3"/>' +
+                dots([68, 94, 120, 146], [62, 84], 3.5, c.accent, 0.8),
+              flap: (c) => rect(40, 100, 120, 60, c.light, 10) + dots([68, 94, 120, 146], [118, 140], 3.5, c.accent, 0.8) + line(40, 100, 160, 100, c.dark, 2, true)
+            },
+            {
+              bbox: [40, 40, 120, 60], flip: "left", target: [90, 30, 80, 82],
+              body: (c) => shadow(100, 108) + rect(40, 44, 120, 60, c.dark, 9) + rect(40, 40, 120, 60, c.light, 9) + rect(48, 93, 104, 4, c.accent, 2, 0.7),
+              flap: (c) => rect(100, 40, 60, 60, c.main, 9) + dots([114, 138], [58, 80], 3.5, c.accent, 0.8) + line(100, 42, 100, 98, c.dark, 2, true)
+            },
+            {
+              bbox: [40, 40, 60, 60], flip: "up", target: [28, 62, 84, 48],
+              body: (c) => shadow(70, 108) + rect(40, 44, 60, 60, c.dark, 8) + rect(40, 40, 60, 60, c.main, 8) + dots([56, 82], [54], 3.5, c.accent, 0.8),
+              flap: (c) => rect(40, 70, 60, 30, c.light, 8) + line(40, 70, 100, 70, c.dark, 2, true)
+            },
+            {
+              bbox: [40, 40, 60, 30], flip: null, target: null,
+              body: (c) => shadow(70, 78) + rect(40, 43, 60, 30, c.dark, 7) + rect(40, 40, 60, 30, c.light, 7) +
+                '<rect x="47" y="46" width="46" height="18" rx="4" fill="none" stroke="' + c.accent + '" stroke-width="2"/>',
+              flap: null
+            }
+          ]
+        },
+        /* Tシャツ：3手順（みぎのそで→ひだりのそで→はんぶん） */
+        shirt: {
+          steps: 3,
+          stages: [
+            {
+              bbox: [38, 70, 124, 92], flip: "left", target: [120, 58, 54, 66],
+              body: (c) => shadow(100, 168) +
+                '<path d="M70 70 L38 84 L48 113 L70 101 L70 162 L130 162 L130 101 L152 113 L162 84 L130 70 Q100 88 70 70 Z" fill="' + c.main + '"/>' +
+                '<path d="M84 71 Q100 85 116 71" fill="none" stroke="' + c.dark + '" stroke-width="4" stroke-linecap="round"/>' +
+                rect(70, 138, 60, 9, c.accent, 0, 0.85),
+              flap: (c) => poly("130,70 162,84 152,113 130,101", c.light) + line(130, 72, 130, 99, c.dark, 2, true)
+            },
+            {
+              bbox: [38, 70, 92, 92], flip: "right", target: [26, 58, 54, 66],
+              body: (c) => shadow(84, 168) +
+                '<path d="M70 70 L38 84 L48 113 L70 101 L70 162 L130 162 L130 70 Q100 88 70 70 Z" fill="' + c.main + '"/>' +
+                poly("130,70 98,84 108,113 130,101", c.dark, 0.5) +
+                '<path d="M84 71 Q100 85 116 71" fill="none" stroke="' + c.dark + '" stroke-width="4" stroke-linecap="round"/>' +
+                rect(70, 138, 60, 9, c.accent, 0, 0.85),
+              flap: (c) => poly("70,70 38,84 48,113 70,101", c.light) + line(70, 72, 70, 99, c.dark, 2, true)
+            },
+            {
+              bbox: [70, 70, 60, 92], flip: "up", target: [58, 106, 84, 66],
+              body: (c) => shadow(100, 168) +
+                '<path d="M70 70 L70 162 L130 162 L130 70 Q100 88 70 70 Z" fill="' + c.main + '"/>' +
+                poly("70,70 102,84 92,113 70,101", c.dark, 0.45) + poly("130,70 98,84 108,113 130,101", c.dark, 0.45) +
+                '<path d="M84 71 Q100 85 116 71" fill="none" stroke="' + c.dark + '" stroke-width="4" stroke-linecap="round"/>',
+              flap: (c) => rect(70, 116, 60, 46, c.light, 0) + rect(70, 138, 60, 9, c.accent, 0, 0.85) + line(70, 116, 130, 116, c.dark, 2, true)
+            },
+            {
+              bbox: [70, 70, 60, 46], flip: null, target: null,
+              body: (c) => shadow(100, 124) + rect(70, 74, 60, 46, c.dark, 7) + rect(70, 70, 60, 46, c.main, 7) + rect(70, 104, 60, 7, c.light, 0, 0.8) +
+                '<path d="M86 72 Q100 82 114 72" fill="none" stroke="' + c.dark + '" stroke-width="3" stroke-linecap="round"/>',
+              flap: null
+            }
+          ]
+        },
+        /* ズボン：3手順（あしをそろえる→はんぶん→もうはんぶん） */
+        pants: {
+          steps: 3,
+          stages: [
+            {
+              bbox: [62, 42, 76, 122], flip: "left", target: [92, 32, 58, 142],
+              body: (c) => shadow(100, 170) +
+                '<path d="M62 42 L138 42 L134 164 L104 164 L100 88 L96 164 L66 164 Z" fill="' + c.main + '"/>' +
+                rect(62, 42, 76, 24, c.dark, 5) + line(72, 76, 70, 156, c.accent, 2, false, 0.5),
+              flap: (c) => poly("100,42 138,42 134,164 104,164 100,88", c.light) + rect(100, 42, 38, 24, c.dark, 0, 0.9) + line(128, 76, 130, 156, c.accent, 2, false, 0.5) + line(100, 44, 100, 88, c.dark, 2, true)
+            },
+            {
+              bbox: [62, 42, 38, 122], flip: "up", target: [54, 106, 54, 68],
+              body: (c) => shadow(81, 170) +
+                '<path d="M62 42 L100 42 L96 164 L66 164 Z" fill="' + c.main + '"/>' +
+                rect(62, 42, 38, 24, c.dark, 5) + line(93, 72, 92, 158, c.dark, 2, false, 0.5),
+              flap: (c) => rect(66, 116, 30, 48, c.light, 0) + line(66, 116, 96, 116, c.dark, 2, true)
+            },
+            {
+              bbox: [62, 42, 38, 74], flip: "up", target: [54, 80, 54, 46],
+              body: (c) => shadow(81, 124) +
+                '<path d="M62 42 L100 42 L97 116 L65 116 Z" fill="' + c.main + '"/>' +
+                rect(62, 42, 38, 24, c.dark, 5),
+              flap: (c) => rect(66, 90, 30, 26, c.light, 0) + line(66, 90, 96, 90, c.dark, 2, true)
+            },
+            {
+              bbox: [62, 42, 38, 48], flip: null, target: null,
+              body: (c) => shadow(81, 98) + rect(62, 46, 38, 48, c.dark, 6) + rect(62, 42, 38, 48, c.main, 6) + rect(62, 42, 38, 15, c.dark, 6),
+              flap: null
+            }
+          ]
+        }
+      };
+
+      const PALETTES = [
+        { main: "#f6a8b8", dark: "#d97b92", light: "#fbc9d5", accent: "#fff3f6" },
+        { main: "#8ec9e8", dark: "#5ea3cf", light: "#c2e3f5", accent: "#ffffff" },
+        { main: "#ffd166", dark: "#dfa63c", light: "#ffe19e", accent: "#fff7e0" },
+        { main: "#9ed6a5", dark: "#6fb57b", light: "#c6eacc", accent: "#f2fbf2" },
+        { main: "#f49f6a", dark: "#d97c40", light: "#ffc49c", accent: "#fff1e6" },
+        { main: "#7fd1c0", dark: "#4aa892", light: "#b0e7da", accent: "#eafffa" }
+      ];
+      const PRAISES = ["できた！", "じょうず！", "すごい！", "そのちょうし！", "きれいに たためた！"];
+
+      /* ---------- 音（Web Audio・タップ起点で初期化） ---------- */
+      let actx = null, master = null, noiseBuf = null;
+      function ensureAudio() {
+        try {
+          if (!actx) {
+            const AC = window.AudioContext || window.webkitAudioContext;
+            if (!AC) return;
+            actx = new AC();
+            master = actx.createGain();
+            master.gain.value = 0.5;
+            master.connect(actx.destination);
+            noiseBuf = actx.createBuffer(1, actx.sampleRate * 0.3, actx.sampleRate);
+            const d = noiseBuf.getChannelData(0);
+            for (let i = 0; i < d.length; i++) d[i] = Math.random() * 2 - 1;
+          }
+          if (actx.state === "suspended") actx.resume();
+        } catch (e) { /* 音が出ない環境でも遊べる */ }
+      }
+      function toneAt(freq, dur, type, vol, when, slideTo) {
+        if (!actx) return;
+        const t = when || actx.currentTime;
+        const o = actx.createOscillator(), g = actx.createGain();
+        o.type = type || "sine";
+        o.frequency.setValueAtTime(freq, t);
+        if (slideTo) o.frequency.exponentialRampToValueAtTime(slideTo, t + dur);
+        g.gain.setValueAtTime(vol, t);
+        g.gain.exponentialRampToValueAtTime(0.001, t + dur);
+        o.connect(g); g.connect(master);
+        o.start(t); o.stop(t + dur + 0.02);
+      }
+      /* 布の「パタン」：ノイズの柔らかい破裂＋低い丸い音。stepが進むほど少し高くなる */
+      function patanSound(step) {
+        if (!actx) return;
+        const t = actx.currentTime;
+        const mult = Math.pow(2, Math.min(step, 14) / 12);
+        const src = actx.createBufferSource(); src.buffer = noiseBuf;
+        const f = actx.createBiquadFilter(); f.type = "lowpass"; f.frequency.value = 850 * mult;
+        const g = actx.createGain();
+        g.gain.setValueAtTime(0.20, t);
+        g.gain.exponentialRampToValueAtTime(0.001, t + 0.10);
+        src.connect(f); f.connect(g); g.connect(master);
+        src.start(t); src.stop(t + 0.12);
+        toneAt(150 * mult, 0.11, "sine", 0.14, t);
+      }
+      function missSound() { toneAt(175, 0.09, "triangle", 0.06, null, 135); }
+      function completeSound(itemIdx) {
+        if (!actx) return;
+        const t = actx.currentTime;
+        const mult = Math.pow(2, Math.min(itemIdx, 8) / 12);
+        [523.25, 659.25, 783.99].forEach((fr, i) => toneAt(fr * mult, 0.16, "triangle", 0.16, t + i * 0.085));
+      }
+      function fanfareSound() {
+        if (!actx) return;
+        const t = actx.currentTime;
+        [523.25, 659.25, 783.99, 1046.5].forEach((fr, i) => toneAt(fr, i === 3 ? 0.5 : 0.22, "triangle", 0.18, t + i * 0.12));
+        toneAt(1318.5, 0.5, "sine", 0.10, t + 0.48);
+      }
+
+      /* ---------- ベスト記録（モード別・保存できない環境ではその場限り） ---------- */
+      const memBest = {};
+      function loadBest(m) {
+        try {
+          const v = localStorage.getItem(BEST_KEY + m);
+          if (v) return JSON.parse(v);
+        } catch (e) { /* 保存できない環境 */ }
+        return memBest[m] || null;
+      }
+      function saveBest(m, b) {
+        memBest[m] = b;
+        try { localStorage.setItem(BEST_KEY + m, JSON.stringify(b)); } catch (e) { /* その場限り */ }
+      }
+      function fmt(sec) {
+        sec = Math.max(0, Math.floor(sec));
+        return Math.floor(sec / 60) + ":" + String(sec % 60).padStart(2, "0");
+      }
+      function bestText(b) {
+        return b ? "きろく： " + fmt(b.t) + " ・ まちがい " + b.m + "かい" : "きろく： なし";
+      }
+      function updateBestsUI() {
+        $("#bestNormal").textContent = bestText(loadBest("normal"));
+        $("#bestHard").textContent = bestText(loadBest("hard"));
+      }
+
+      /* ---------- ゲーム状態 ---------- */
+      const stageEl = $("#stage"), stageSvgEl = $("#stageSvg"), pileEl = $("#pile"), hitBtn = $("#hitBtn");
+      let viewT = { s: 1, tx: 0, ty: 0 };
+      let mode = "normal";
+      let items = [], idx = 0, stageIdx = 0;
+      let misses = 0, foldsDone = 0;
+      let playing = false, animating = false, finished = false;
+      let startAt = 0, timerInt = null, hintTO = null, praiseTO = null;
+
+      function shuffle(a) {
+        for (let i = a.length - 1; i > 0; i--) {
+          const j = Math.floor(Math.random() * (i + 1));
+          const tmp = a[i]; a[i] = a[j]; a[j] = tmp;
+        }
+        return a;
+      }
+      function makeItems(m) {
+        let types;
+        if (m === "normal") {
+          types = shuffle(["towel", "hanky", "shirt", "pants"]);
+          types.push(["towel", "hanky", "shirt", "pants"][Math.floor(Math.random() * 4)]);
+        } else {
+          /* むずかしい：手順の多い洗濯物を多めに8枚 */
+          types = shuffle(["shirt", "pants", "hanky", "shirt", "pants", "hanky", "towel", "pants"]);
+        }
+        const order = shuffle(PALETTES.map((_, i) => i));
+        return types.map((t, i) => ({ type: t, colors: PALETTES[order[i % order.length]] }));
+      }
+
+      function currentStage() { return GARMENTS[items[idx].type].stages[stageIdx]; }
+
+      function renderStage() {
+        const item = items[idx], st = currentStage(), c = item.colors;
+        const bw = st.bbox[2], bh = st.bbox[3];
+        const cx = st.bbox[0] + bw / 2, cy = st.bbox[1] + bh / 2;
+        const s = Math.min(1.75, 132 / Math.max(bw, bh));
+        const tx = (100 - s * cx).toFixed(1), ty = (106 - s * cy).toFixed(1);
+        viewT = { s: s, tx: parseFloat(tx), ty: parseFloat(ty) };
+        let html = '<svg viewBox="0 0 200 200" class="enter" aria-hidden="true"><g transform="translate(' + tx + " " + ty + ") scale(" + s.toFixed(3) + ')">';
+        html += st.body(c);
+        if (st.flap) {
+          html += '<g class="flapG flap-next" id="curFlap">' + st.flap(c) + hitRect(st.target) + "</g>";
+        }
+        html += "</g></svg>";
+        stageSvgEl.innerHTML = html;
+        positionHit();
+      }
+
+      /* 当たり判定ボタンを、次にたたむ部分の真上に置く（SVGの meet 配置に合わせる） */
+      function positionHit() {
+        const st = items.length ? currentStage() : null;
+        if (!st || !st.target) { hitBtn.hidden = true; return; }
+        const W = stageEl.clientWidth, H = stageEl.clientHeight;
+        if (!W || !H) { hitBtn.hidden = true; return; }
+        const disp = Math.min(W, H), offX = (W - disp) / 2, offY = (H - disp) / 2;
+        const x0 = viewT.tx + viewT.s * st.target[0], y0 = viewT.ty + viewT.s * st.target[1];
+        const w = viewT.s * st.target[2], h = viewT.s * st.target[3];
+        hitBtn.style.left = (offX + (x0 / 200) * disp) + "px";
+        hitBtn.style.top = (offY + (y0 / 200) * disp) + "px";
+        hitBtn.style.width = ((w / 200) * disp) + "px";
+        hitBtn.style.height = ((h / 200) * disp) + "px";
+        hitBtn.hidden = false;
+      }
+      window.addEventListener("resize", positionHit);
+
+      function resetHintTimer() {
+        if (hintTO) { clearTimeout(hintTO); hintTO = null; }
+        if (!playing || finished) return;
+        hintTO = setTimeout(() => {
+          const f = document.getElementById("curFlap");
+          if (f && playing && !finished) f.classList.add("hint");
+        }, 7000);
+      }
+
+      function setPraise(text) {
+        const p = $("#praise");
+        p.textContent = text;
+        if (praiseTO) clearTimeout(praiseTO);
+        if (text) praiseTO = setTimeout(() => { p.textContent = ""; }, 1800);
+      }
+
+      function updateCounter(pop) {
+        const n = $("#countNum");
+        n.textContent = idx;
+        if (pop && !REDUCED.matches) {
+          n.classList.remove("pop");
+          void n.offsetWidth;
+          n.classList.add("pop");
+        }
+      }
+
+      function startTimer() {
+        startAt = performance.now();
+        const tick = () => { $("#timer").textContent = fmt((performance.now() - startAt) / 1000); };
+        tick();
+        timerInt = setInterval(tick, 250);
+      }
+      function stopTimer() { if (timerInt) { clearInterval(timerInt); timerInt = null; } }
+
+      function startGame(m) {
+        ensureAudio();
+        mode = m;
+        items = makeItems(m);
+        idx = 0; stageIdx = 0; misses = 0; foldsDone = 0;
+        playing = true; animating = false; finished = false;
+        pileEl.innerHTML = "";
+        $("#countTotal").textContent = items.length;
+        $("#hudTitle").hidden = true;
+        $("#hudGame").hidden = false;
+        $("#startScreen").hidden = true;
+        $("#resultCard").hidden = true;
+        $("#gameScreen").hidden = false;
+        setPraise("");
+        updateCounter(false);
+        renderStage();
+        startTimer();
+        resetHintTimer();
+      }
+
+      function showStart() {
+        playing = false; finished = false;
+        stopTimer();
+        if (hintTO) clearTimeout(hintTO);
+        $("#gameScreen").hidden = true;
+        $("#resultCard").hidden = true;
+        $("#hudGame").hidden = true;
+        $("#hudTitle").hidden = false;
+        $("#startScreen").hidden = false;
+        updateBestsUI();
+      }
+
+      const FLIP_STYLE = {
+        up:    { origin: "50% 0%",   tf: "scaleY(-1)" },
+        left:  { origin: "0% 50%",   tf: "scaleX(-1)" },
+        right: { origin: "100% 50%", tf: "scaleX(-1)" }
+      };
+
+      function doFold() {
+        const st = currentStage();
+        const flapEl = document.getElementById("curFlap");
+        if (!flapEl || !st.flip) return;
+        animating = true;
+        foldsDone++;
+        patanSound(foldsDone);
+        flapEl.classList.remove("hint");
+        flapEl.style.animation = "none";
+        const fs = FLIP_STYLE[st.flip];
+        flapEl.style.transformOrigin = fs.origin;
+        flapEl.style.transform = fs.tf;
+        setTimeout(() => {
+          stageIdx++;
+          if (stageIdx >= GARMENTS[items[idx].type].stages.length - 1) {
+            renderStage(); /* たたみ終わった形を見せてから山へ飛ばす */
+            completeItem();
+          } else {
+            renderStage();
+            animating = false;
+            resetHintTimer();
+          }
+        }, REDUCED.matches ? 70 : 420);
+      }
+
+      function doMiss() {
+        misses++;
+        missSound();
+        const svg = stageSvgEl.querySelector("svg");
+        if (svg && !REDUCED.matches) {
+          svg.classList.remove("shake");
+          void svg.getBoundingClientRect();
+          svg.classList.add("shake");
+        }
+      }
+
+      function addPileChip(item) {
+        const chip = document.createElement("div");
+        chip.className = "pile-chip";
+        chip.style.background = item.colors.main;
+        chip.style.borderColor = item.colors.dark;
+        pileEl.appendChild(chip);
+      }
+
+      function completeItem() {
+        const item = items[idx];
+        completeSound(idx);
+        flyToPile(item, () => {
+          idx++;
+          updateCounter(true);
+          if (idx >= items.length) {
+            finishSet();
+          } else {
+            stageIdx = 0;
+            renderStage();
+            animating = false;
+            setPraise(PRAISES[Math.floor(Math.random() * PRAISES.length)]);
+            resetHintTimer();
+          }
+        });
+      }
+
+      function flyToPile(item, done) {
+        const svgEl = stageSvgEl.querySelector("svg");
+        if (REDUCED.matches || !svgEl || !svgEl.animate) { addPileChip(item); done(); return; }
+        const r1 = svgEl.getBoundingClientRect();
+        const r2 = pileEl.getBoundingClientRect();
+        const ghost = document.createElement("div");
+        ghost.className = "ghost";
+        ghost.style.left = r1.left + "px";
+        ghost.style.top = r1.top + "px";
+        ghost.style.width = r1.width + "px";
+        ghost.style.height = r1.height + "px";
+        ghost.appendChild(svgEl.cloneNode(true));
+        document.body.appendChild(ghost);
+        svgEl.style.visibility = "hidden";
+        const dx = r2.left + r2.width / 2 - (r1.left + r1.width / 2);
+        const dy = r2.top + r2.height - 34 - (r1.top + r1.height / 2);
+        const anim = ghost.animate(
+          [
+            { transform: "translate(0px, 0px) scale(1)", opacity: 1 },
+            { transform: "translate(" + dx + "px, " + dy + "px) scale(0.16)", opacity: 0.9 }
+          ],
+          { duration: 550, easing: "cubic-bezier(.3,.7,.4,1)" }
+        );
+        anim.onfinish = () => { ghost.remove(); addPileChip(item); done(); };
+      }
+
+      function starCount(sec, miss) {
+        const r = STAR_RULES[mode];
+        if (sec <= r.s3.t && miss <= r.s3.m) return 3;
+        if (sec <= r.s2.t && miss <= r.s2.m) return 2;
+        return 1;
+      }
+
+      function finishSet() {
+        playing = false; finished = true; animating = false;
+        stopTimer();
+        if (hintTO) clearTimeout(hintTO);
+        const sec = (performance.now() - startAt) / 1000;
+        const stars = starCount(sec, misses);
+        fanfareSound();
+        setPraise("ぜんぶ できた！");
+        /* ベスト判定：最速タイム、同タイムならミスが少ない方 */
+        const prev = loadBest(mode);
+        const isBest = !prev || sec < prev.t || (Math.abs(sec - prev.t) < 0.001 && misses < prev.m);
+        if (isBest) saveBest(mode, { t: Math.round(sec * 10) / 10, m: misses });
+        /* 結果カード */
+        let starHtml = "";
+        for (let i = 0; i < 3; i++) starHtml += '<span class="' + (i < stars ? "on" : "off") + '">★</span>';
+        $("#resStars").innerHTML = starHtml;
+        $("#resTime").textContent = fmt(sec);
+        $("#resMiss").textContent = misses;
+        $("#resBest").hidden = !isBest;
+        $("#resultCard").hidden = false;
+        launchConfetti();
+      }
+
+      function launchConfetti() {
+        if (REDUCED.matches) return;
+        const box = $("#confetti");
+        box.innerHTML = "";
+        const colors = ["#ff7a59", "#2a9d8f", "#ffb703", "#8ec9e8", "#f6a8b8", "#ffd166"];
+        for (let i = 0; i < 70; i++) {
+          const p = document.createElement("div");
+          p.className = "confetti-piece";
+          p.style.left = Math.random() * 100 + "%";
+          p.style.background = colors[i % colors.length];
+          p.style.width = 6 + Math.random() * 6 + "px";
+          p.style.height = 9 + Math.random() * 8 + "px";
+          p.style.animationDuration = 2.2 + Math.random() * 1.4 + "s";
+          p.style.animationDelay = Math.random() * 0.5 + "s";
+          box.appendChild(p);
+        }
+        setTimeout(() => { box.innerHTML = ""; }, 4200);
+      }
+
+      /* ---------- タップ判定 ---------- */
+      stageEl.addEventListener("pointerdown", (e) => {
+        ensureAudio();
+        if (!playing || finished || animating) return;
+        if (e.target === hitBtn) return; /* 正解側は click で処理する */
+        const flapEl = document.getElementById("curFlap");
+        if (flapEl) flapEl.classList.remove("hint");
+        resetHintTimer();
+        if (flapEl && flapEl.contains(e.target)) {
+          doFold();
+        } else {
+          doMiss();
+        }
+      });
+      /* 次にたたむ部分のボタン（タップ・キーボード共通） */
+      hitBtn.addEventListener("click", () => {
+        ensureAudio();
+        if (!playing || finished || animating) return;
+        const flapEl = document.getElementById("curFlap");
+        if (flapEl) flapEl.classList.remove("hint");
+        resetHintTimer();
+        doFold();
+      });
+
+      $("#normalBtn").addEventListener("click", () => startGame("normal"));
+      $("#hardBtn").addEventListener("click", () => startGame("hard"));
+      $("#againBtn").addEventListener("click", () => startGame(mode));
+      $("#homeBtn").addEventListener("click", showStart);
+      $("#quitBtn").addEventListener("click", showStart);
+
+      updateBestsUI();
+    </script>
+  </body>
+</html>
