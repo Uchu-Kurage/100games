@@ -420,6 +420,10 @@
       }
 
       /* ---------- 洗濯物の定義（段階ごとに body / 次に折れる flap / 折り方） ---------- */
+      /* body は次に折る flap の領域を含まない。含むと、flap がめくれた後も元の場所に
+         同じ部分が下地として残って見え、段階が切り替わる瞬間に消える違和感になる。
+         境界を横切る模様は「折る前に見えていた部分」だけを body / flap に振り分ける
+         （flap の下に隠れていた部分は描かない。flap の下端より下に見えていた厚みなどは flap 側に持たせる） */
       const GARMENTS = {
         /* タオル：2手順 */
         towel: {
@@ -427,13 +431,13 @@
           stages: [
             {
               bbox: [45, 55, 110, 90], flip: "up", target: [30, 90, 140, 68],
-              body: (c) => shadow(100, 150) + rect(45, 55, 110, 90, c.main, 9) + rect(45, 67, 110, 8, c.accent, 0, 0.85) + rect(45, 79, 110, 4, c.accent, 0, 0.45),
+              body: (c) => shadow(100, 150) + rect(45, 55, 110, 45, c.main, 9) + rect(45, 91, 110, 9, c.main, 0) + rect(45, 67, 110, 8, c.accent, 0, 0.85) + rect(45, 79, 110, 4, c.accent, 0, 0.45),
               flap: (c) => rect(45, 100, 110, 45, c.light, 9) + rect(45, 126, 110, 8, c.accent, 0, 0.85) + line(45, 100, 155, 100, c.dark, 2, true)
             },
             {
               bbox: [45, 55, 110, 45], flip: "left", target: [90, 43, 78, 68],
-              body: (c) => shadow(100, 108) + rect(45, 59, 110, 45, c.dark, 9) + rect(45, 55, 110, 45, c.light, 9) + rect(45, 66, 110, 7, c.accent, 0, 0.85) + line(45, 99, 155, 99, c.dark, 2, false, 0.5),
-              flap: (c) => rect(100, 55, 55, 45, c.main, 9) + line(100, 57, 100, 98, c.dark, 2, true)
+              body: (c) => shadow(100, 108) + rect(45, 59, 55, 45, c.dark, 9) + rect(92, 59, 8, 45, c.dark, 0) + rect(45, 55, 55, 45, c.light, 9) + rect(92, 55, 8, 45, c.light, 0) + rect(45, 66, 55, 7, c.accent, 0, 0.85) + line(45, 99, 100, 99, c.dark, 2, false, 0.5),
+              flap: (c) => rect(100, 100, 55, 4, c.dark, 0) + rect(100, 55, 55, 45, c.main, 9) + line(100, 57, 100, 98, c.dark, 2, true)
             },
             {
               bbox: [45, 55, 55, 45], flip: null, target: null,
@@ -448,20 +452,20 @@
           stages: [
             {
               bbox: [40, 40, 120, 120], flip: "up", target: [26, 90, 148, 82],
-              body: (c) => shadow(100, 166) + rect(40, 40, 120, 120, c.main, 10) +
-                '<rect x="49" y="49" width="102" height="102" rx="7" fill="none" stroke="' + c.accent + '" stroke-width="3"/>' +
+              body: (c) => shadow(100, 166) + rect(40, 40, 120, 60, c.main, 10) + rect(40, 91, 120, 9, c.main, 0) +
+                '<path d="M49 100 L49 49 L151 49 L151 100" fill="none" stroke="' + c.accent + '" stroke-width="3" stroke-linejoin="round"/>' +
                 dots([68, 94, 120, 146], [62, 84], 3.5, c.accent, 0.8),
               flap: (c) => rect(40, 100, 120, 60, c.light, 10) + dots([68, 94, 120, 146], [118, 140], 3.5, c.accent, 0.8) + line(40, 100, 160, 100, c.dark, 2, true)
             },
             {
               bbox: [40, 40, 120, 60], flip: "left", target: [90, 30, 80, 82],
-              body: (c) => shadow(100, 108) + rect(40, 44, 120, 60, c.dark, 9) + rect(40, 40, 120, 60, c.light, 9) + rect(48, 93, 104, 4, c.accent, 2, 0.7),
-              flap: (c) => rect(100, 40, 60, 60, c.main, 9) + dots([114, 138], [58, 80], 3.5, c.accent, 0.8) + line(100, 42, 100, 98, c.dark, 2, true)
+              body: (c) => shadow(100, 108) + rect(40, 44, 60, 60, c.dark, 9) + rect(91, 44, 9, 60, c.dark, 0) + rect(40, 40, 60, 60, c.light, 9) + rect(91, 40, 9, 60, c.light, 0) + rect(48, 93, 52, 4, c.accent, 2, 0.7),
+              flap: (c) => rect(100, 100, 60, 4, c.dark, 0) + rect(100, 40, 60, 60, c.main, 9) + dots([114, 138], [58, 80], 3.5, c.accent, 0.8) + line(100, 42, 100, 98, c.dark, 2, true)
             },
             {
               bbox: [40, 40, 60, 60], flip: "up", target: [28, 62, 84, 48],
-              body: (c) => shadow(70, 108) + rect(40, 44, 60, 60, c.dark, 8) + rect(40, 40, 60, 60, c.main, 8) + dots([56, 82], [54], 3.5, c.accent, 0.8),
-              flap: (c) => rect(40, 70, 60, 30, c.light, 8) + line(40, 70, 100, 70, c.dark, 2, true)
+              body: (c) => shadow(70, 108) + rect(40, 44, 60, 30, c.dark, 8) + rect(40, 66, 60, 8, c.dark, 0) + rect(40, 40, 60, 30, c.main, 8) + rect(40, 62, 60, 8, c.main, 0) + dots([56, 82], [54], 3.5, c.accent, 0.8),
+              flap: (c) => rect(40, 100, 60, 4, c.dark, 0) + rect(40, 70, 60, 30, c.light, 8) + line(40, 70, 100, 70, c.dark, 2, true)
             },
             {
               bbox: [40, 40, 60, 30], flip: null, target: null,
@@ -478,7 +482,7 @@
             {
               bbox: [38, 70, 124, 92], flip: "left", target: [120, 58, 54, 66],
               body: (c) => shadow(100, 168) +
-                '<path d="M70 70 L38 84 L48 113 L70 101 L70 162 L130 162 L130 101 L152 113 L162 84 L130 70 Q100 88 70 70 Z" fill="' + c.main + '"/>' +
+                '<path d="M70 70 L38 84 L48 113 L70 101 L70 162 L130 162 L130 70 Q100 88 70 70 Z" fill="' + c.main + '"/>' +
                 '<path d="M84 71 Q100 85 116 71" fill="none" stroke="' + c.dark + '" stroke-width="4" stroke-linecap="round"/>' +
                 rect(70, 138, 60, 9, c.accent, 0, 0.85),
               flap: (c) => poly("130,70 162,84 152,113 130,101", c.light) + line(130, 72, 130, 99, c.dark, 2, true)
@@ -486,7 +490,7 @@
             {
               bbox: [38, 70, 92, 92], flip: "right", target: [26, 58, 54, 66],
               body: (c) => shadow(84, 168) +
-                '<path d="M70 70 L38 84 L48 113 L70 101 L70 162 L130 162 L130 70 Q100 88 70 70 Z" fill="' + c.main + '"/>' +
+                '<path d="M70 70 L70 162 L130 162 L130 70 Q100 88 70 70 Z" fill="' + c.main + '"/>' +
                 poly("130,70 98,84 108,113 130,101", c.dark, 0.5) +
                 '<path d="M84 71 Q100 85 116 71" fill="none" stroke="' + c.dark + '" stroke-width="4" stroke-linecap="round"/>' +
                 rect(70, 138, 60, 9, c.accent, 0, 0.85),
@@ -495,7 +499,7 @@
             {
               bbox: [70, 70, 60, 92], flip: "up", target: [58, 106, 84, 66],
               body: (c) => shadow(100, 168) +
-                '<path d="M70 70 L70 162 L130 162 L130 70 Q100 88 70 70 Z" fill="' + c.main + '"/>' +
+                '<path d="M70 70 L70 116 L130 116 L130 70 Q100 88 70 70 Z" fill="' + c.main + '"/>' +
                 poly("70,70 102,84 92,113 70,101", c.dark, 0.45) + poly("130,70 98,84 108,113 130,101", c.dark, 0.45) +
                 '<path d="M84 71 Q100 85 116 71" fill="none" stroke="' + c.dark + '" stroke-width="4" stroke-linecap="round"/>',
               flap: (c) => rect(70, 116, 60, 46, c.light, 0) + rect(70, 138, 60, 9, c.accent, 0, 0.85) + line(70, 116, 130, 116, c.dark, 2, true)
@@ -515,21 +519,21 @@
             {
               bbox: [62, 42, 76, 122], flip: "left", target: [92, 32, 58, 142],
               body: (c) => shadow(100, 170) +
-                '<path d="M62 42 L138 42 L134 164 L104 164 L100 88 L96 164 L66 164 Z" fill="' + c.main + '"/>' +
-                rect(62, 42, 76, 24, c.dark, 5) + line(72, 76, 70, 156, c.accent, 2, false, 0.5),
+                '<path d="M62 42 L100 42 L96 164 L66 164 Z" fill="' + c.main + '"/>' +
+                rect(62, 42, 38, 24, c.dark, 5) + rect(93, 42, 7, 24, c.dark, 0) + line(72, 76, 70, 156, c.accent, 2, false, 0.5),
               flap: (c) => poly("100,42 138,42 134,164 104,164 100,88", c.light) + rect(100, 42, 38, 24, c.dark, 0, 0.9) + line(128, 76, 130, 156, c.accent, 2, false, 0.5) + line(100, 44, 100, 88, c.dark, 2, true)
             },
             {
               bbox: [62, 42, 38, 122], flip: "up", target: [54, 106, 54, 68],
               body: (c) => shadow(81, 170) +
-                '<path d="M62 42 L100 42 L96 164 L66 164 Z" fill="' + c.main + '"/>' +
-                rect(62, 42, 38, 24, c.dark, 5) + line(93, 72, 92, 158, c.dark, 2, false, 0.5),
+                '<path d="M62 42 L100 42 L97.6 116 L64.4 116 Z" fill="' + c.main + '"/>' +
+                rect(62, 42, 38, 24, c.dark, 5) + line(93, 72, 92.5, 116, c.dark, 2, false, 0.5),
               flap: (c) => rect(66, 116, 30, 48, c.light, 0) + line(66, 116, 96, 116, c.dark, 2, true)
             },
             {
               bbox: [62, 42, 38, 74], flip: "up", target: [54, 80, 54, 46],
               body: (c) => shadow(81, 124) +
-                '<path d="M62 42 L100 42 L97 116 L65 116 Z" fill="' + c.main + '"/>' +
+                '<path d="M62 42 L100 42 L98 90 L64 90 Z" fill="' + c.main + '"/>' +
                 rect(62, 42, 38, 24, c.dark, 5),
               flap: (c) => rect(66, 90, 30, 26, c.light, 0) + line(66, 90, 96, 90, c.dark, 2, true)
             },
