@@ -176,13 +176,20 @@
       #fixBtn { z-index: 5; }
       #stage .enter { animation: enterIn 0.35s ease; transform-origin: center; }
       @keyframes enterIn { from { opacity: 0; transform: scale(0.92); } to { opacity: 1; transform: scale(1); } }
+      /* たたみ終わった直後：新しい形が入り直すのではなく、その場で軽く押し付けられて落ち着く */
+      #stage .settle { animation: settlePat 0.3s ease-out; transform-origin: 50% 100%; }
+      @keyframes settlePat {
+        0% { transform: scale(1, 1); }
+        40% { transform: scale(1.015, 0.965); }
+        100% { transform: scale(1, 1); }
+      }
       #stage .shake { animation: shakeX 0.3s ease; }
       @keyframes shakeX {
         0%, 100% { transform: translateX(0); }
         25% { transform: translateX(-6px); }
         75% { transform: translateX(6px); }
       }
-      .flapG { transition: transform 0.38s ease-in; transform-box: fill-box; }
+      .flapG { transition: transform 0.38s cubic-bezier(0.45, 0.05, 0.35, 1), filter 0.38s ease; transform-box: fill-box; will-change: transform; }
       .flap-next { animation: flapPulse 1.5s ease-in-out infinite; }
       @keyframes flapPulse {
         0%, 100% { filter: drop-shadow(0 0 0 rgba(255, 255, 255, 0)); }
@@ -294,7 +301,7 @@
       }
 
       @media (prefers-reduced-motion: reduce) {
-        .flap-next, .flap-next.hint, #stage .enter, #counter .pop, .fix-sparkle, .sparkleMark, #fixTarget.hint { animation: none; }
+        .flap-next, .flap-next.hint, #stage .enter, #stage .settle, #counter .pop, .fix-sparkle, .sparkleMark, #fixTarget.hint { animation: none; }
         .flap-next.hint, #fixTarget.hint { filter: drop-shadow(0 0 10px rgba(255, 183, 3, 0.95)); }
         .flapG { transition-duration: 0.05s; }
       }
@@ -733,7 +740,10 @@
         return [b[0] - 4, b[1] - 4, b[2] + 8, b[3] + 8];
       }
 
-      function renderStage() {
+      /* opts.enter: 新しい洗濯物の登場アニメーション（たたむ途中の段階切り替えでは使わない）
+         opts.settle: たたみ終わった形がその場で軽く押し付けられて落ち着くアニメーション */
+      function renderStage(opts) {
+        opts = opts || {};
         const item = items[idx], st = currentStage(), c = item.colors;
         const fixing = isFixing();
         /* 裏返しは表裏の色を入れ替えて描く（淡い裏地＋縫い目とタグが目印） */
@@ -745,11 +755,15 @@
         const s = Math.min(1.75, 132 / Math.max(bw, bh));
         const tx = (100 - s * cx).toFixed(1), ty = (106 - s * cy).toFixed(1);
         viewT = { s: s, tx: parseFloat(tx), ty: parseFloat(ty) };
-        let html = '<svg viewBox="0 0 200 200" class="enter" aria-hidden="true"><g transform="translate(' + tx + " " + ty + ") scale(" + s.toFixed(3) + ')">';
+        const svgClass = opts.settle ? "settle" : (opts.enter === false ? "" : "enter");
+        let html = '<svg viewBox="0 0 200 200"' + (svgClass ? ' class="' + svgClass + '"' : "") + ' aria-hidden="true"><g transform="translate(' + tx + " " + ty + ") scale(" + s.toFixed(3) + ')">';
         html += st.body(cUse);
         if (st.flap) {
-          /* 直しが終わるまでは、たたむ部分は光らせない */
-          html += '<g class="flapG' + (fixing ? "" : " flap-next") + '" id="curFlap">' + st.flap(cUse) + hitRect(st.target) + "</g>";
+          /* 直しが終わるまでは、たたむ部分は光らせない。
+             タップ判定の透明矩形は flap の外に出す：中に入れると transform-box: fill-box の
+             基準枠が広がり、折る軸（transform-origin）が折り目からずれてしまう */
+          html += '<g class="flapG' + (fixing ? "" : " flap-next") + '" id="curFlap">' + st.flap(cUse) + "</g>";
+          html += '<g id="flapHit">' + hitRect(st.target) + "</g>";
         }
         if (fixing && item.fix === "ura") html += uraOverlay(st.bbox, cUse);
         if (fixing && item.fix === "sode") html += sodeOverlay(cUse);
@@ -856,10 +870,11 @@
       }
 
       const FLIP_STYLE = {
-        up:    { origin: "50% 0%",   tf: "scaleY(-1)" },
-        left:  { origin: "0% 50%",   tf: "scaleX(-1)" },
-        right: { origin: "100% 50%", tf: "scaleX(-1)" }
+        up:    { origin: "50% 0%",   tf: "scaleY(-1)", fn: "scaleY" },
+        left:  { origin: "0% 50%",   tf: "scaleX(-1)", fn: "scaleX" },
+        right: { origin: "100% 50%", tf: "scaleX(-1)", fn: "scaleX" }
       };
+      const FOLD_MS = 480; /* 折るアニメーションの長さ（段階の切り替えはこの終了と同時に行う） */
 
       /* おかしい場所を直す：裏返しはひっくり返し、飛び出した袖は戻す。直したら通常の手順へ */
       function doFix() {
@@ -873,7 +888,7 @@
         const svg = stageSvgEl.querySelector("svg");
         const apply = () => {
           item.fix = null;
-          renderStage();
+          renderStage({ enter: false, settle: true }); /* 同じ1枚の続きなので、入り直しの演出はしない */
           animating = false;
           setPraise("なおった！");
           resetHintTimer();
@@ -904,23 +919,55 @@
         if (!flapEl || !st.flip) return;
         animating = true;
         foldsDone++;
-        patanSound(foldsDone);
         flapEl.classList.remove("hint");
         flapEl.style.animation = "none";
         const fs = FLIP_STYLE[st.flip];
+        /* 折る軸は flap 自身の枠（＝折り目のある辺）に合わせる */
+        flapEl.style.transformBox = "fill-box";
         flapEl.style.transformOrigin = fs.origin;
-        flapEl.style.transform = fs.tf;
-        setTimeout(() => {
+
+        let finishedFold = false;
+        const finishFold = () => {
+          if (finishedFold) return;
+          finishedFold = true;
           stageIdx++;
           if (stageIdx >= GARMENTS[items[idx].type].stages.length - 1) {
-            renderStage(); /* たたみ終わった形を見せてから山へ飛ばす */
-            completeItem();
+            /* たたみ終わった形をその場で落ち着かせ、少し見せてから山へ飛ばす */
+            renderStage({ enter: false, settle: true });
+            setTimeout(() => completeItem(), REDUCED.matches ? 0 : 300);
           } else {
-            renderStage();
+            renderStage({ enter: false, settle: true });
             animating = false;
             resetHintTimer();
           }
-        }, REDUCED.matches ? 70 : 420);
+        };
+
+        if (REDUCED.matches || !flapEl.animate) {
+          /* フォールバック：従来どおりトランジションで反転させる（時間は切り替えと一致させる） */
+          patanSound(foldsDone);
+          flapEl.style.transform = fs.tf;
+          setTimeout(finishFold, REDUCED.matches ? 70 : 390);
+          return;
+        }
+        /* 布が持ち上がる（少し明るく・影が付く）→ 折り目で端が立つ → 裏面が少し暗くなって着地する、の3段で折る。
+           「パタン」の音は着地の瞬間に合わせる */
+        try {
+          const anim = flapEl.animate(
+            [
+              { transform: fs.fn + "(1)", filter: "brightness(1)" },
+              { transform: fs.fn + "(0.06)", filter: "brightness(1.08) drop-shadow(0 4px 4px rgba(60, 50, 30, 0.28))", offset: 0.46 },
+              { transform: fs.fn + "(-1)", filter: "brightness(0.93)", offset: 0.86 },
+              { transform: fs.fn + "(-1)", filter: "brightness(0.95)", offset: 1 }
+            ],
+            { duration: FOLD_MS, easing: "cubic-bezier(.42,.05,.3,1)", fill: "forwards" }
+          );
+          setTimeout(() => patanSound(foldsDone), Math.round(FOLD_MS * 0.82));
+          anim.onfinish = finishFold;
+        } catch (e) {
+          patanSound(foldsDone);
+          flapEl.style.transform = fs.tf;
+        }
+        setTimeout(finishFold, FOLD_MS + 90); /* onfinish が来ない環境でも止まらないように */
       }
 
       function doMiss() {
@@ -1041,9 +1088,10 @@
         if (!playing || finished || animating) return;
         if (e.target === hitBtn || e.target === fixBtn) return; /* ボタン側は click で処理する */
         const flapEl = document.getElementById("curFlap");
+        const flapHitEl = document.getElementById("flapHit");
         clearHints();
         resetHintTimer();
-        if (flapEl && flapEl.contains(e.target)) {
+        if ((flapEl && flapEl.contains(e.target)) || (flapHitEl && flapHitEl.contains(e.target))) {
           doFold(); /* 直し待ちの間は doFold 側でミスとして扱う */
         } else if (isFixing() && items[idx].fix === "ura" && e.target !== stageSvgEl.querySelector("svg")) {
           doFix(); /* 裏返しは洗濯物全体のどこを触ってもひっくり返せる */
