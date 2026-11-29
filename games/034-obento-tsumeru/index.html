@@ -26,6 +26,9 @@
         --tool: #fff3df;
         --line: #e8d5bd;
         --shadow: rgba(90, 50, 20, 0.18);
+        --grp-aka-bg: #fde3df;
+        --grp-kiiro-bg: #fdf0bd;
+        --grp-midori-bg: #dff2e1;
       }
       @media (prefers-color-scheme: dark) {
         :root {
@@ -44,6 +47,9 @@
           --tool: #413023;
           --line: #5a4230;
           --shadow: rgba(0, 0, 0, 0.45);
+          --grp-aka-bg: #5a2f28;
+          --grp-kiiro-bg: #5a4a1f;
+          --grp-midori-bg: #2c4a30;
         }
       }
       * { box-sizing: border-box; }
@@ -68,6 +74,9 @@
         box-shadow: 0 6px 18px var(--shadow);
       }
       .mini-bento .mini-cell { background: var(--cell); border-radius: 13px; aspect-ratio: 1; display: grid; place-items: center; padding: 9%; }
+      .mini-bento .mini-cell[data-group="aka"] { background: var(--grp-aka-bg); }
+      .mini-bento .mini-cell[data-group="kiiro"] { background: var(--grp-kiiro-bg); }
+      .mini-bento .mini-cell[data-group="midori"] { background: var(--grp-midori-bg); }
       .mini-bento svg { width: 100%; height: 100%; }
       .mode-btn {
         display: block; width: 100%; margin-top: 14px; padding: 14px 16px 12px;
@@ -128,6 +137,9 @@
         font: inherit;
       }
       .cell.filled { background: var(--cell); }
+      .cell.filled[data-group="aka"] { background: var(--grp-aka-bg); }
+      .cell.filled[data-group="kiiro"] { background: var(--grp-kiiro-bg); }
+      .cell.filled[data-group="midori"] { background: var(--grp-midori-bg); }
       .cell svg { width: 100%; height: 100%; pointer-events: none; }
       .cell .ghost { opacity: 0.3; filter: saturate(0.35); }
       .cell.pop { animation: pop 0.35s ease; }
@@ -161,6 +173,9 @@
         background: var(--tool); cursor: pointer; display: grid; place-items: center; font: inherit;
         transition: transform 0.12s ease, border-color 0.12s ease, box-shadow 0.12s ease;
       }
+      .tool-btn[data-group="aka"] { background: var(--grp-aka-bg); }
+      .tool-btn[data-group="kiiro"] { background: var(--grp-kiiro-bg); }
+      .tool-btn[data-group="midori"] { background: var(--grp-midori-bg); }
       .tool-btn svg { width: 100%; height: 100%; pointer-events: none; }
       .tool-btn.selected { border-color: var(--gold); transform: translateY(-5px); box-shadow: 0 8px 14px var(--shadow); }
       .toolbox.hint-glow .tool-btn { animation: toolglow 0.9s ease-in-out infinite alternate; }
@@ -292,18 +307,18 @@
           <h1>おべんとうを つめる</h1>
           <p>おかずを タップして つめよう</p>
           <div class="mini-bento" aria-hidden="true">
-            <div class="mini-cell"><svg><use href="#f-tamago"/></svg></div>
-            <div class="mini-cell"><svg><use href="#f-onigiri"/></svg></div>
-            <div class="mini-cell"><svg><use href="#f-tako"/></svg></div>
-            <div class="mini-cell"><svg><use href="#f-broccoli"/></svg></div>
-            <div class="mini-cell"><svg><use href="#f-tomato"/></svg></div>
-            <div class="mini-cell"><svg><use href="#f-karaage"/></svg></div>
+            <div class="mini-cell" data-group="aka"><svg><use href="#f-tamago"/></svg></div>
+            <div class="mini-cell" data-group="kiiro"><svg><use href="#f-onigiri"/></svg></div>
+            <div class="mini-cell" data-group="aka"><svg><use href="#f-tako"/></svg></div>
+            <div class="mini-cell" data-group="midori"><svg><use href="#f-broccoli"/></svg></div>
+            <div class="mini-cell" data-group="midori"><svg><use href="#f-tomato"/></svg></div>
+            <div class="mini-cell" data-group="aka"><svg><use href="#f-karaage"/></svg></div>
           </div>
         </div>
 
         <button class="mode-btn" id="btn-normal" type="button" aria-label="ふつう モードで あそぶ">
           <span class="mode-name">ふつう</span>
-          <span class="mode-desc">3しょくの いろどりを かんがえて つめよう</span>
+          <span class="mode-desc">さんしょく そろえて つめよう</span>
           <span class="mode-best" id="best-normal">きろく： まだ なし</span>
         </button>
         <button class="mode-btn sub" id="btn-hard" type="button" aria-label="むずかしい モードで あそぶ">
@@ -314,9 +329,9 @@
 
         <div class="parents">
           <h2>保護者の方へ</h2>
-          <p>このゲームは、お弁当箱のマスにおかずを詰める日常の動作を遊びにしたものです。おかずには赤・黄・緑の3つの色グループがあり、6つのマスを埋めるだけでなく、3色がそろう「いろどり」を目指すことで、色のバランスを考えながら選ぶ遊びになっています。画面上部の色ドットは、入れた色が点灯する仕組みで、どの色が足りないかを目で見て確かめられます。同じ色ばかりになっていないか振り返ることが、分類して考える力の土台になります。</p>
-          <p>入れたおかずはタップで取り出して入れ直せるので、「この色が多いから入れ替えよう」という試行錯誤ができます。制限時間や罰はないので、自分のペースで考え直しながら詰められます。入れた数が上に大きく数え上がる表示は、数への興味のきっかけにもなります。</p>
-          <p>「むずかしい」では、各マスにうすく見本のおかずが示され、同じおかずを選んで同じマスに入れるので、見本との照合（同じ・違うに気づく力）を育てます。見本は3色が必ず入る組み合わせになっているので、お手本どおりに詰めればいろどりも自然にそろい、見本と色のバランスの両方を意識する練習になります。おかずをタップしてからマスをタップする2ステップの操作は、手先の細かな動きと「次はどれをどこへ」という順序立ての練習にもなります。星は時間に加えて、いろどりの完成も評価します。</p>
+          <p>このゲームは、お弁当箱のマスにおかずを詰める日常の動作を遊びにしたものです。おかずは学校給食でも使われる「三色食品群」で分けています。赤は肉・魚・卵などのたんぱく質で血や肉になる食品、黄はごはん・パンなどの炭水化物でエネルギーになる食品、緑は野菜・果物で体の調子を整える食品です。6つのマスを埋めるだけでなく、3つのグループがそろうことを目指すことで、バランスよく食べる目安を考えながら選ぶ遊びになっています。</p>
+          <p>この遊びでは、食べ物の見た目の色ではなく、食品としての役割で分けているのがポイントです。たとえば卵焼きや唐揚げは見た目は黄色っぽくても赤のグループ、トマトやいちごは見た目が赤くても緑のグループに入ります。グループは、おかずボタンの背景と、弁当箱に入れたマスの背景にうすく敷いた赤・黄・緑で示しています。食べ物そのものの絵や色は変えていません。画面上部のドットは、入ったグループが点灯する仕組みで、どのグループが足りないかを目で見て確かめられます。</p>
+          <p>入れたおかずはタップで取り出して入れ直せるので、「このグループが多いから入れ替えよう」という試行錯誤ができます。制限時間や罰はないので、自分のペースで考え直しながら詰められます。入れた数が上に大きく数え上がる表示は、数への興味のきっかけにもなります。「むずかしい」では、各マスにうすく見本のおかずが示され、同じおかずを選んで同じマスに入れるので、見本との照合（同じ・違うに気づく力）を育てます。見本は3グループが必ず入る組み合わせになっているので、お手本どおりに詰めれば三色も自然にそろいます。星は時間に加えて、三色がそろったかも評価します。</p>
         </div>
       </section>
 
@@ -330,7 +345,7 @@
           <div class="top-mid">
             <div class="elapsed" id="elapsed">0:00</div>
             <div class="elapsed-label">じかん</div>
-            <div class="dots" id="dots" role="img" aria-label="いろどり">
+            <div class="dots" id="dots" role="img" aria-label="さんしょく">
               <span class="dot" id="dot-aka"></span>
               <span class="dot" id="dot-kiiro"></span>
               <span class="dot" id="dot-midori"></span>
@@ -365,22 +380,26 @@
 
     <script>
       "use strict";
+      /* Three food groups (三色食品群) — grouped by nutritional role, not by the food's appearance:
+         aka (赤) = protein (meat / fish / egg), kiiro (黄) = carbohydrate (rice / bread),
+         midori (緑) = vegetables & fruit. The food artwork itself is unchanged;
+         the group is shown only by a pale background tint. */
       var FOODS = [
-        { id: "tamago",   name: "たまごやき", color: "kiiro" },
+        { id: "tamago",   name: "たまごやき", color: "aka" },
         { id: "tako",     name: "たこ ういんなー", color: "aka" },
         { id: "broccoli", name: "ぶろっこりー", color: "midori" },
-        { id: "tomato",   name: "とまと", color: "aka" },
-        { id: "onigiri",  name: "おにぎり", color: "midori" },
-        { id: "karaage",  name: "からあげ", color: "kiiro" },
-        { id: "ebi",      name: "えびふらい", color: "kiiro" },
-        { id: "ichigo",   name: "いちご", color: "aka" }
+        { id: "tomato",   name: "とまと", color: "midori" },
+        { id: "onigiri",  name: "おにぎり", color: "kiiro" },
+        { id: "karaage",  name: "からあげ", color: "aka" },
+        { id: "ebi",      name: "えびふらい", color: "aka" },
+        { id: "ichigo",   name: "いちご", color: "midori" }
       ];
       var COLOR_IDS = ["aka", "kiiro", "midori"];
       var CELLS = 6;
       var BEST_KEY = { normal: "obento-tsumeru-best-v1-normal", hard: "obento-tsumeru-best-v1-hard" };
-      /* Star rules (いろどり = all 3 color groups present in the box):
-         normal: 3 stars = いろどり complete and within 45s, 2 stars = いろどり complete or within 90s, else 1.
-         hard:   3 stars = within 90s, 0 removals and いろどり complete, 2 stars = within 180s and <=3 removals, else 1. */
+      /* Star rules (さんしょく = all 3 food groups present in the box):
+         normal: 3 stars = さんしょく complete and within 45s, 2 stars = さんしょく complete or within 90s, else 1.
+         hard:   3 stars = within 90s, 0 removals and さんしょく complete, 2 stars = within 180s and <=3 removals, else 1. */
       var reduced = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
 
       var $ = function (id) { return document.getElementById(id); };
@@ -434,7 +453,7 @@
       function selectSound() { tone(720, 0, 0.06, "sine", 0.08); }
       function removeSound() { tone(320, 0, 0.13, "triangle", 0.13, 190); }
       function lidSound() { tone(150, 0, 0.16, "square", 0.12, 80); tone(90, 0.01, 0.2, "sine", 0.2, 55); }
-      function irodoriSound() {
+      function sanshokuSound() {
         var notes = [659.25, 783.99, 1046.5];
         for (var i = 0; i < notes.length; i++) { tone(notes[i], i * 0.09, 0.18, "triangle", 0.15); }
       }
@@ -494,6 +513,7 @@
         FOODS.forEach(function (f) {
           var b = document.createElement("button");
           b.type = "button"; b.className = "tool-btn";
+          b.setAttribute("data-group", f.color);
           b.setAttribute("aria-label", f.name + " を つめる");
           b.innerHTML = svgUse(f.id);
           b.addEventListener("click", function () { onToolTap(f.id); });
@@ -505,10 +525,12 @@
         if (cells[i]) {
           b.innerHTML = svgUse(cells[i]);
           b.classList.add("filled");
+          b.setAttribute("data-group", foodColor(cells[i]) || "");
           var nm = FOODS.find(function (f) { return f.id === cells[i]; }).name;
           b.setAttribute("aria-label", (i + 1) + "ばんめの ます：" + nm + "（タップで とりだす）");
         } else {
           b.classList.remove("filled");
+          b.removeAttribute("data-group");
           if (mode === "hard" && target[i]) {
             b.innerHTML = svgUse(target[i], "ghost");
             var tn = FOODS.find(function (f) { return f.id === target[i]; }).name;
@@ -521,7 +543,7 @@
       }
       function renderAll() { for (var i = 0; i < CELLS; i++) renderCell(i); countEl.textContent = placed; updateDots(null); }
 
-      /* ---------- いろどり (color balance) ---------- */
+      /* ---------- さんしょく (three food groups) ---------- */
       function foodColor(foodId) {
         var f = FOODS.find(function (x) { return x.id === foodId; });
         return f ? f.color : null;
@@ -610,7 +632,7 @@
         lidEl.classList.remove("closed");
         overlayEl.hidden = true;
         if (mode === "hard") {
-          // The model always contains all 3 color groups, so いろどり stays achievable.
+          // The model always contains all 3 food groups, so さんしょく stays achievable.
           var picked = [];
           COLOR_IDS.forEach(function (c) {
             var group = FOODS.filter(function (f) { return f.color === c; });
@@ -680,7 +702,7 @@
         placeSound(foodId);
         updateDots(foodColor(foodId));
         if (colorCount() === 3 && beforeColors < 3) {
-          irodoriSound();
+          sanshokuSound();
           dotsEl.classList.remove("celebrate"); void dotsEl.offsetWidth;
           dotsEl.classList.add("celebrate");
         }
@@ -713,21 +735,21 @@
         }
         finish();
       }
-      function starsFor(sec, irodori) {
+      function starsFor(sec, sanshoku) {
         if (mode === "hard") {
-          if (sec <= 90 && removals === 0 && irodori) return 3;
+          if (sec <= 90 && removals === 0 && sanshoku) return 3;
           if (sec <= 180 && removals <= 3) return 2;
           return 1;
         }
-        if (irodori && sec <= 45) return 3;
-        if (irodori || sec <= 90) return 2;
+        if (sanshoku && sec <= 45) return 3;
+        if (sanshoku || sec <= 90) return 2;
         return 1;
       }
       function finish() {
         finished = true; stopTimer(); clearHints();
         if (idleTimer) clearTimeout(idleTimer);
         var sec = elapsedSec();
-        var irodori = colorCount() === 3;
+        var sanshoku = colorCount() === 3;
         var rec = { sec: sec, removals: removals };
         var old = loadBest(mode);
         var isNew = isBetter(rec, old);
@@ -738,20 +760,20 @@
             fanfare(); confetti();
             setTimeout(function () {
               lidEl.classList.remove("closed");
-              showResult(sec, isNew, irodori);
+              showResult(sec, isNew, sanshoku);
             }, 1000);
           }, 620);
         }, 380);
       }
-      function showResult(sec, isNew, irodori) {
-        var st = starsFor(sec, irodori), html = "";
+      function showResult(sec, isNew, sanshoku) {
+        var st = starsFor(sec, sanshoku), html = "";
         for (var i = 0; i < 3; i++) { html += i < st ? "★" : '<span class="off">★</span>'; }
         $("r-stars").innerHTML = html;
         $("r-time").textContent = fmtTime(sec);
         $("r-sub").textContent = mode === "hard" ? "とりだし " + removals + "かい" : "6こ つめたよ";
         var rc = $("r-color");
-        if (irodori) { rc.textContent = "いろどり かんせい！"; rc.className = "r-color"; }
-        else { rc.textContent = "つぎは 3しょく そろえてみよう"; rc.className = "r-color miss"; }
+        if (sanshoku) { rc.textContent = "さんしょく そろった！"; rc.className = "r-color"; }
+        else { rc.textContent = "つぎは さんしょく そろえてみよう"; rc.className = "r-color miss"; }
         $("r-new").hidden = !isNew;
         overlayEl.hidden = false;
         refreshBestLabels();
