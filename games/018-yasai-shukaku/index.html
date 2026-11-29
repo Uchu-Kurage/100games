@@ -1,0 +1,449 @@
+<!doctype html>
+<html lang="ja">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+    <meta name="color-scheme" content="light dark" />
+    <link rel="icon" href="data:," />
+    <title>やさい しゅうかく</title>
+    <style>
+      button, [role="button"], select, summary, input:not([type="checkbox"], [type="radio"]) { min-height: 2rem; }
+      * { box-sizing: border-box; }
+      :root {
+        --bg: #f3f7e8; --panel: #ffffff; --ink: #2f3a1f; --ink-soft: #6c7a55;
+        --accent: #e0702a; --accent-ink: #ffffff; --gold: #f5a623;
+        --shadow: 0 6px 24px rgba(47, 58, 31, .14);
+      }
+      @media (prefers-color-scheme: dark) {
+        :root { --bg: #151a10; --panel: #232b1b; --ink: #eef4e2; --ink-soft: #b3c19c; --accent: #ff8b47; --shadow: 0 6px 24px rgba(0,0,0,.45); }
+      }
+      html, body { margin: 0; padding: 0; }
+      body { background: var(--bg); color: var(--ink); font-family: "Hiragino Maru Gothic ProN", "Hiragino Sans", "Noto Sans JP", sans-serif; -webkit-tap-highlight-color: transparent; }
+      .wrap { max-width: 760px; margin: 0 auto; padding: 10px 12px 40px; }
+      .top { height: 130px; display: flex; align-items: center; justify-content: space-between; gap: 10px; padding: 8px 6px 4px; overflow: hidden; }
+      .num-box { min-width: 150px; }
+      .num-label { font-size: 15px; color: var(--ink-soft); font-weight: 700; letter-spacing: .05em; }
+      .num { font-size: 62px; font-weight: 800; line-height: 1; color: var(--accent); font-variant-numeric: tabular-nums; display: inline-block; transform-origin: left bottom; }
+      .num small { font-size: 26px; color: var(--ink-soft); }
+      .info { text-align: right; }
+      .title { font-size: 26px; font-weight: 800; line-height: 1.2; }
+      .sub-line { font-size: 17px; color: var(--ink-soft); font-weight: 700; margin-top: 6px; font-variant-numeric: tabular-nums; min-height: 24px; }
+      .sub-line .big { color: var(--ink); font-size: 21px; }
+      .frame { background: linear-gradient(160deg, #a7c46f, #6f9440); border-radius: 18px; padding: 10px; box-shadow: var(--shadow); }
+      canvas#game { width: 100%; display: block; border-radius: 10px; touch-action: none; cursor: grab; aspect-ratio: 800 / 560; }
+      .controls { display: flex; flex-wrap: wrap; gap: 10px; justify-content: center; margin-top: 14px; }
+      .btn { font-family: inherit; font-weight: 800; font-size: 19px; border: none; border-radius: 999px; padding: 12px 22px; min-height: 52px; background: var(--panel); color: var(--ink); box-shadow: var(--shadow); cursor: pointer; }
+      .btn:active { transform: scale(.96); }
+      .btn.primary { background: var(--accent); color: var(--accent-ink); }
+      .overlay { position: fixed; inset: 0; z-index: 60; display: none; align-items: center; justify-content: center; padding: 18px; background: rgba(30, 40, 18, .45); }
+      .overlay.show { display: flex; }
+      .card { background: var(--panel); color: var(--ink); border-radius: 22px; box-shadow: var(--shadow); padding: 24px; text-align: center; max-width: 420px; width: 100%; max-height: calc(100vh - 36px); overflow: auto; }
+      .card .cheer { font-size: 32px; font-weight: 800; }
+      .stars { font-size: 46px; color: var(--gold); letter-spacing: .08em; margin: 6px 0 2px; min-height: 56px; }
+      .stars .off { color: var(--ink-soft); opacity: .35; }
+      .card .detail { font-size: 18px; font-weight: 700; color: var(--ink-soft); line-height: 1.7; font-variant-numeric: tabular-nums; }
+      .card .detail .big { color: var(--ink); font-size: 23px; }
+      .card .btn { margin-top: 16px; }
+      #confetti { position: fixed; inset: 0; z-index: 55; pointer-events: none; display: none; }
+      .for-parents { margin-top: 44px; background: var(--panel); border-radius: 16px; box-shadow: var(--shadow); padding: 22px 22px 10px; font-family: "Hiragino Sans", "Noto Sans JP", sans-serif; }
+      .for-parents h2 { font-size: 19px; margin: 0 0 10px; }
+      .for-parents p, .for-parents li { font-size: 14.5px; line-height: 1.85; color: var(--ink); }
+      .for-parents ul { padding-left: 20px; margin: 6px 0 12px; }
+      .for-parents .note { color: var(--ink-soft); font-size: 13.5px; }
+      .visually-hidden { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }
+      @media (max-width: 480px) {
+        .top { height: 116px; } .num { font-size: 50px; } .num small { font-size: 20px; }
+        .title { font-size: 20px; } .sub-line { font-size: 14px; } .sub-line .big { font-size: 17px; }
+        .btn { font-size: 16px; padding: 10px 16px; min-height: 48px; }
+      }
+    </style>
+  </head>
+  <body>
+    <main class="wrap">
+      <div class="top">
+        <div class="num-box">
+          <div class="num-label">とれた</div>
+          <div><span class="num" id="countNum">0</span> <span class="num"><small id="countOf">/ 6</small></span></div>
+        </div>
+        <div class="info">
+          <div class="title" id="title">はたけ 1</div>
+          <div class="sub-line" id="subLine">はっぱを つかんで うえに ひっぱろう</div>
+        </div>
+      </div>
+      <div class="frame"><canvas id="game" aria-label="やさいの はたけ。はっぱを つかんで うえに ひっぱると やさいが ぬける"></canvas></div>
+      <div class="controls">
+        <button class="btn" id="resetBtn" type="button">はたけ 1から</button>
+      </div>
+      <section class="for-parents">
+        <h2>保護者の方へ</h2>
+        <p>「やさい しゅうかく」は、畑の野菜の葉っぱをつかんで上に引っぱり、抜いて収穫する遊びです。引っぱるとぐぐっと手ごたえがあり、ある所まで引くとスポン！と抜けて、かごへ飛んでいきます。大きな野菜は何回かに分けて引っぱります。</p>
+        <ul>
+          <li><strong>力の加減と粘り強さ</strong>：大きい野菜ほど長く引っぱる必要があり、「あと少し」を体で感じられます。</li>
+          <li><strong>野菜への関心</strong>：にんじん・だいこん・かぶ・さつまいもなど、土の中の姿を知るきっかけになります。</li>
+          <li><strong>数える</strong>：とれた数と残りの数が表示されます。</li>
+          <li><strong>罰なし設計</strong>：途中で離しても野菜は元に戻るだけで、失敗はありません。制限時間もありません。</li>
+        </ul>
+        <p class="note">※これらは遊びの設計意図であり、発達への効果を保証するものではありません。お子さんのペースで、無理のない範囲でお楽しみください。星は1つの畑をとり終えるまでの時間で決まります。とった野菜の合計と最速記録はこのブラウザ内に保存されます。保存できない環境では、その回だけの記録として動作します。</p>
+      </section>
+    </main>
+    <div class="overlay" id="overlay" role="dialog" aria-modal="true" aria-labelledby="cheerText">
+      <div class="card">
+        <div class="cheer" id="cheerText">ぜんぶ とれた！</div>
+        <div class="stars" id="starRow"></div>
+        <div class="detail" id="detailText"></div>
+        <button class="btn primary" id="nextBtn" type="button">つぎの はたけ</button>
+      </div>
+    </div>
+    <canvas id="confetti"></canvas>
+    <div class="visually-hidden" id="live" aria-live="polite"></div>
+    <script>
+    (function () {
+      "use strict";
+      var W = 800, H = 560, SOIL = 300;
+      var BEST_KEY = "yasai-best-v1";
+      // len=土の中の長さ、need=抜くのに必要な引っぱり、keep=離しても残る割合（大きいものは少しずつ抜ける）
+      var KINDS = {
+        carrot: { name: "にんじん", len: 95, w: 26, need: 70, keep: 0 },
+        daikon: { name: "だいこん", len: 150, w: 34, need: 115, keep: 0.35 },
+        kabu: { name: "かぶ", len: 60, w: 52, need: 90, keep: 0 },
+        imo: { name: "さつまいも", len: 120, w: 40, need: 125, keep: 0.35 },
+        big: { name: "おおきな かぶ", len: 150, w: 150, need: 260, keep: 0.55 }
+      };
+      var FIELDS = [
+        ["carrot", "carrot", "carrot", "carrot", "carrot", "carrot"],
+        ["carrot", "daikon", "carrot", "kabu", "carrot", "daikon", "kabu"],
+        ["kabu", "imo", "daikon", "carrot", "imo", "kabu", "daikon", "carrot"],
+        ["carrot", "kabu", "big", "daikon", "imo", "carrot"]
+      ];
+
+      var cv = document.getElementById("game"), ctx = cv.getContext("2d");
+      var countNum = document.getElementById("countNum"), countOf = document.getElementById("countOf");
+      var titleEl = document.getElementById("title"), subLine = document.getElementById("subLine");
+      var resetBtn = document.getElementById("resetBtn");
+      var overlay = document.getElementById("overlay"), cheerText = document.getElementById("cheerText"), starRow = document.getElementById("starRow"), detailText = document.getElementById("detailText"), nextBtn = document.getElementById("nextBtn");
+      var confettiCv = document.getElementById("confetti"), cctx = confettiCv.getContext("2d"), live = document.getElementById("live");
+      var reduceMotion = window.matchMedia && window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+      var FONT = getComputedStyle(document.body).fontFamily;
+
+      var best = loadBest();
+      var fieldNo = 0, plants = [], basket = [], flyers = [], particles = [], floaters = [];
+      var grab = null, startAt = null, done = false, freeze = 0, trauma = 0, tNow = 0, lastActiveAt = performance.now();
+
+      function loadBest() { try { var o = JSON.parse(localStorage.getItem(BEST_KEY) || "null"); if (o) return { total: o.total || 0, fastest: o.fastest || {} }; } catch (e) {} return { total: 0, fastest: {} }; }
+      function saveBest() { try { localStorage.setItem(BEST_KEY, JSON.stringify(best)); } catch (e) {} }
+
+      /* ===== 音 ===== */
+      var actx = null;
+      function ensureAudio() { if (!actx) { try { actx = new (window.AudioContext || window.webkitAudioContext)(); } catch (e) { actx = null; } } if (actx && actx.state === "suspended") actx.resume(); }
+      function tone(type, f, t, vol, dur, f2) {
+        var o = actx.createOscillator(), g = actx.createGain();
+        o.type = type; o.frequency.setValueAtTime(f, t); if (f2) o.frequency.exponentialRampToValueAtTime(f2, t + dur);
+        g.gain.setValueAtTime(0.0001, t); g.gain.exponentialRampToValueAtTime(vol, t + 0.006); g.gain.exponentialRampToValueAtTime(0.0001, t + dur);
+        o.connect(g); g.connect(actx.destination); o.start(t); o.stop(t + dur + 0.02);
+      }
+      function noise(t, dur, vol, freq) {
+        var len = Math.floor(actx.sampleRate * dur), buf = actx.createBuffer(1, len, actx.sampleRate), d = buf.getChannelData(0);
+        for (var i = 0; i < len; i++) d[i] = (Math.random() * 2 - 1) * Math.pow(1 - i / len, 2);
+        var s = actx.createBufferSource(); s.buffer = buf;
+        var f = actx.createBiquadFilter(); f.type = "lowpass"; f.frequency.value = freq;
+        var g = actx.createGain(); g.gain.value = vol;
+        s.connect(f); f.connect(g); g.connect(actx.destination); s.start(t);
+      }
+      var lastCreak = 0;
+      function creak(p) { if (!actx) return; var t = actx.currentTime; if (t - lastCreak < 0.09) return; lastCreak = t; tone("sawtooth", 90 + p * 160, t, 0.035, 0.08); noise(t, 0.05, 0.12 * p, 600); }
+      function popSound(big) { if (!actx) return; var t = actx.currentTime; tone("sine", big ? 300 : 500, t, 0.3, 0.18, big ? 900 : 1500); noise(t, 0.12, 0.35, 1200); tone("triangle", 1046.5, t + 0.06, 0.1, 0.2); }
+      function boing() { if (!actx) return; var t = actx.currentTime; tone("sine", 260, t, 0.12, 0.2, 140); }
+      function landSound(i) { if (!actx) return; var t = actx.currentTime; var notes = [523.25, 587.33, 659.25, 783.99, 880, 1046.5, 1174.66, 1318.51]; tone("triangle", notes[i % notes.length], t, 0.16, 0.22); tone("sine", 160, t, 0.12, 0.08); }
+      function fanfare() { if (!actx) return; var t0 = actx.currentTime; [523.25, 659.25, 783.99, 1046.5].forEach(function (f, i) { tone("triangle", f, t0 + i * 0.1, 0.24, 0.45); }); tone("triangle", 1318.51, t0 + 0.45, 0.2, 0.9); }
+
+      var scale = 1;
+      function resize() { var dpr = Math.min(window.devicePixelRatio || 1, 2); scale = ((cv.clientWidth || W) * dpr) / W; var pw = Math.round(W * scale), ph = Math.round(H * scale); if (cv.width !== pw) { cv.width = pw; cv.height = ph; } }
+      if ("ResizeObserver" in window) new ResizeObserver(resize).observe(cv); else window.addEventListener("resize", resize);
+
+      /* ===== 畑 ===== */
+      function loadField(n) {
+        fieldNo = n;
+        var list = n < FIELDS.length ? FIELDS[n] : randomField();
+        var span = W - 220, x0 = 70;
+        plants = list.map(function (k, i) {
+          var x = x0 + (list.length === 1 ? span / 2 : span * i / (list.length - 1));
+          return { kind: k, k: KINDS[k], x: x, prog: 0, hold: 0, pulled: false, gold: Math.random() < 0.08 && k === "carrot", seed: Math.random() };
+        });
+        flyers = []; particles = []; floaters = [];
+        grab = null; startAt = null; done = false;
+        overlay.classList.remove("show");
+        titleEl.textContent = "はたけ " + (n + 1);
+        updateHud();
+      }
+      function randomField() {
+        var ks = ["carrot", "daikon", "kabu", "imo"], out = [];
+        for (var i = 0; i < 7; i++) out.push(ks[Math.floor(Math.random() * ks.length)]);
+        if (Math.random() < 0.5) out[3] = "big";
+        return out;
+      }
+      function updateHud() {
+        var got = plants.filter(function (p) { return p.pulled; }).length;
+        countNum.textContent = String(got);
+        countOf.textContent = "/ " + plants.length;
+        if (!startAt) subLine.innerHTML = best.fastest[fieldNo] ? "いちばん はやい <span class='big'>" + Math.round(best.fastest[fieldNo]) + " びょう</span>" : "はっぱを つかんで うえに ひっぱろう";
+        else if (!done) subLine.innerHTML = "<span class='big'>" + Math.round((performance.now() - startAt) / 1000) + " びょう</span>";
+      }
+      setInterval(function () { if (!done) updateHud(); }, 300);
+
+      /* ===== 入力 ===== */
+      function toG(e) { var r = cv.getBoundingClientRect(); return { x: (e.clientX - r.left) / r.width * W, y: (e.clientY - r.top) / r.height * H }; }
+      cv.addEventListener("pointerdown", function (e) {
+        e.preventDefault(); ensureAudio();
+        if (overlay.classList.contains("show")) return;
+        var p = toG(e), hit = null, bd = 70;
+        plants.forEach(function (pl) {
+          if (pl.pulled) return;
+          var top = SOIL - visibleUp(pl) - 40;
+          var d = Math.hypot(pl.x - p.x, Math.max(0, Math.abs(top - p.y) - 40));
+          if (d < bd + (pl.kind === "big" ? 40 : 0)) { bd = d; hit = pl; }
+        });
+        if (!hit) return;
+        try { cv.setPointerCapture(e.pointerId); } catch (err) {}
+        grab = { pl: hit, y0: p.y, base: hit.prog * hit.k.need, pull: hit.prog * hit.k.need, y: p.y };
+        if (!startAt) startAt = performance.now();
+        lastActiveAt = performance.now();
+      });
+      cv.addEventListener("pointermove", function (e) {
+        if (!grab) return;
+        var p = toG(e);
+        grab.y = p.y;
+        var pull = grab.base + Math.max(0, grab.y0 - p.y);
+        grab.pull = pull;
+        var pl = grab.pl;
+        pl.prog = Math.min(1, pull / pl.k.need);
+        creak(pl.prog);
+        if (!reduceMotion && Math.random() < 0.25) particles.push({ x: pl.x + (Math.random() - 0.5) * pl.k.w, y: SOIL, vx: (Math.random() - 0.5) * 80, vy: -40 - Math.random() * 60, t: 0, life: 0.5, col: "#7a5230", r: 2 + Math.random() * 2 });
+        lastActiveAt = performance.now();
+        if (pl.prog >= 1) harvest(pl);
+      });
+      function release() {
+        if (!grab) return;
+        var pl = grab.pl;
+        if (!pl.pulled) {
+          var keep = pl.k.keep ? pl.prog * pl.k.keep + (pl.hold || 0) * (1 - pl.k.keep) : 0;
+          pl.hold = Math.max(pl.hold || 0, keep);
+          pl.prog = pl.hold;
+          if (pl.k.keep && pl.hold > 0.05) floaters.push({ x: pl.x, y: SOIL - visibleUp(pl) - 90, text: "もうすこし！", t: 0 });
+          boing();
+        }
+        grab = null;
+      }
+      cv.addEventListener("pointerup", release); cv.addEventListener("pointercancel", release);
+
+      function harvest(pl) {
+        pl.pulled = true; grab = null;
+        freeze = pl.kind === "big" ? 0.18 : 0.08;
+        trauma = Math.min(1, trauma + (pl.kind === "big" ? 0.6 : 0.25));
+        popSound(pl.kind === "big");
+        for (var i = 0; i < (reduceMotion ? 6 : 22); i++) {
+          var a = -Math.PI / 2 + (Math.random() - 0.5) * 2.2, sp = 120 + Math.random() * 220;
+          particles.push({ x: pl.x, y: SOIL, vx: Math.cos(a) * sp, vy: Math.sin(a) * sp, t: 0, life: 0.7, col: Math.random() < 0.7 ? "#6b4526" : "#8c5f38", r: 2 + Math.random() * 3 });
+        }
+        if (pl.gold) for (i = 0; i < 14; i++) particles.push({ x: pl.x, y: SOIL - 60, vx: (Math.random() - 0.5) * 260, vy: -Math.random() * 260, t: 0, life: 0.8, col: "#ffd34d", r: 3 });
+        floaters.push({ x: pl.x, y: SOIL - 150, text: (pl.gold ? "きんの " : "") + pl.k.name + "！", t: 0, big: true });
+        // かごへ飛ぶ
+        var bx = BASKET.x + (Math.random() - 0.5) * 60, by = BASKET.y - 30 - Math.min(basket.length, 12) * 3;
+        var T = 0.75, sx = pl.x, sy = SOIL - pl.k.len * 0.5 - 40;
+        flyers.push({ pl: pl, x: sx, y: sy, vx: (bx - sx) / T, vy: (by - sy - 0.5 * 900 * T * T) / T, rot: 0, vr: (Math.random() < 0.5 ? -1 : 1) * 6 });
+        best.total++; saveBest();
+        updateHud();
+        if (!reduceMotion && countNum.animate) countNum.animate([{ transform: "scale(1.35)" }, { transform: "scale(1)" }], { duration: 240 });
+        if (plants.every(function (q) { return q.pulled; })) setTimeout(finish, 900);
+      }
+      function finish() {
+        if (done) return;
+        done = true;
+        var secs = (performance.now() - startAt) / 1000;
+        var isBest = !best.fastest[fieldNo] || secs < best.fastest[fieldNo];
+        if (isBest) { best.fastest[fieldNo] = Math.round(secs * 10) / 10; saveBest(); }
+        var par = plants.reduce(function (s, p) { return s + (p.kind === "big" ? 8 : 2.5); }, 0);
+        var stars = secs <= par ? 3 : secs <= par * 1.8 ? 2 : 1;
+        fanfare(); burstConfetti(reduceMotion ? 40 : 130);
+        setTimeout(function () {
+          cheerText.textContent = "ぜんぶ とれた！";
+          starRow.innerHTML = starsHtml(stars);
+          detailText.innerHTML = "<span class='big'>" + plants.length + " こ</span> を <span class='big'>" + Math.round(secs) + " びょう</span><br>" +
+            (isBest ? "いちばん はやい きろく！" : "いちばん はやい <span class='big'>" + Math.round(best.fastest[fieldNo]) + " びょう</span>") +
+            "<br>これまでに とった やさい <span class='big'>" + best.total + " こ</span>";
+          overlay.classList.add("show"); nextBtn.focus();
+          say("ぜんぶ とれた。ほし " + stars + " こ");
+        }, 500);
+      }
+      nextBtn.addEventListener("click", function () { basket = basket.slice(-10); loadField(fieldNo + 1); });
+      resetBtn.addEventListener("click", function () { ensureAudio(); basket = []; loadField(0); });
+      function starsHtml(n) { var s = ""; for (var i = 0; i < 3; i++) s += i < n ? "★" : "<span class='off'>★</span>"; return s; }
+      function say(t) { live.textContent = ""; setTimeout(function () { live.textContent = t; }, 50); }
+
+      /* ===== 更新 ===== */
+      var BASKET = { x: 700, y: 470 };
+      function visibleUp(pl) { return pl.prog * pl.k.len * 0.55; }
+      function step(dt) {
+        if (freeze > 0) { freeze -= dt; return; }
+        trauma = Math.max(0, trauma - dt * 1.6);
+        for (var i = flyers.length - 1; i >= 0; i--) {
+          var f = flyers[i];
+          f.vy += 900 * dt; f.x += f.vx * dt; f.y += f.vy * dt; f.rot += f.vr * dt;
+          if (f.vy > 0 && f.y >= BASKET.y - 30 - Math.min(basket.length, 12) * 3) {
+            flyers.splice(i, 1);
+            basket.push({ pl: f.pl, x: f.x, y: f.y, rot: f.rot % (Math.PI * 2), squash: 1 });
+            landSound(basket.length);
+          }
+        }
+        basket.forEach(function (b) { b.squash = Math.max(0, b.squash - dt * 4); });
+        for (i = particles.length - 1; i >= 0; i--) { var q = particles[i]; q.t += dt; if (q.t > q.life) { particles.splice(i, 1); continue; } q.vy += 600 * dt; q.x += q.vx * dt; q.y += q.vy * dt; }
+        for (i = floaters.length - 1; i >= 0; i--) { floaters[i].t += dt; if (floaters[i].t > 1.1) floaters.splice(i, 1); }
+      }
+
+      /* ===== 描画 ===== */
+      function drawVeg(kind, x, topY, sc, gold, seed) {
+        var k = KINDS[kind];
+        ctx.save(); ctx.translate(x, topY); ctx.scale(sc, sc);
+        var L = k.len, w = k.w;
+        if (kind === "carrot") {
+          ctx.fillStyle = gold ? "#ffd34d" : "#f07c22";
+          ctx.beginPath(); ctx.moveTo(-w / 2, 0); ctx.quadraticCurveTo(-w / 2, L * 0.5, 0, L); ctx.quadraticCurveTo(w / 2, L * 0.5, w / 2, 0); ctx.closePath(); ctx.fill();
+          ctx.strokeStyle = gold ? "#d9a21e" : "#c85e10"; ctx.lineWidth = 2;
+          for (var i = 1; i < 5; i++) { ctx.beginPath(); ctx.moveTo(-w / 2 + i * 2, L * i / 6); ctx.lineTo(-w / 2 + i * 2 + 7, L * i / 6 + 2); ctx.stroke(); }
+        } else if (kind === "daikon") {
+          ctx.fillStyle = "#f8f8f0";
+          ctx.beginPath(); ctx.moveTo(-w / 2, 0); ctx.quadraticCurveTo(-w / 2 - 3, L * 0.7, 0, L); ctx.quadraticCurveTo(w / 2 + 3, L * 0.7, w / 2, 0); ctx.closePath(); ctx.fill();
+          ctx.fillStyle = "#cfe6a8"; ctx.fillRect(-w / 2 + 2, 0, w - 4, 26);
+          ctx.strokeStyle = "rgba(150,150,130,.5)"; ctx.lineWidth = 1.5; ctx.stroke();
+        } else if (kind === "kabu" || kind === "big") {
+          ctx.fillStyle = "#fbfbf6";
+          ctx.beginPath(); ctx.ellipse(0, L * 0.45, w / 2, L * 0.45, 0, 0, Math.PI * 2); ctx.fill();
+          ctx.strokeStyle = "rgba(150,150,130,.5)"; ctx.lineWidth = 1.5; ctx.stroke();
+          ctx.strokeStyle = "#d8d8c8"; ctx.beginPath(); ctx.moveTo(0, L * 0.9); ctx.lineTo(0, L * 1.15); ctx.stroke();
+          ctx.fillStyle = "rgba(200,170,220,.35)"; ctx.beginPath(); ctx.ellipse(0, L * 0.25, w / 2 - 4, L * 0.18, 0, Math.PI, 0); ctx.fill();
+        } else if (kind === "imo") {
+          ctx.strokeStyle = "#8a6b4a"; ctx.lineWidth = 3;
+          ctx.beginPath(); ctx.moveTo(0, 0); ctx.lineTo(0, L * 0.25); ctx.lineTo(-18, L * 0.55); ctx.moveTo(0, L * 0.25); ctx.lineTo(20, L * 0.75); ctx.stroke();
+          [[0, L * 0.28, 1], [-20, L * 0.58, 0.85], [22, L * 0.8, 0.9]].forEach(function (o) {
+            ctx.fillStyle = "#a54a7a"; ctx.beginPath(); ctx.ellipse(o[0], o[1], w * 0.5 * o[2], w * 0.32 * o[2], 0.5, 0, Math.PI * 2); ctx.fill();
+            ctx.fillStyle = "rgba(255,255,255,.2)"; ctx.beginPath(); ctx.ellipse(o[0] - 5, o[1] - 4, w * 0.18 * o[2], w * 0.08 * o[2], 0.5, 0, Math.PI * 2); ctx.fill();
+          });
+        }
+        ctx.restore();
+      }
+      function drawLeaves(x, y, n, stretch, sway, big) {
+        for (var i = 0; i < n; i++) {
+          var a = -Math.PI / 2 + (i - (n - 1) / 2) * 0.35 + sway;
+          var len = (big ? 110 : 62) * stretch * (0.85 + (i % 2) * 0.2);
+          ctx.save(); ctx.translate(x, y); ctx.rotate(a + Math.PI / 2);
+          ctx.fillStyle = i % 2 ? "#4f9a34" : "#63b443";
+          ctx.beginPath(); ctx.moveTo(0, 0); ctx.quadraticCurveTo(-(big ? 22 : 13), -len * 0.5, 0, -len); ctx.quadraticCurveTo((big ? 22 : 13), -len * 0.5, 0, 0); ctx.fill();
+          ctx.strokeStyle = "rgba(40,90,30,.5)"; ctx.lineWidth = 1.5; ctx.beginPath(); ctx.moveTo(0, 0); ctx.lineTo(0, -len * 0.9); ctx.stroke();
+          ctx.restore();
+        }
+      }
+      function roundRect(x, y, w, h, r) { ctx.beginPath(); ctx.moveTo(x + r, y); ctx.arcTo(x + w, y, x + w, y + h, r); ctx.arcTo(x + w, y + h, x, y + h, r); ctx.arcTo(x, y + h, x, y, r); ctx.arcTo(x, y, x + w, y, r); ctx.closePath(); }
+      function render() {
+        ctx.setTransform(scale, 0, 0, scale, 0, 0);
+        ctx.save();
+        if (!reduceMotion && trauma > 0) { var sh = trauma * trauma * 9; ctx.translate((Math.random() * 2 - 1) * sh, (Math.random() * 2 - 1) * sh); }
+        var g = ctx.createLinearGradient(0, 0, 0, SOIL);
+        g.addColorStop(0, "#8fd0f5"); g.addColorStop(1, "#d9f0fb");
+        ctx.fillStyle = g; ctx.fillRect(-10, -10, W + 20, SOIL + 10);
+        ctx.fillStyle = "#ffe066"; ctx.beginPath(); ctx.arc(80, 70, 34, 0, Math.PI * 2); ctx.fill();
+        ctx.fillStyle = "rgba(255,255,255,.9)";
+        [[300, 70, 1], [560, 50, 0.8]].forEach(function (c) { var cx = (c[0] + tNow * 8 * c[2]) % (W + 160) - 80; ctx.beginPath(); ctx.ellipse(cx, c[1], 50 * c[2], 18 * c[2], 0, 0, Math.PI * 2); ctx.ellipse(cx + 30 * c[2], c[1] - 10, 30 * c[2], 16 * c[2], 0, 0, Math.PI * 2); ctx.fill(); });
+        ctx.fillStyle = "#9bc96a"; ctx.beginPath(); ctx.ellipse(200, SOIL + 10, 300, 60, 0, Math.PI, 0); ctx.fill();
+        ctx.fillStyle = "#86b85a"; ctx.beginPath(); ctx.ellipse(650, SOIL + 10, 260, 50, 0, Math.PI, 0); ctx.fill();
+        // 土
+        var sg = ctx.createLinearGradient(0, SOIL, 0, H);
+        sg.addColorStop(0, "#8c5f38"); sg.addColorStop(1, "#5e3c20");
+        ctx.fillStyle = sg; ctx.fillRect(-10, SOIL, W + 20, H - SOIL + 10);
+        ctx.fillStyle = "rgba(255,255,255,.06)";
+        for (var r = 0; r < 4; r++) { ctx.beginPath(); ctx.ellipse(W / 2, SOIL + 40 + r * 60, W * 0.7, 10, 0, 0, Math.PI * 2); ctx.fill(); }
+        // 野菜（地上に出た部分だけ見える）
+        plants.forEach(function (pl) {
+          if (pl.pulled) return;
+          var up = visibleUp(pl);
+          var isG = grab && grab.pl === pl;
+          var shake = isG ? Math.sin(tNow * 45) * pl.prog * 4 : 0;
+          var big = pl.kind === "big";
+          ctx.save();
+          ctx.beginPath(); ctx.rect(-10, -10, W + 20, SOIL + 10); ctx.clip();
+          drawVeg(pl.kind, pl.x + shake, SOIL - up, 1, pl.gold, pl.seed);
+          ctx.restore();
+          // 土の盛り上がり
+          ctx.fillStyle = "#6b4526";
+          ctx.beginPath(); ctx.ellipse(pl.x, SOIL + 2, pl.k.w * 0.7 + 10 + pl.prog * 8, 7 + pl.prog * 5, 0, Math.PI, 0); ctx.fill();
+          var stretch = isG ? 1 + Math.max(0, (grab.y0 - grab.y)) * 0.0015 : 1;
+          var sway = Math.sin(tNow * 1.5 + pl.seed * 6) * 0.06;
+          drawLeaves(pl.x + shake, SOIL - up, big ? 7 : 5, stretch, sway, big);
+          // 引っぱりの目安（がんばりメーター）
+          if (isG || pl.hold > 0) {
+            var bw = big ? 120 : 70, by = SOIL - up - (big ? 150 : 95);
+            ctx.fillStyle = "rgba(255,255,255,.85)"; roundRect(pl.x - bw / 2, by, bw, 14, 7); ctx.fill();
+            ctx.fillStyle = pl.prog > 0.8 ? "#e0702a" : "#f5a623"; roundRect(pl.x - bw / 2 + 2, by + 2, (bw - 4) * pl.prog, 10, 5); ctx.fill();
+          }
+          if (pl.gold && !isG) { ctx.fillStyle = "rgba(255,220,80," + (0.3 + 0.3 * Math.sin(tNow * 5)) + ")"; ctx.beginPath(); ctx.arc(pl.x, SOIL - 30, 12, 0, Math.PI * 2); ctx.fill(); }
+        });
+        // かご
+        ctx.fillStyle = "#b07b3e"; roundRect(BASKET.x - 85, BASKET.y - 40, 170, 80, 16); ctx.fill();
+        basket.forEach(function (b, i) {
+          var s = 0.55 * (1 + b.squash * 0.15);
+          ctx.save(); ctx.translate(b.x, b.y); ctx.rotate(b.rot); ctx.scale(1 + b.squash * 0.2, 1 - b.squash * 0.2);
+          drawVeg(b.pl.kind, 0, -b.pl.k.len * 0.25 * (b.pl.kind === "big" ? 0.4 : 0.55), b.pl.kind === "big" ? 0.4 : 0.55, b.pl.gold);
+          ctx.restore();
+        });
+        ctx.fillStyle = "#c99456"; roundRect(BASKET.x - 90, BASKET.y - 10, 180, 60, 14); ctx.fill();
+        ctx.strokeStyle = "#8a5a28"; ctx.lineWidth = 3;
+        for (var i2 = 0; i2 < 6; i2++) { ctx.beginPath(); ctx.moveTo(BASKET.x - 80 + i2 * 32, BASKET.y - 6); ctx.lineTo(BASKET.x - 80 + i2 * 32, BASKET.y + 44); ctx.stroke(); }
+        ctx.beginPath(); ctx.moveTo(BASKET.x - 90, BASKET.y + 18); ctx.lineTo(BASKET.x + 90, BASKET.y + 18); ctx.stroke();
+        // 飛んでいる野菜
+        flyers.forEach(function (f) {
+          ctx.save(); ctx.translate(f.x, f.y); ctx.rotate(f.rot);
+          drawVeg(f.pl.kind, 0, -f.pl.k.len * 0.35, f.pl.kind === "big" ? 0.5 : 0.7, f.pl.gold);
+          drawLeaves(0, -f.pl.k.len * 0.35, 3, f.pl.kind === "big" ? 0.4 : 0.6, 0, false);
+          ctx.restore();
+        });
+        particles.forEach(function (q) { ctx.globalAlpha = 1 - q.t / q.life; ctx.fillStyle = q.col; ctx.beginPath(); ctx.arc(q.x, q.y, q.r, 0, Math.PI * 2); ctx.fill(); });
+        ctx.globalAlpha = 1;
+        floaters.forEach(function (fz) {
+          ctx.globalAlpha = Math.max(0, 1 - fz.t); ctx.font = "800 " + (fz.big ? 30 : 22) + "px " + FONT; ctx.textAlign = "center";
+          ctx.lineWidth = 5; ctx.strokeStyle = "#fff"; ctx.strokeText(fz.text, fz.x, fz.y - fz.t * 30);
+          ctx.fillStyle = "#e0702a"; ctx.fillText(fz.text, fz.x, fz.y - fz.t * 30);
+        });
+        ctx.globalAlpha = 1;
+        // ヒント
+        var idle = (performance.now() - lastActiveAt) / 1000;
+        if (!grab && !done && (idle > 4 || !startAt)) {
+          var tgt = plants.find(function (p) { return !p.pulled; });
+          if (tgt) {
+            var hy = SOIL - visibleUp(tgt) - 70 - (Math.sin(tNow * 3) * 0.5 + 0.5) * 50;
+            ctx.fillStyle = "rgba(255,255,255,.9)"; ctx.strokeStyle = "#e0702a"; ctx.lineWidth = 3;
+            ctx.beginPath(); ctx.arc(tgt.x, hy, 16, 0, Math.PI * 2); ctx.fill(); ctx.stroke();
+            ctx.strokeStyle = "#e0702a"; ctx.lineWidth = 5; ctx.lineCap = "round";
+            ctx.beginPath(); ctx.moveTo(tgt.x, hy - 24); ctx.lineTo(tgt.x, hy - 60); ctx.moveTo(tgt.x - 12, hy - 46); ctx.lineTo(tgt.x, hy - 60); ctx.lineTo(tgt.x + 12, hy - 46); ctx.stroke();
+          }
+        }
+        ctx.restore();
+      }
+      var last = performance.now();
+      function frame(now) { var dt = Math.min((now - last) / 1000, 0.05); last = now; tNow += dt; step(dt); render(); requestAnimationFrame(frame); }
+
+      var confettiPieces = [], confettiRaf = null;
+      function burstConfetti(n) {
+        confettiCv.width = window.innerWidth; confettiCv.height = window.innerHeight; confettiCv.style.display = "block";
+        var colors = ["#ff6b6b", "#ffa94d", "#ffd94d", "#69db7c", "#4dabf7", "#ff9ec7"];
+        for (var i = 0; i < n; i++) confettiPieces.push({ x: Math.random() * confettiCv.width, y: -20 - Math.random() * confettiCv.height * 0.3, w: 6 + Math.random() * 7, h: 8 + Math.random() * 8, vy: 2 + Math.random() * 3.2, vx: -1.4 + Math.random() * 2.8, rot: Math.random() * 3, vr: -0.12 + Math.random() * 0.24, color: colors[i % colors.length] });
+        if (!confettiRaf) confettiTick();
+      }
+      function confettiTick() {
+        cctx.clearRect(0, 0, confettiCv.width, confettiCv.height);
+        confettiPieces = confettiPieces.filter(function (p) { return p.y < confettiCv.height + 30; });
+        confettiPieces.forEach(function (p) { p.x += p.vx; p.y += p.vy; p.rot += p.vr; cctx.save(); cctx.translate(p.x, p.y); cctx.rotate(p.rot); cctx.fillStyle = p.color; cctx.fillRect(-p.w / 2, -p.h / 2, p.w, p.h); cctx.restore(); });
+        if (confettiPieces.length) confettiRaf = requestAnimationFrame(confettiTick); else { confettiRaf = null; confettiCv.style.display = "none"; }
+      }
+      resize(); loadField(0); requestAnimationFrame(frame);
+    })();
+    </script>
+  </body>
+</html>

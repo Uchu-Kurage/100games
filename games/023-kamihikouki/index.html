@@ -1,0 +1,400 @@
+<!doctype html>
+<html lang="ja">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+    <meta name="color-scheme" content="light dark" />
+    <link rel="icon" href="data:," />
+    <title>かみひこうき</title>
+    <style>
+      button, [role="button"], select, summary, input:not([type="checkbox"], [type="radio"]) { min-height: 2rem; }
+      * { box-sizing: border-box; }
+      :root {
+        --bg: #eaf4fb; --panel: #ffffff; --ink: #1f3346; --ink-soft: #5e7488;
+        --accent: #2f8fd6; --accent-ink: #ffffff; --gold: #f5a623;
+        --shadow: 0 6px 24px rgba(31, 51, 70, .14);
+      }
+      @media (prefers-color-scheme: dark) {
+        :root { --bg: #0f1822; --panel: #1b2836; --ink: #e7f1fa; --ink-soft: #a2b7ca; --accent: #5aaef0; --shadow: 0 6px 24px rgba(0,0,0,.45); }
+      }
+      html, body { margin: 0; padding: 0; }
+      body { background: var(--bg); color: var(--ink); font-family: "Hiragino Maru Gothic ProN", "Hiragino Sans", "Noto Sans JP", sans-serif; -webkit-tap-highlight-color: transparent; }
+      .wrap { max-width: 760px; margin: 0 auto; padding: 10px 12px 40px; }
+      .top { height: 130px; display: flex; align-items: center; justify-content: space-between; gap: 10px; padding: 8px 6px 4px; overflow: hidden; }
+      .num-box { min-width: 150px; }
+      .num-label { font-size: 15px; color: var(--ink-soft); font-weight: 700; letter-spacing: .05em; }
+      .num { font-size: 62px; font-weight: 800; line-height: 1; color: var(--accent); font-variant-numeric: tabular-nums; display: inline-block; transform-origin: left bottom; }
+      .num small { font-size: 30px; }
+      .info { text-align: right; }
+      .title { font-size: 24px; font-weight: 800; line-height: 1.2; }
+      .sub-line { font-size: 17px; color: var(--ink-soft); font-weight: 700; margin-top: 6px; font-variant-numeric: tabular-nums; min-height: 24px; }
+      .sub-line .big { color: var(--ink); font-size: 21px; }
+      .frame { background: linear-gradient(160deg, #8cc4ea, #4f8fc4); border-radius: 18px; padding: 10px; box-shadow: var(--shadow); }
+      canvas#game { width: 100%; display: block; border-radius: 10px; touch-action: none; cursor: grab; aspect-ratio: 800 / 560; }
+      .controls { display: flex; flex-wrap: wrap; gap: 10px; justify-content: center; margin-top: 14px; }
+      .btn { font-family: inherit; font-weight: 800; font-size: 19px; border: none; border-radius: 999px; padding: 12px 22px; min-height: 52px; background: var(--panel); color: var(--ink); box-shadow: var(--shadow); cursor: pointer; }
+      .btn:active { transform: scale(.96); }
+      .btn.primary { background: var(--accent); color: var(--accent-ink); }
+      .colors { display: flex; gap: 8px; justify-content: center; margin-top: 12px; flex-wrap: wrap; }
+      .pc { width: 52px; height: 52px; border-radius: 14px; border: none; box-shadow: var(--shadow); cursor: pointer; display: flex; align-items: center; justify-content: center; background: var(--panel); padding: 0; }
+      .pc svg { width: 40px; height: 28px; }
+      .pc.on { outline: 4px solid var(--accent); }
+      .pc:disabled { opacity: .3; cursor: default; }
+      .overlay { position: fixed; inset: 0; z-index: 60; display: none; align-items: center; justify-content: center; padding: 18px; background: rgba(18, 30, 44, .45); }
+      .overlay.show { display: flex; }
+      .card { background: var(--panel); color: var(--ink); border-radius: 22px; box-shadow: var(--shadow); padding: 24px; text-align: center; max-width: 420px; width: 100%; max-height: calc(100vh - 36px); overflow: auto; }
+      .card .cheer { font-size: 32px; font-weight: 800; }
+      .stars { font-size: 46px; color: var(--gold); letter-spacing: .08em; margin: 6px 0 2px; min-height: 56px; }
+      .stars .off { color: var(--ink-soft); opacity: .35; }
+      .card .detail { font-size: 18px; font-weight: 700; color: var(--ink-soft); line-height: 1.7; font-variant-numeric: tabular-nums; }
+      .card .detail .big { color: var(--ink); font-size: 23px; }
+      .card .unlock { margin-top: 8px; font-size: 19px; font-weight: 800; color: var(--accent); }
+      .card .btn { margin-top: 16px; }
+      #confetti { position: fixed; inset: 0; z-index: 55; pointer-events: none; display: none; }
+      .for-parents { margin-top: 44px; background: var(--panel); border-radius: 16px; box-shadow: var(--shadow); padding: 22px 22px 10px; font-family: "Hiragino Sans", "Noto Sans JP", sans-serif; }
+      .for-parents h2 { font-size: 19px; margin: 0 0 10px; }
+      .for-parents p, .for-parents li { font-size: 14.5px; line-height: 1.85; color: var(--ink); }
+      .for-parents ul { padding-left: 20px; margin: 6px 0 12px; }
+      .for-parents .note { color: var(--ink-soft); font-size: 13.5px; }
+      .visually-hidden { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }
+      @media (max-width: 480px) {
+        .top { height: 116px; } .num { font-size: 50px; } .num small { font-size: 24px; }
+        .title { font-size: 19px; } .sub-line { font-size: 14px; } .sub-line .big { font-size: 17px; }
+        .btn { font-size: 16px; padding: 10px 16px; min-height: 48px; }
+      }
+    </style>
+  </head>
+  <body>
+    <main class="wrap">
+      <div class="top">
+        <div class="num-box">
+          <div class="num-label">とんだ きょり</div>
+          <div class="num"><span id="distNum">0</span><small>m</small></div>
+        </div>
+        <div class="info">
+          <div class="title" id="title">ひっぱって なげよう</div>
+          <div class="sub-line" id="subLine">さいこう 0m</div>
+        </div>
+      </div>
+      <div class="frame"><canvas id="game" aria-label="かみひこうき。ひこうきを うしろに ひっぱって はなすと とぶ"></canvas></div>
+      <div class="colors" id="colors" aria-label="ひこうきを えらぶ"></div>
+      <section class="for-parents">
+        <h2>保護者の方へ</h2>
+        <p>「かみひこうき」は、紙ひこうきを指でうしろへ引っぱって離すと、空へ飛んでいく遊びです。引っぱる長さで強さが、向きで角度が決まります。空中のわっかをくぐるとぐんと加速し、どこまで飛んだかがメートルで表示されます。</p>
+        <ul>
+          <li><strong>力と向きの調整</strong>：強すぎても上を向きすぎても遠くまで飛ばないことを、試しながら見つけられます。</li>
+          <li><strong>試行錯誤</strong>：前の記録の旗が地面に残るので、「さっきより遠く」をめざせます。</li>
+          <li><strong>数への親しみ</strong>：10mごとの旗と、飛んだ距離の数字が表示されます。</li>
+          <li><strong>罰なし設計</strong>：何回でも投げられます。制限時間はありません。</li>
+        </ul>
+        <p class="note">※これらは遊びの設計意図であり、発達への効果を保証するものではありません。お子さんのペースで、無理のない範囲でお楽しみください。遠くまで飛ばすと、新しい色のひこうきが使えるようになります。記録はこのブラウザ内に保存されます。保存できない環境では、その回だけの記録として動作します。</p>
+      </section>
+    </main>
+    <div class="overlay" id="overlay" role="dialog" aria-modal="true" aria-labelledby="cheerText">
+      <div class="card">
+        <div class="cheer" id="cheerText">とんだ！</div>
+        <div class="stars" id="starRow"></div>
+        <div class="detail" id="detailText"></div>
+        <div class="unlock" id="unlockText"></div>
+        <button class="btn primary" id="againBtn" type="button">もういっかい なげる</button>
+      </div>
+    </div>
+    <canvas id="confetti"></canvas>
+    <div class="visually-hidden" id="live" aria-live="polite"></div>
+    <script>
+    (function () {
+      "use strict";
+      var W = 800, H = 560, GROUND = 500, PX_M = 20, LAUNCH = { x: 140, h: 120 };
+      var BEST_KEY = "kamihikouki-best-v1";
+      var PLANES = [
+        { name: "しろ", col: "#ffffff", edge: "#9fb3c6", need: 0 },
+        { name: "あお", col: "#7cc4ff", edge: "#2f8fd6", need: 60 },
+        { name: "ピンク", col: "#ffb3d1", edge: "#e0457b", need: 150 },
+        { name: "きらきら", col: "#ffe680", edge: "#e0a100", need: 250 }
+      ];
+
+      var cv = document.getElementById("game"), ctx = cv.getContext("2d");
+      var distNum = document.getElementById("distNum"), titleEl = document.getElementById("title"), subLine = document.getElementById("subLine"), colorsEl = document.getElementById("colors");
+      var overlay = document.getElementById("overlay"), cheerText = document.getElementById("cheerText"), starRow = document.getElementById("starRow"), detailText = document.getElementById("detailText"), unlockText = document.getElementById("unlockText"), againBtn = document.getElementById("againBtn");
+      var confettiCv = document.getElementById("confetti"), cctx = confettiCv.getContext("2d"), live = document.getElementById("live");
+      var reduceMotion = window.matchMedia && window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+      var FONT = getComputedStyle(document.body).fontFamily;
+
+      var best = loadBest();
+      var planeIdx = 0;
+      PLANES.forEach(function (p, i) { if (best.dist >= p.need) planeIdx = i; });
+      var state = "aim", plane = null, aim = null, rings = [], trail = [], particles = [], floaters = [], camX = 0, flags = [], throws = 0, ringsHit = 0, lastM = 0, tNow = 0, trauma = 0, lastActiveAt = performance.now();
+
+      function loadBest() { try { var o = JSON.parse(localStorage.getItem(BEST_KEY) || "null"); if (o) return { dist: o.dist || 0, throws: o.throws || 0 }; } catch (e) {} return { dist: 0, throws: 0 }; }
+      function saveBest() { try { localStorage.setItem(BEST_KEY, JSON.stringify(best)); } catch (e) {} }
+
+      var actx = null, windG = null, windF = null;
+      function ensureAudio() {
+        if (!actx) {
+          try { actx = new (window.AudioContext || window.webkitAudioContext)(); } catch (e) { actx = null; }
+          if (actx) {
+            var len = actx.sampleRate * 2, buf = actx.createBuffer(1, len, actx.sampleRate), d = buf.getChannelData(0);
+            for (var i = 0; i < len; i++) d[i] = Math.random() * 2 - 1;
+            var s = actx.createBufferSource(); s.buffer = buf; s.loop = true;
+            windF = actx.createBiquadFilter(); windF.type = "bandpass"; windF.frequency.value = 800; windF.Q.value = 0.7;
+            windG = actx.createGain(); windG.gain.value = 0;
+            s.connect(windF); windF.connect(windG); windG.connect(actx.destination); s.start();
+          }
+        }
+        if (actx && actx.state === "suspended") actx.resume();
+      }
+      function tone(type, fr, t, vol, dur, f2) {
+        var o = actx.createOscillator(), g = actx.createGain();
+        o.type = type; o.frequency.setValueAtTime(fr, t); if (f2) o.frequency.exponentialRampToValueAtTime(f2, t + dur);
+        g.gain.setValueAtTime(0.0001, t); g.gain.exponentialRampToValueAtTime(vol, t + 0.006); g.gain.exponentialRampToValueAtTime(0.0001, t + dur);
+        o.connect(g); g.connect(actx.destination); o.start(t); o.stop(t + dur + 0.02);
+      }
+      var PENTA = [523.25, 587.33, 659.25, 783.99, 880, 1046.5, 1174.66, 1318.51, 1567.98, 1760, 2093];
+      function launchSound(p) { if (!actx) return; var t = actx.currentTime; tone("sine", 300, t, 0.15, 0.3, 300 + p * 900); }
+      var lastStretch = 0;
+      function stretchSound(p) { if (!actx) return; var t = actx.currentTime; if (t - lastStretch < 0.06) return; lastStretch = t; tone("triangle", 200 + p * 400, t, 0.04, 0.05); }
+      function ringSound(n) { if (!actx) return; var t = actx.currentTime; tone("triangle", PENTA[Math.min(n, 10)], t, 0.18, 0.3); tone("sine", PENTA[Math.min(n + 2, 10)] * 2, t + 0.06, 0.08, 0.3); }
+      function tick10(n) { if (!actx) return; var t = actx.currentTime; tone("sine", PENTA[n % PENTA.length], t, 0.06, 0.08); }
+      function landSound() { if (!actx) return; var t = actx.currentTime; tone("sine", 220, t, 0.15, 0.15, 120); }
+      function fanfare() { if (!actx) return; var t0 = actx.currentTime; [523.25, 659.25, 783.99, 1046.5].forEach(function (f, i) { tone("triangle", f, t0 + i * 0.1, 0.24, 0.45); }); tone("triangle", 1318.51, t0 + 0.45, 0.2, 0.9); }
+
+      var scale = 1;
+      function resize() { var dpr = Math.min(window.devicePixelRatio || 1, 2); scale = ((cv.clientWidth || W) * dpr) / W; var pw = Math.round(W * scale), ph = Math.round(H * scale); if (cv.width !== pw) { cv.width = pw; cv.height = ph; } }
+      if ("ResizeObserver" in window) new ResizeObserver(resize).observe(cv); else window.addEventListener("resize", resize);
+
+      function renderColors() {
+        colorsEl.innerHTML = "";
+        PLANES.forEach(function (p, i) {
+          var b = document.createElement("button"); b.type = "button"; b.className = "pc" + (i === planeIdx ? " on" : "");
+          b.disabled = best.dist < p.need;
+          b.innerHTML = '<svg viewBox="0 0 40 28"><path d="M2 14 L38 4 L22 24 L18 16 Z" fill="' + p.col + '" stroke="' + p.edge + '" stroke-width="2" stroke-linejoin="round"/></svg>';
+          b.setAttribute("aria-label", p.name + (b.disabled ? "　" + p.need + "m とぶと つかえる" : ""));
+          b.addEventListener("click", function () { if (!b.disabled && state === "aim") { planeIdx = i; renderColors(); } });
+          colorsEl.appendChild(b);
+        });
+      }
+      function makeRings() {
+        rings = [];
+        var x = 600;
+        for (var i = 0; i < 40; i++) { x += 380 + Math.random() * 260; rings.push({ x: x, h: 90 + Math.random() * 230, hit: false, pulse: 0 }); }
+      }
+      function reset() {
+        state = "aim"; aim = null; trail = []; particles = []; floaters = []; camX = 0; ringsHit = 0; lastM = 0;
+        plane = { x: LAUNCH.x, h: LAUNCH.h, vx: 0, vy: 0, ang: -0.2 };
+        overlay.classList.remove("show");
+        makeRings(); updateHud(0); renderColors();
+      }
+      function meters() { return Math.max(0, Math.round((plane.x - LAUNCH.x) / PX_M)); }
+      function updateHud(m) {
+        distNum.textContent = String(m);
+        subLine.innerHTML = "さいこう <span class='big'>" + best.dist + "m</span>";
+        titleEl.textContent = state === "aim" ? "ひっぱって なげよう" : state === "fly" ? "とべ〜！" : "ちゃくち！";
+      }
+
+      /* ===== 入力：うしろに引っぱって離す ===== */
+      function toG(e) { var r = cv.getBoundingClientRect(); return { x: (e.clientX - r.left) / r.width * W, y: (e.clientY - r.top) / r.height * H }; }
+      cv.addEventListener("pointerdown", function (e) {
+        e.preventDefault(); ensureAudio();
+        if (state !== "aim" || overlay.classList.contains("show")) return;
+        try { cv.setPointerCapture(e.pointerId); } catch (err) {}
+        var p = toG(e); aim = { x0: p.x, y0: p.y, x: p.x, y: p.y };
+        lastActiveAt = performance.now();
+      });
+      cv.addEventListener("pointermove", function (e) { if (!aim) return; var p = toG(e); aim.x = p.x; aim.y = p.y; var pw = power(); if (pw.p > 0.05) stretchSound(pw.p); });
+      function power() {
+        var dx = aim.x0 - aim.x, dy = aim.y0 - aim.y;   // 引っぱった反対向きへ飛ぶ
+        var len = Math.hypot(dx, dy), p = Math.min(1, len / 170);
+        var ang = Math.atan2(-dy, dx);                 // 上向きが＋
+        if (len < 5) ang = 0.3;
+        ang = Math.max(-0.2, Math.min(1.25, ang));
+        return { p: p, ang: ang };
+      }
+      cv.addEventListener("pointerup", function () {
+        if (!aim) return;
+        var pw = power(); aim = null;
+        if (pw.p < 0.12) return;
+        var sp = 220 + pw.p * 380;
+        plane.vx = Math.cos(pw.ang) * sp; plane.vy = Math.sin(pw.ang) * sp;
+        state = "fly"; throws++;
+        launchSound(pw.p);
+        updateHud(0);
+      });
+      cv.addEventListener("pointercancel", function () { aim = null; });
+
+      function step(dt) {
+        trauma = Math.max(0, trauma - dt * 1.6);
+        if (state === "fly") {
+          var p = plane;
+          // かんたんな滑空：速いほど浮く、下りながら速さをとりもどす
+          p.vy -= 300 * dt;
+          p.vy += Math.max(0, p.vx) * 0.62 * dt * (p.vy < 0 ? 1.15 : 0.85);
+          p.vx -= p.vx * 0.09 * dt;
+          if (p.vy < 0) p.vx += -p.vy * 0.12 * dt;
+          if (p.h > 460) { p.vy = Math.min(p.vy, 0) - 40 * dt; }
+          p.x += p.vx * dt; p.h += p.vy * dt;
+          var tgt = Math.atan2(-p.vy, p.vx);
+          p.ang += (tgt - p.ang) * Math.min(1, dt * 8);
+          // わっか
+          rings.forEach(function (r) {
+            if (r.hit) return;
+            if (Math.abs(p.x - r.x) < 22 && Math.abs(p.h - r.h) < 46) {
+              r.hit = true; r.pulse = 1; ringsHit++;
+              p.vx += 90; p.vy = Math.max(p.vy, 0) + 90;
+              ringSound(ringsHit);
+              trauma = Math.min(1, trauma + 0.15);
+              for (var i = 0; i < (reduceMotion ? 5 : 16); i++) { var a = Math.random() * Math.PI * 2; particles.push({ x: r.x, h: r.h, vx: Math.cos(a) * 160 + p.vx * 0.3, vy: Math.sin(a) * 160, t: 0, life: 0.6, col: "#ffd34d" }); }
+              floaters.push({ x: r.x, h: r.h + 60, text: ringsHit >= 2 ? "わっか ×" + ringsHit + "！" : "ぐーん！", t: 0 });
+            }
+          });
+          trail.push({ x: p.x, h: p.h }); if (trail.length > 60) trail.shift();
+          if (windG) { windG.gain.setTargetAtTime(Math.min(0.08, Math.hypot(p.vx, p.vy) / 6000), actx.currentTime, 0.1); windF.frequency.setTargetAtTime(400 + Math.hypot(p.vx, p.vy) * 2, actx.currentTime, 0.1); }
+          var m = meters();
+          if (Math.floor(m / 10) > Math.floor(lastM / 10)) tick10(Math.floor(m / 10));
+          lastM = m;
+          distNum.textContent = String(m);
+          if (p.h <= 6) { p.h = 6; state = "slide"; landSound(); trauma = 0.25; for (var j = 0; j < 10; j++) particles.push({ x: p.x, h: 6, vx: -p.vx * 0.2 * Math.random(), vy: 60 + Math.random() * 80, t: 0, life: 0.6, col: "#8ab86a" }); }
+        } else if (state === "slide") {
+          plane.vx *= Math.pow(0.02, dt); plane.x += plane.vx * dt; plane.ang += (0 - plane.ang) * dt * 6;
+          if (windG) windG.gain.setTargetAtTime(0, actx.currentTime, 0.1);
+          distNum.textContent = String(meters());
+          if (plane.vx < 8) { state = "landed"; landed(); }
+        }
+        var targetCam = Math.max(0, plane.x - 260);
+        camX += (targetCam - camX) * Math.min(1, dt * 6);
+        rings.forEach(function (r) { r.pulse = Math.max(0, r.pulse - dt * 2); });
+        for (var i = particles.length - 1; i >= 0; i--) { var q = particles[i]; q.t += dt; if (q.t > q.life) { particles.splice(i, 1); continue; } q.x += q.vx * dt; q.h += q.vy * dt; q.vy -= 300 * dt; }
+        for (i = floaters.length - 1; i >= 0; i--) { floaters[i].t += dt; if (floaters[i].t > 1.1) floaters.splice(i, 1); }
+      }
+      function landed() {
+        var m = meters();
+        var isBest = m > best.dist;
+        var prevBest = best.dist;
+        if (isBest) best.dist = m;
+        best.throws++; saveBest();
+        flags.push({ x: plane.x, m: m }); if (flags.length > 5) flags.shift();
+        var stars = m >= 250 ? 3 : m >= 120 ? 2 : 1;
+        var unlocked = PLANES.filter(function (p) { return p.need > prevBest && p.need <= best.dist; });
+        if (isBest) { fanfare(); burstConfetti(reduceMotion ? 40 : 110); }
+        updateHud(m);
+        setTimeout(function () {
+          cheerText.textContent = isBest ? "さいこう きろく！" : "とんだ！";
+          starRow.innerHTML = starsHtml(stars);
+          detailText.innerHTML = "<span class='big'>" + m + "m</span> とんだ　わっか <span class='big'>" + ringsHit + "</span><br>さいこう <span class='big'>" + best.dist + "m</span>";
+          unlockText.textContent = unlocked.length ? "あたらしい ひこうき「" + unlocked[unlocked.length - 1].name + "」！" : "";
+          if (unlocked.length) planeIdx = PLANES.indexOf(unlocked[unlocked.length - 1]);
+          overlay.classList.add("show"); againBtn.focus();
+          say(m + " メートル とんだ");
+        }, 700);
+      }
+      againBtn.addEventListener("click", reset);
+      function starsHtml(n) { var s = ""; for (var i = 0; i < 3; i++) s += i < n ? "★" : "<span class='off'>★</span>"; return s; }
+      function say(t) { live.textContent = ""; setTimeout(function () { live.textContent = t; }, 50); }
+
+      /* ===== 描画 ===== */
+      function sx(x) { return x - camX; }
+      function sy(h) { return GROUND - h; }
+      function drawPlane(x, y, ang, sc) {
+        var P = PLANES[planeIdx];
+        ctx.save(); ctx.translate(x, y); ctx.rotate(-ang); ctx.scale(sc, sc);
+        ctx.fillStyle = "rgba(0,0,0,.12)"; ctx.beginPath(); ctx.moveTo(-28, 6); ctx.lineTo(32, 2); ctx.lineTo(-10, 18); ctx.closePath(); ctx.fill();
+        ctx.fillStyle = P.col; ctx.strokeStyle = P.edge; ctx.lineWidth = 2; ctx.lineJoin = "round";
+        ctx.beginPath(); ctx.moveTo(-30, 0); ctx.lineTo(32, 0); ctx.lineTo(-18, -16); ctx.closePath(); ctx.fill(); ctx.stroke();
+        ctx.fillStyle = shade(P.col); ctx.beginPath(); ctx.moveTo(-30, 0); ctx.lineTo(32, 0); ctx.lineTo(-14, 12); ctx.closePath(); ctx.fill(); ctx.stroke();
+        if (planeIdx === 3) { ctx.fillStyle = "rgba(255,255,255," + (0.5 + 0.5 * Math.sin(tNow * 8)) + ")"; ctx.beginPath(); ctx.arc(-6, -6, 3, 0, Math.PI * 2); ctx.fill(); }
+        ctx.restore();
+      }
+      function shade(hex) { var n = parseInt(hex.slice(1), 16), r = (n >> 16) * 0.85, g = ((n >> 8) & 255) * 0.85, b = (n & 255) * 0.85; return "rgb(" + Math.round(r) + "," + Math.round(g) + "," + Math.round(b) + ")"; }
+      function roundRect(x, y, w, h, r) { ctx.beginPath(); ctx.moveTo(x + r, y); ctx.arcTo(x + w, y, x + w, y + h, r); ctx.arcTo(x + w, y + h, x, y + h, r); ctx.arcTo(x, y + h, x, y, r); ctx.arcTo(x, y, x + w, y, r); ctx.closePath(); }
+      function render() {
+        ctx.setTransform(scale, 0, 0, scale, 0, 0);
+        ctx.save();
+        if (!reduceMotion && trauma > 0) { var sh = trauma * trauma * 6; ctx.translate((Math.random() * 2 - 1) * sh, (Math.random() * 2 - 1) * sh); }
+        var g = ctx.createLinearGradient(0, 0, 0, GROUND); g.addColorStop(0, "#6fb8ee"); g.addColorStop(1, "#d8efff");
+        ctx.fillStyle = g; ctx.fillRect(-10, -10, W + 20, H + 20);
+        // 遠くの山（ゆっくり動く）
+        ctx.fillStyle = "#a9cfe6";
+        for (var i = -1; i < 6; i++) { var mx = i * 300 - (camX * 0.15) % 300; ctx.beginPath(); ctx.moveTo(mx, GROUND - 60); ctx.lineTo(mx + 150, GROUND - 200); ctx.lineTo(mx + 300, GROUND - 60); ctx.fill(); }
+        ctx.fillStyle = "rgba(255,255,255,.9)";
+        for (i = -1; i < 6; i++) { var cx = i * 260 - (camX * 0.3) % 260 + 60, cy = 90 + (i % 3) * 40; ctx.beginPath(); ctx.ellipse(cx, cy, 50, 16, 0, 0, Math.PI * 2); ctx.ellipse(cx + 26, cy - 10, 30, 14, 0, 0, Math.PI * 2); ctx.fill(); }
+        // 木（中くらいの速さ）
+        for (i = -1; i < 8; i++) { var tx = i * 160 - (camX * 0.6) % 160 + 40; ctx.fillStyle = "#6aa84f"; ctx.beginPath(); ctx.arc(tx, GROUND - 50, 26, 0, Math.PI * 2); ctx.fill(); ctx.fillStyle = "#7a5a3a"; ctx.fillRect(tx - 4, GROUND - 30, 8, 30); }
+        // 地面
+        ctx.fillStyle = "#8ccf5f"; ctx.fillRect(-10, GROUND, W + 20, H - GROUND + 10);
+        ctx.fillStyle = "#79bb4e"; ctx.fillRect(-10, GROUND, W + 20, 6);
+        // 10mごとのめじるし
+        var startM = Math.floor(camX / PX_M / 10) * 10;
+        for (var m = startM; m < startM + 60; m += 10) {
+          var x = sx(LAUNCH.x + m * PX_M);
+          if (x < -40 || x > W + 40 || m <= 0) continue;
+          ctx.fillStyle = "#fff"; ctx.fillRect(x - 1.5, GROUND, 3, 18);
+          ctx.fillStyle = "#1f3346"; ctx.font = "800 16px " + FONT; ctx.textAlign = "center"; ctx.fillText(m + "m", x, GROUND + 38);
+        }
+        // さいこう記録の旗・前回の旗
+        if (best.dist > 0) { var bx = sx(LAUNCH.x + best.dist * PX_M); if (bx > -40 && bx < W + 40) { ctx.fillStyle = "#7a5a3a"; ctx.fillRect(bx - 2, GROUND - 70, 4, 70); ctx.fillStyle = "#f5a623"; ctx.beginPath(); ctx.moveTo(bx + 2, GROUND - 70); ctx.lineTo(bx + 46, GROUND - 58); ctx.lineTo(bx + 2, GROUND - 46); ctx.fill(); ctx.fillStyle = "#1f3346"; ctx.font = "800 14px " + FONT; ctx.textAlign = "left"; ctx.fillText("さいこう", bx + 6, GROUND - 76); } }
+        flags.forEach(function (f) { var fx = sx(f.x); if (fx < -20 || fx > W + 20) return; ctx.fillStyle = "#c3d0dc"; ctx.fillRect(fx - 1, GROUND - 34, 2, 34); ctx.fillStyle = "#e0457b"; ctx.beginPath(); ctx.moveTo(fx + 1, GROUND - 34); ctx.lineTo(fx + 20, GROUND - 28); ctx.lineTo(fx + 1, GROUND - 22); ctx.fill(); });
+        // スタートの丘と子ども
+        var lx = sx(LAUNCH.x);
+        if (lx > -200) {
+          ctx.fillStyle = "#7cc25a"; ctx.beginPath(); ctx.ellipse(lx - 40, GROUND, 160, LAUNCH.h - 30, 0, Math.PI, 0); ctx.fill();
+          ctx.fillStyle = "#ffd5b0"; ctx.beginPath(); ctx.arc(lx - 40, sy(LAUNCH.h) - 34, 14, 0, Math.PI * 2); ctx.fill();
+          ctx.fillStyle = "#2f8fd6"; roundRect(lx - 52, sy(LAUNCH.h) - 20, 24, 30, 7); ctx.fill();
+        }
+        // わっか
+        rings.forEach(function (r) {
+          var x = sx(r.x), y = sy(r.h);
+          if (x < -60 || x > W + 60) return;
+          ctx.strokeStyle = r.hit ? "rgba(255,211,77,.35)" : "#ffb020"; ctx.lineWidth = 8 + r.pulse * 8;
+          ctx.beginPath(); ctx.ellipse(x, y, 16 + r.pulse * 20, 46 + r.pulse * 20, 0, 0, Math.PI * 2); ctx.stroke();
+          if (!r.hit) { ctx.strokeStyle = "rgba(255,255,255,.7)"; ctx.lineWidth = 2; ctx.beginPath(); ctx.ellipse(x, y, 16, 46, 0, -1.2, 0.2); ctx.stroke(); }
+        });
+        // 軌跡
+        if (trail.length > 1) { ctx.strokeStyle = "rgba(255,255,255,.7)"; ctx.lineWidth = 3; ctx.setLineDash([6, 8]); ctx.beginPath(); trail.forEach(function (t, i) { if (i === 0) ctx.moveTo(sx(t.x), sy(t.h)); else ctx.lineTo(sx(t.x), sy(t.h)); }); ctx.stroke(); ctx.setLineDash([]); }
+        // ねらい
+        var px = sx(plane.x), py = sy(plane.h);
+        if (state === "aim" && aim) {
+          var pw = power();
+          var pullX = px - Math.cos(pw.ang) * pw.p * 60, pullY = py + Math.sin(pw.ang) * pw.p * 60;
+          ctx.strokeStyle = "rgba(31,51,70,.5)"; ctx.lineWidth = 3; ctx.beginPath(); ctx.moveTo(px, py); ctx.lineTo(pullX, pullY); ctx.stroke();
+          // 予想の点線（はじめの少しだけ）
+          var sp = 220 + pw.p * 380, vx = Math.cos(pw.ang) * sp, vy = Math.sin(pw.ang) * sp, x0 = plane.x, h0 = plane.h;
+          ctx.fillStyle = "rgba(255,255,255,.9)";
+          for (var k = 1; k <= 8; k++) { var t = k * 0.09; ctx.beginPath(); ctx.arc(sx(x0 + vx * t), sy(h0 + vy * t - 0.5 * 120 * t * t), 4 - k * 0.3, 0, Math.PI * 2); ctx.fill(); }
+          ctx.fillStyle = "rgba(255,255,255,.9)"; roundRect(px - 40, py - 70, 80, 14, 7); ctx.fill();
+          ctx.fillStyle = pw.p > 0.85 ? "#e0457b" : "#2f8fd6"; roundRect(px - 38, py - 68, 76 * pw.p, 10, 5); ctx.fill();
+          drawPlane(pullX, pullY, pw.ang, 1.1);
+        } else drawPlane(px, py, plane.ang, 1.1);
+        particles.forEach(function (q) { ctx.globalAlpha = 1 - q.t / q.life; ctx.fillStyle = q.col; ctx.beginPath(); ctx.arc(sx(q.x), sy(q.h), 3, 0, Math.PI * 2); ctx.fill(); });
+        ctx.globalAlpha = 1;
+        floaters.forEach(function (f) { ctx.globalAlpha = Math.max(0, 1 - f.t); ctx.font = "800 28px " + FONT; ctx.textAlign = "center"; ctx.lineWidth = 5; ctx.strokeStyle = "#fff"; ctx.strokeText(f.text, sx(f.x), sy(f.h) - f.t * 30); ctx.fillStyle = "#e08a00"; ctx.fillText(f.text, sx(f.x), sy(f.h) - f.t * 30); });
+        ctx.globalAlpha = 1;
+        // ヒント
+        var idle = (performance.now() - lastActiveAt) / 1000;
+        if (state === "aim" && !aim && idle > 1.2) {
+          var k2 = (tNow % 1.4) / 1.4, hx = px - k2 * 70, hy = py + k2 * 50;
+          ctx.fillStyle = "rgba(255,255,255,.92)"; roundRect(px - 30, py - 130, 260, 44, 22); ctx.fill();
+          ctx.fillStyle = "#1f3346"; ctx.font = "800 22px " + FONT; ctx.textAlign = "left"; ctx.fillText("うしろに ひっぱって はなす", px - 14, py - 100);
+          ctx.fillStyle = "#fff"; ctx.strokeStyle = "#2f8fd6"; ctx.lineWidth = 3; ctx.beginPath(); ctx.arc(hx, hy, 14, 0, Math.PI * 2); ctx.fill(); ctx.stroke();
+        }
+        ctx.restore();
+      }
+      var last = performance.now();
+      function frame(now) { var dt = Math.min((now - last) / 1000, 0.05); last = now; tNow += dt; step(dt); render(); requestAnimationFrame(frame); }
+
+      var confettiPieces = [], confettiRaf = null;
+      function burstConfetti(n) {
+        confettiCv.width = window.innerWidth; confettiCv.height = window.innerHeight; confettiCv.style.display = "block";
+        var colors = ["#ff6b6b", "#ffa94d", "#ffd94d", "#69db7c", "#4dabf7", "#ff9ec7"];
+        for (var i = 0; i < n; i++) confettiPieces.push({ x: Math.random() * confettiCv.width, y: -20 - Math.random() * confettiCv.height * 0.3, w: 6 + Math.random() * 7, h: 8 + Math.random() * 8, vy: 2 + Math.random() * 3.2, vx: -1.4 + Math.random() * 2.8, rot: Math.random() * 3, vr: -0.12 + Math.random() * 0.24, color: colors[i % colors.length] });
+        if (!confettiRaf) confettiTick();
+      }
+      function confettiTick() {
+        cctx.clearRect(0, 0, confettiCv.width, confettiCv.height);
+        confettiPieces = confettiPieces.filter(function (p) { return p.y < confettiCv.height + 30; });
+        confettiPieces.forEach(function (p) { p.x += p.vx; p.y += p.vy; p.rot += p.vr; cctx.save(); cctx.translate(p.x, p.y); cctx.rotate(p.rot); cctx.fillStyle = p.color; cctx.fillRect(-p.w / 2, -p.h / 2, p.w, p.h); cctx.restore(); });
+        if (confettiPieces.length) confettiRaf = requestAnimationFrame(confettiTick); else { confettiRaf = null; confettiCv.style.display = "none"; }
+      }
+      resize(); reset(); requestAnimationFrame(frame);
+    })();
+    </script>
+  </body>
+</html>
