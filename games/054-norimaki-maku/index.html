@@ -1,0 +1,928 @@
+<!doctype html>
+<html lang="ja">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+    <meta name="color-scheme" content="light dark" />
+    <link rel="icon" href="data:," />
+    <title>のりまきを まく</title>
+    <style>
+      :root {
+        --bg: #f7f1e3;
+        --surface: #fffdf6;
+        --surface2: #f3e8d2;
+        --ink: #2e2a20;
+        --ink-soft: #6b6250;
+        --nori: #274435;
+        --nori-deep: #1b3226;
+        --aka: #d84a5f;
+        --gold: #f2b234;
+        --gold-glow: rgba(242, 178, 52, 0.85);
+        --line: #ddd0b4;
+        --btn: #274435;
+        --btn-ink: #fff8ea;
+        --shadow: 0 4px 14px rgba(80, 60, 20, 0.16);
+      }
+      @media (prefers-color-scheme: dark) {
+        :root {
+          --bg: #141d17;
+          --surface: #1f2b22;
+          --surface2: #28382c;
+          --ink: #f0e9d8;
+          --ink-soft: #b9b09a;
+          --nori: #7fb08f;
+          --nori-deep: #0f1f16;
+          --aka: #ef8296;
+          --gold: #f2b234;
+          --gold-glow: rgba(242, 178, 52, 0.9);
+          --line: #3c4f3e;
+          --btn: #7fb08f;
+          --btn-ink: #12211a;
+          --shadow: 0 4px 14px rgba(0, 0, 0, 0.45);
+        }
+      }
+      * { box-sizing: border-box; }
+      html, body { margin: 0; padding: 0; }
+      body {
+        background: var(--bg);
+        color: var(--ink);
+        font-family: "Hiragino Maru Gothic ProN", "Hiragino Sans", "Yu Gothic UI", "Noto Sans JP", sans-serif;
+        -webkit-tap-highlight-color: transparent;
+      }
+      button {
+        font-family: inherit;
+        cursor: pointer;
+        border: none;
+        background: none;
+        color: inherit;
+        min-height: 44px;
+      }
+      .app { max-width: 520px; margin: 0 auto; padding: 10px 12px 28px; }
+
+      /* ---------- start view ---------- */
+      .start-title {
+        text-align: center;
+        font-size: 34px;
+        font-weight: 800;
+        letter-spacing: 0.04em;
+        margin: 18px 0 2px;
+        color: var(--nori);
+      }
+      @media (prefers-color-scheme: dark) { .start-title { color: var(--ink); } }
+      .start-sub { text-align: center; color: var(--ink-soft); font-size: 15px; margin: 0 0 14px; }
+      .start-maki { display: block; margin: 0 auto 6px; }
+      .mode-list { display: flex; flex-direction: column; gap: 12px; margin-top: 10px; }
+      .mode-btn {
+        display: flex; align-items: center; gap: 14px;
+        width: 100%; text-align: left;
+        background: var(--surface);
+        border: 2px solid var(--line);
+        border-radius: 18px;
+        padding: 14px 16px;
+        box-shadow: var(--shadow);
+        color: var(--ink);
+      }
+      .mode-btn:active { transform: scale(0.985); }
+      .mode-name { font-size: 26px; font-weight: 800; line-height: 1.15; }
+      .mode-desc { font-size: 14px; color: var(--ink-soft); margin-top: 2px; }
+      .mode-best { margin-left: auto; text-align: right; font-size: 13px; color: var(--ink-soft); flex-shrink: 0; }
+      .mode-best .best-num { display: block; font-size: 22px; font-weight: 800; color: var(--aka); }
+
+      /* ---------- HUD (fixed height: board never moves) ---------- */
+      .hud {
+        height: 104px;
+        overflow: hidden;
+        display: flex; flex-direction: column; justify-content: center; gap: 6px;
+        padding: 4px 2px;
+      }
+      .hud-row { display: flex; align-items: center; gap: 10px; }
+      .hud-progress { display: flex; align-items: center; gap: 6px; }
+      .prog-dot {
+        width: 26px; height: 26px; border-radius: 50%;
+        border: 3px solid var(--nori);
+        background: var(--surface);
+        display: inline-flex; align-items: center; justify-content: center;
+        flex-shrink: 0;
+      }
+      .prog-dot.done { background: var(--nori); }
+      .prog-dot.now { border-color: var(--aka); animation: progPulse 1.2s ease-in-out infinite; }
+      @keyframes progPulse { 0%,100% { transform: scale(1); } 50% { transform: scale(1.14); } }
+      .hud-time { margin-left: auto; font-size: 15px; color: var(--ink-soft); display: flex; align-items: baseline; gap: 2px; }
+      .hud-time .sec { font-size: 34px; font-weight: 800; color: var(--ink); line-height: 1; min-width: 2ch; text-align: right; }
+      .hud-msg {
+        font-size: 19px; font-weight: 700; line-height: 1.3;
+        display: flex; align-items: center; gap: 8px;
+        white-space: nowrap; overflow: hidden;
+      }
+      .hud-msg .odai-icon { flex-shrink: 0; display: inline-flex; }
+
+      /* ---------- board ---------- */
+      .board {
+        background: var(--surface);
+        border: 2px solid var(--line);
+        border-radius: 20px;
+        box-shadow: var(--shadow);
+        padding: 10px 10px 12px;
+      }
+      .plate-wrap { line-height: 0; }
+      .mat-btn {
+        display: block; width: 100%;
+        padding: 0; margin-top: 8px;
+        border-radius: 14px;
+        line-height: 0;
+        position: relative;
+      }
+      .mat-btn:focus-visible { outline: 4px solid var(--aka); outline-offset: 2px; }
+      .mat-btn svg { width: 100%; height: auto; display: block; border-radius: 14px; }
+      .mat-btn.hint-glow svg, .ing-btn.hint-glow {
+        animation: goldPulse 1s ease-in-out infinite;
+      }
+      @keyframes goldPulse {
+        0%, 100% { box-shadow: 0 0 0 3px var(--gold), 0 0 14px 2px var(--gold-glow); }
+        50% { box-shadow: 0 0 0 5px var(--gold), 0 0 30px 10px var(--gold-glow); }
+      }
+      .roll-squash { transform-box: fill-box; transform-origin: 50% 100%; }
+      .roll-squash.squash { animation: squashAnim 0.22s ease-out; }
+      @keyframes squashAnim {
+        0% { transform: scale(1.05, 0.88); }
+        60% { transform: scale(0.99, 1.03); }
+        100% { transform: scale(1, 1); }
+      }
+      .knife-anim { transition: transform 0.16s ease-in; }
+      .piece-pop { transform-box: fill-box; transform-origin: center; animation: piecePop 0.35s ease-out; }
+      @keyframes piecePop { 0% { transform: scale(0.2); } 70% { transform: scale(1.15); } 100% { transform: scale(1); } }
+      .shake { animation: shakeAnim 0.3s ease-in-out; }
+      @keyframes shakeAnim {
+        0%, 100% { transform: translateX(0); }
+        25% { transform: translateX(-6px); }
+        75% { transform: translateX(6px); }
+      }
+
+      /* ---------- control bar (fixed height) ---------- */
+      .controls {
+        height: 84px;
+        display: flex; align-items: center; justify-content: center; gap: 10px;
+        padding: 8px 0 0;
+      }
+      .ing-btn {
+        flex: 1; max-width: 150px;
+        display: flex; flex-direction: column; align-items: center; gap: 2px;
+        background: var(--surface);
+        border: 2px solid var(--line);
+        border-radius: 16px;
+        padding: 8px 4px 6px;
+        box-shadow: var(--shadow);
+        color: var(--ink);
+        font-size: 16px; font-weight: 700;
+        min-height: 68px;
+      }
+      .ing-btn:active { transform: scale(0.96); }
+      .controls-guide { font-size: 30px; color: var(--ink-soft); animation: guideBounce 1.4s ease-in-out infinite; }
+      @keyframes guideBounce { 0%,100% { transform: translateY(0); } 50% { transform: translateY(6px); } }
+
+      /* ---------- result card ---------- */
+      .result {
+        background: var(--surface);
+        border: 2px solid var(--line);
+        border-radius: 20px;
+        box-shadow: var(--shadow);
+        padding: 18px 16px 16px;
+        text-align: center;
+      }
+      .result-title { font-size: 26px; font-weight: 800; margin: 0 0 4px; }
+      .result-stars { font-size: 44px; letter-spacing: 0.12em; color: var(--gold); line-height: 1.2; text-shadow: 0 2px 0 rgba(120, 80, 0, 0.25); }
+      .result-stars .off { color: var(--line); text-shadow: none; }
+      .result-time { font-size: 17px; color: var(--ink-soft); margin-top: 2px; }
+      .result-time .sec { font-size: 32px; font-weight: 800; color: var(--ink); }
+      .result-firm { font-size: 17px; margin-top: 4px; }
+      .result-newbest {
+        display: inline-block; margin-top: 8px;
+        background: var(--aka); color: #fff;
+        font-weight: 800; font-size: 16px;
+        border-radius: 999px; padding: 4px 16px;
+      }
+      .result-btns { display: flex; gap: 10px; margin-top: 16px; }
+      .big-btn {
+        flex: 1;
+        background: var(--btn); color: var(--btn-ink);
+        font-size: 20px; font-weight: 800;
+        border-radius: 14px; padding: 12px 8px;
+        box-shadow: var(--shadow);
+      }
+      .big-btn.sub { background: var(--surface2); color: var(--ink); border: 2px solid var(--line); box-shadow: none; }
+      .big-btn:active { transform: scale(0.97); }
+
+      /* ---------- parents ---------- */
+      .parents {
+        margin-top: 26px;
+        background: var(--surface);
+        border: 1px solid var(--line);
+        border-radius: 16px;
+        padding: 16px 18px;
+        font-size: 14.5px; line-height: 1.75;
+        color: var(--ink);
+      }
+      .parents h2 { font-size: 16px; margin: 0 0 8px; }
+      .parents p { margin: 0 0 8px; }
+      .parents p:last-child { margin-bottom: 0; }
+
+      #confetti { position: fixed; inset: 0; pointer-events: none; z-index: 50; }
+
+      @media (prefers-reduced-motion: reduce) {
+        .prog-dot.now, .controls-guide { animation: none; }
+        .mat-btn.hint-glow svg, .ing-btn.hint-glow {
+          animation: none;
+          box-shadow: 0 0 0 4px var(--gold), 0 0 22px 6px var(--gold-glow);
+        }
+        .roll-squash.squash, .piece-pop, .shake { animation: none; }
+        .knife-anim { transition: none; }
+      }
+    </style>
+  </head>
+  <body>
+    <div class="app">
+
+      <!-- ======== start view ======== -->
+      <section id="startView">
+        <svg class="start-maki" width="72" height="72" viewBox="0 0 72 72" aria-hidden="true">
+          <circle cx="36" cy="36" r="31" fill="#274435"/>
+          <circle cx="36" cy="36" r="24" fill="#fffdf6"/>
+          <path d="M36.0 36.0 L36.4 36.1 L36.7 36.5 L36.8 37.0 L36.5 37.6 L36.0 38.2 L35.2 38.5 L34.2 38.4 L33.2 38.0 L32.3 37.2 L31.7 36.0 L31.5 34.5 L31.8 33.0 L32.7 31.5 L34.1 30.3 L36.0 29.5 L38.1 29.4 L40.3 30.1 L42.3 31.4 L43.8 33.5 L44.6 36.0 L44.6 38.8 L43.7 41.6 L41.8 44.0 L39.2 45.9 L36.0 46.8 L32.5 46.7 L29.1 45.4 L26.2 43.1 L24.1 39.9 L23.0 36.0 L23.3 31.9 L24.8 27.9 L27.6 24.5 L31.5 22.0 L36.0 20.9 L40.8 21.2 L45.4 23.1 L49.3 26.4 L52.0 30.8 L53.3 36.0" fill="none" stroke="#d84a5f" stroke-width="4" stroke-linecap="round"/>
+          <circle cx="36" cy="36" r="4" fill="#d84a5f"/>
+        </svg>
+        <h1 class="start-title">のりまきを まく</h1>
+        <p class="start-sub">まきすを おして、くるくる まいてね</p>
+        <div class="mode-list">
+          <button class="mode-btn" id="btnNormal" aria-label="ふつうではじめる">
+            <span>
+              <span class="mode-name">ふつう</span>
+              <span class="mode-desc" style="display:block">のりまき 2ほん</span>
+            </span>
+            <span class="mode-best">きろく<span class="best-num" id="bestNormal">なし</span></span>
+          </button>
+          <button class="mode-btn" id="btnHard" aria-label="むずかしいではじめる">
+            <span>
+              <span class="mode-name">むずかしい</span>
+              <span class="mode-desc" style="display:block">のりまき 4ほん・ぐを えらぶ</span>
+            </span>
+            <span class="mode-best">きろく<span class="best-num" id="bestHard">なし</span></span>
+          </button>
+        </div>
+      </section>
+
+      <!-- ======== game view ======== -->
+      <section id="gameView" hidden>
+        <div class="hud" aria-hidden="false">
+          <div class="hud-row">
+            <div class="hud-progress" id="hudProgress"></div>
+            <div class="hud-time"><span class="sec" id="hudSec">0</span>びょう</div>
+          </div>
+          <div class="hud-msg" id="hudMsg"></div>
+        </div>
+
+        <div id="playArea">
+          <div class="board">
+            <div class="plate-wrap">
+              <svg id="plateSvg" viewBox="0 0 360 84" width="100%" role="img" aria-label="できた のりまきの おさら">
+                <rect x="6" y="8" width="348" height="68" rx="34" fill="#b9d2de"/>
+                <rect x="14" y="15" width="332" height="54" rx="27" fill="#d7e8ef"/>
+                <g id="platePieces"></g>
+              </svg>
+            </div>
+            <button class="mat-btn" id="matBtn" aria-label="まきすを おして まく">
+              <svg id="matSvg" viewBox="0 0 360 240" aria-hidden="true">
+                <defs>
+                  <clipPath id="sheetClip"><rect id="sheetClipRect" x="56" y="20" width="248" height="198"/></clipPath>
+                </defs>
+                <!-- makisu -->
+                <rect x="18" y="8" width="324" height="224" rx="10" fill="#dcbc7f"/>
+                <g id="matSlats" stroke="#b8934e" stroke-width="2"></g>
+                <line x1="18" y1="60" x2="342" y2="60" stroke="#a3762f" stroke-width="3"/>
+                <line x1="18" y1="180" x2="342" y2="180" stroke="#a3762f" stroke-width="3"/>
+                <!-- sheet (nori + rice + filling) -->
+                <g id="sheetG" clip-path="url(#sheetClip)">
+                  <rect id="noriRect" x="58" y="22" width="244" height="194" rx="6" fill="#22392e"/>
+                  <rect id="riceRect" x="68" y="30" width="224" height="178" rx="5" fill="#fffdf6"/>
+                  <g id="sheetRiceDots" fill="#e9e2cf"></g>
+                  <g id="fillG"></g>
+                </g>
+                <!-- rolling roll -->
+                <g id="rollG" class="roll-squash" style="display:none">
+                  <rect id="rollBody" x="50" y="204" width="260" height="20" rx="10" fill="#22392e"/>
+                  <g id="rollSheen" stroke="#3d5c4a" stroke-width="3" stroke-linecap="round"></g>
+                  <g id="rollEndL"></g>
+                  <g id="rollEndR"></g>
+                </g>
+                <!-- mat flap over the roll -->
+                <g id="flapG" style="display:none">
+                  <rect id="flapRect" x="42" y="206" width="276" height="26" rx="8" fill="#dcbc7f" opacity="0.96"/>
+                  <g id="flapSlats" stroke="#b8934e" stroke-width="2"></g>
+                </g>
+                <!-- cut pieces shown briefly on the mat -->
+                <g id="cutG"></g>
+                <!-- knife -->
+                <g id="knifeG" class="knife-anim" style="display:none" transform="translate(0,-120)">
+                  <path d="M150 96 L262 96 L246 122 L150 122 Z" fill="#cfd8dc"/>
+                  <path d="M150 96 L262 96 L258 104 L150 104 Z" fill="#eceff1"/>
+                  <rect x="262" y="98" width="52" height="17" rx="8" fill="#8a5a33"/>
+                </g>
+              </svg>
+            </button>
+          </div>
+
+          <div class="controls" id="controls"></div>
+        </div>
+
+        <div class="result" id="resultCard" hidden>
+          <p class="result-title">ぜんぶ できた！</p>
+          <div class="result-stars" id="resultStars"></div>
+          <div class="result-time"><span class="sec" id="resultSec">0</span>びょう</div>
+          <div class="result-firm" id="resultFirm"></div>
+          <div><span class="result-newbest" id="resultNewBest" hidden>きろく こうしん！</span></div>
+          <div class="result-btns">
+            <button class="big-btn" id="btnAgain">もういちど</button>
+            <button class="big-btn sub" id="btnBack">もどる</button>
+          </div>
+        </div>
+      </section>
+
+      <!-- ======== for parents ======== -->
+      <section class="parents">
+        <h2>保護者の方へ</h2>
+        <p>このゲームは、海苔巻きを巻く一連の手順（具を置く → 巻く → 切る）を追いながら遊びます。決まった順序で作業を進める経験は、手順の理解や見通しを持つ力につながります。</p>
+        <p>タップするたびに少しずつ転がって形が変わっていく様子は、回転によって形が変化することへの気づきを促します。巻き終わると包丁で切られ、うずまき模様の断面がお皿に並ぶので、「巻く」という動作の結果を目で確かめられます。</p>
+        <p>「むずかしい」では、速く連打すると巻きがゆるくなり、一定のリズムでタップするとしっかり巻けます。自分の動きの間隔を調整し、その結果が断面の出来ばえとして返ってくる設計です。巻きすや海苔巻きといった日本の食文化に、遊びながら親しむきっかけにもなります。</p>
+      </section>
+    </div>
+
+    <canvas id="confetti" hidden></canvas>
+
+    <script>
+      'use strict';
+
+      /* ============================================================
+         のりまきを まく
+         星ランクの基準:
+           ふつう    : 星3 = 60びょういない / 星2 = 120びょういない / それ以外は星1
+           むずかしい: 星3 = 120びょういない かつ 4ほん全部「しっかり」
+                       星2 = 240びょういない かつ「しっかり」が2ほん以上
+                       それ以外は星1
+         「しっかり」の判定: 巻くときのタップ間隔が 300ミリびょう未満の
+         「はやすぎ」が 2回以上あると、その1本は「ゆるい」になる。
+         ベスト: モード別に localStorage 保存。
+           キー = norimaki-maku-best-v1-normal / norimaki-maku-best-v1-hard
+           値 = { t: 秒, f: しっかりの本数 }。速い方が良い、同タイムなら
+           しっかりの本数が多い方が良い。
+         ============================================================ */
+
+      var BEST_KEYS = {
+        normal: 'norimaki-maku-best-v1-normal',
+        hard: 'norimaki-maku-best-v1-hard'
+      };
+      var ROLLS = { normal: 2, hard: 4 };
+      var STEPS_PER_ROLL = 5;
+      var RUSH_MS = 300;      // これ未満の間隔は「はやすぎ」
+      var RUSH_LIMIT = 2;     // はやすぎが2回以上で「ゆるい」
+      var HINT_MS = 7000;
+
+      var ING = {
+        tamago: { name: 'たまご', c1: '#f7c948', c2: '#e08a2e' },
+        kyuri:  { name: 'きゅうり', c1: '#43a047', c2: '#c5e1a5' },
+        maguro: { name: 'まぐろ', c1: '#d84a5f', c2: '#f4a7b3' },
+        takuan: { name: 'たくあん', c1: '#ffb02e', c2: '#ff8f1f' },
+        kanpyo: { name: 'かんぴょう', c1: '#8a5a33', c2: '#c89b6a' },
+        ebi:    { name: 'えび', c1: '#f07f4a', c2: '#f9c6a5' }
+      };
+      var ING_KEYS = Object.keys(ING);
+      var NORMAL_FILLINGS = ['tamago', 'maguro'];
+
+      /* ---------- tiny helpers ---------- */
+      function $(id) { return document.getElementById(id); }
+      function el(tag, attrs) {
+        var e = document.createElementNS('http://www.w3.org/2000/svg', tag);
+        for (var k in attrs) e.setAttribute(k, attrs[k]);
+        return e;
+      }
+      function shuffle(a) {
+        var r = a.slice();
+        for (var i = r.length - 1; i > 0; i--) {
+          var j = Math.floor(Math.random() * (i + 1));
+          var t = r[i]; r[i] = r[j]; r[j] = t;
+        }
+        return r;
+      }
+      var reducedMotion = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+
+      /* ---------- audio (Web Audio, starts on first tap) ---------- */
+      var actx = null, masterGain = null;
+      function ensureAudio() {
+        if (actx) { if (actx.state === 'suspended') actx.resume(); return; }
+        try {
+          var AC = window.AudioContext || window.webkitAudioContext;
+          if (!AC) return;
+          actx = new AC();
+          masterGain = actx.createGain();
+          masterGain.gain.value = 0.16;
+          masterGain.connect(actx.destination);
+        } catch (e) { actx = null; }
+      }
+      function tone(freq, dur, type, vol, when, slideTo) {
+        if (!actx) return;
+        var t0 = actx.currentTime + (when || 0);
+        var o = actx.createOscillator(), g = actx.createGain();
+        o.type = type || 'sine';
+        o.frequency.setValueAtTime(freq, t0);
+        if (slideTo) o.frequency.exponentialRampToValueAtTime(slideTo, t0 + dur);
+        g.gain.setValueAtTime(0.0001, t0);
+        g.gain.exponentialRampToValueAtTime(vol || 1, t0 + 0.015);
+        g.gain.exponentialRampToValueAtTime(0.0001, t0 + dur);
+        o.connect(g); g.connect(masterGain);
+        o.start(t0); o.stop(t0 + dur + 0.05);
+      }
+      function noiseBurst(dur, freq, vol, when) {
+        if (!actx) return;
+        var t0 = actx.currentTime + (when || 0);
+        var len = Math.max(1, Math.floor(actx.sampleRate * dur));
+        var buf = actx.createBuffer(1, len, actx.sampleRate);
+        var d = buf.getChannelData(0);
+        for (var i = 0; i < len; i++) d[i] = (Math.random() * 2 - 1) * (1 - i / len);
+        var src = actx.createBufferSource(); src.buffer = buf;
+        var f = actx.createBiquadFilter(); f.type = 'lowpass'; f.frequency.value = freq;
+        var g = actx.createGain(); g.gain.value = vol;
+        src.connect(f); f.connect(g); g.connect(masterGain);
+        src.start(t0);
+      }
+      function sndRoll(step) {           // コロッ + ギュッ
+        noiseBurst(0.09, 700, 0.7);
+        tone(150 + step * 22, 0.16, 'sine', 0.9, 0.02, 82);
+      }
+      function sndPlace() { tone(520, 0.12, 'sine', 0.8, 0, 880); noiseBurst(0.05, 1200, 0.3); }
+      function sndWrong() { tone(196, 0.16, 'triangle', 0.5, 0, 165); }
+      function sndCut() {               // トン
+        tone(175, 0.14, 'triangle', 1.0, 0, 90);
+        noiseBurst(0.05, 2000, 0.5);
+        tone(150, 0.13, 'triangle', 0.8, 0.17, 85);
+        noiseBurst(0.05, 1800, 0.4, 0.17);
+      }
+      function sndRollDone() { [523, 659, 784].forEach(function (f, i) { tone(f, 0.16, 'triangle', 0.7, i * 0.07); }); }
+      function sndFanfare() {
+        var seq = [523, 523, 523, 659, 784, 659, 784, 1047];
+        seq.forEach(function (f, i) { tone(f, 0.22, 'triangle', 0.75, i * 0.13); });
+        tone(1319, 0.4, 'triangle', 0.6, seq.length * 0.13);
+      }
+
+      /* ---------- best storage ---------- */
+      function loadBest(mode) {
+        try {
+          var raw = localStorage.getItem(BEST_KEYS[mode]);
+          if (!raw) return null;
+          var v = JSON.parse(raw);
+          if (typeof v.t !== 'number') return null;
+          return v;
+        } catch (e) { return sessionBest[mode] || null; }
+      }
+      var sessionBest = { normal: null, hard: null };
+      function saveBest(mode, rec) {
+        sessionBest[mode] = rec;
+        try { localStorage.setItem(BEST_KEYS[mode], JSON.stringify(rec)); } catch (e) { /* その場限り */ }
+      }
+      function isBetter(rec, prev) {
+        if (!prev) return true;
+        if (rec.t !== prev.t) return rec.t < prev.t;
+        return (rec.f || 0) > (prev.f || 0);
+      }
+
+      /* ---------- SVG building blocks ---------- */
+      function spiralD(cx, cy, rMax, turns) {
+        var d = '', steps = 44;
+        for (var i = 0; i <= steps; i++) {
+          var t = i / steps, a = t * turns * Math.PI * 2, r = rMax * t;
+          d += (i ? 'L' : 'M') + (cx + Math.cos(a) * r).toFixed(1) + ' ' + (cy + Math.sin(a) * r).toFixed(1);
+        }
+        return d;
+      }
+      // 断面1こ分のSVG文字列(うずまき)。loose=true で ゆるい巻きの断面。
+      function pieceSVG(cx, cy, r, ingKey, loose) {
+        var ing = ING[ingKey];
+        var riceR = loose ? r * 0.86 : r * 0.78;
+        var spR = loose ? r * 0.42 : r * 0.58;
+        var off = loose ? r * 0.16 : 0;
+        var squish = loose ? ' transform="translate(' + cx + ' ' + cy + ') scale(1 0.88) translate(' + (-cx) + ' ' + (-cy) + ')"' : '';
+        return '<g class="piece-pop"' + squish + '>' +
+          '<circle cx="' + cx + '" cy="' + cy + '" r="' + r + '" fill="#22392e"/>' +
+          '<circle cx="' + cx + '" cy="' + cy + '" r="' + riceR + '" fill="#fffdf6"/>' +
+          '<path d="' + spiralD(cx + off, cy, spR, 2.2) + '" fill="none" stroke="' + ing.c1 + '" stroke-width="' + (r * 0.20) + '" stroke-linecap="round"/>' +
+          '<circle cx="' + (cx + off) + '" cy="' + cy + '" r="' + (r * 0.20) + '" fill="' + ing.c1 + '"/>' +
+          '</g>';
+      }
+      // 具のアイコン(ボタン・お題用)のSVG文字列
+      function ingIcon(key, size) {
+        var ing = ING[key], s = '';
+        if (key === 'tamago') {
+          s = '<rect x="6" y="14" width="36" height="20" rx="5" fill="' + ing.c1 + '"/><rect x="6" y="28" width="36" height="6" rx="3" fill="' + ing.c2 + '"/>';
+        } else if (key === 'kyuri') {
+          s = '<rect x="4" y="18" width="40" height="13" rx="6.5" fill="' + ing.c1 + '"/><circle cx="15" cy="24.5" r="2" fill="' + ing.c2 + '"/><circle cx="24" cy="24.5" r="2" fill="' + ing.c2 + '"/><circle cx="33" cy="24.5" r="2" fill="' + ing.c2 + '"/>';
+        } else if (key === 'maguro') {
+          s = '<path d="M8 34 L40 20 L40 34 Q24 40 8 34 Z" fill="' + ing.c1 + '"/><path d="M14 31 Q24 26 36 23" stroke="' + ing.c2 + '" stroke-width="2.5" fill="none"/>';
+        } else if (key === 'takuan') {
+          s = '<path d="M6 30 a9 9 0 0 1 18 0 Z" fill="' + ing.c1 + '"/><path d="M24 32 a9 9 0 0 1 18 0 Z" fill="' + ing.c2 + '"/>';
+        } else if (key === 'kanpyo') {
+          s = '<path d="M8 16 q6 8 0 16 M20 14 q6 10 0 20 M32 16 q6 8 0 16" stroke="' + ing.c1 + '" stroke-width="5" fill="none" stroke-linecap="round"/><path d="M14 16 q6 8 0 16 M26 14 q6 10 0 20" stroke="' + ing.c2 + '" stroke-width="3" fill="none" stroke-linecap="round"/>';
+        } else if (key === 'ebi') {
+          s = '<path d="M34 12 a13 13 0 1 0 8 12" fill="none" stroke="' + ing.c1 + '" stroke-width="8" stroke-linecap="round"/><path d="M38 20 l8 -6 M40 27 l9 -3" stroke="' + ing.c1 + '" stroke-width="4" stroke-linecap="round"/>';
+        }
+        return '<svg width="' + size + '" height="' + size + '" viewBox="0 0 48 48" aria-hidden="true">' + s + '</svg>';
+      }
+
+      /* ---------- static SVG decoration ---------- */
+      (function buildStatic() {
+        var slats = $('matSlats'), flapSlats = $('flapSlats'), dots = $('sheetRiceDots'), sheen = $('rollSheen');
+        var x, i;
+        for (x = 32; x <= 330; x += 14) {
+          slats.appendChild(el('line', { x1: x, y1: 10, x2: x, y2: 230 }));
+        }
+        for (x = 54; x <= 308; x += 14) {
+          flapSlats.appendChild(el('line', { x1: x, y1: 208, x2: x, y2: 230 }));
+        }
+        var dotPos = [[92, 58], [140, 44], [196, 60], [252, 46], [110, 108], [168, 96], [232, 110], [272, 92], [96, 160], [150, 148], [214, 162], [262, 150], [128, 196], [206, 198]];
+        for (i = 0; i < dotPos.length; i++) dots.appendChild(el('circle', { cx: dotPos[i][0], cy: dotPos[i][1], r: 3 }));
+        for (i = 0; i < 4; i++) sheen.appendChild(el('line', { x1: 92 + i * 58, y1: 0, x2: 84 + i * 58, y2: 0, 'data-sheen': i }));
+      })();
+
+      /* ---------- game state ---------- */
+      var S = null;
+      function newState(mode) {
+        var fillings;
+        if (mode === 'hard') fillings = shuffle(ING_KEYS).slice(0, ROLLS.hard);
+        else fillings = NORMAL_FILLINGS.slice();
+        return {
+          mode: mode,
+          total: ROLLS[mode],
+          fillings: fillings,
+          rollIndex: 0,
+          phase: 'idle',        // place | roll | cut | done
+          step: 0,
+          tapTimes: [],
+          rushes: 0,
+          firmCount: 0,
+          looseFlags: [],
+          choices: [],
+          startAt: null,
+          elapsed: 0,
+          timerInt: null,
+          finished: false
+        };
+      }
+
+      /* ---------- rendering ---------- */
+      var sheetBottoms = [216, 178, 140, 102, 64, 26];
+      var rollDiams = [0, 20, 30, 40, 48, 56];
+
+      function renderProgress() {
+        var g = $('hudProgress');
+        g.innerHTML = '';
+        for (var i = 0; i < S.total; i++) {
+          var d = document.createElement('span');
+          d.className = 'prog-dot' + (i < S.rollIndex ? ' done' : (i === S.rollIndex && !S.finished ? ' now' : ''));
+          if (i < S.rollIndex) {
+            d.innerHTML = '<svg width="15" height="15" viewBox="0 0 20 20"><circle cx="10" cy="10" r="6.5" fill="#fffdf6"/><circle cx="10" cy="10" r="2.6" fill="#d84a5f"/></svg>';
+          }
+          g.appendChild(d);
+        }
+      }
+      function setMsg(html) { $('hudMsg').innerHTML = html; }
+
+      function renderSheet() {
+        var bottom = sheetBottoms[S.step];
+        var nori = $('noriRect'), rice = $('riceRect');
+        nori.setAttribute('height', Math.max(0, bottom - 22));
+        rice.setAttribute('height', Math.max(0, bottom - 30));
+        $('sheetClipRect').setAttribute('height', Math.max(0, bottom - 20));
+        // 具: 巻きはじめの位置(シートの下の方)に置く。2タップ目以降は巻き込まれる。
+        var fill = $('fillG');
+        fill.innerHTML = '';
+        var placed = S.phase !== 'place';
+        if (placed && S.step <= 1) {
+          var ing = ING[S.fillings[S.rollIndex]];
+          var fy = bottom - 30;
+          var seg = [[76, 118], [132, 174], [188, 230], [244, 284]];
+          for (var i = 0; i < seg.length; i++) {
+            var r = el('rect', { x: seg[i][0], y: fy, width: seg[i][1] - seg[i][0], height: 15, rx: 7, fill: ing.c1 });
+            fill.appendChild(r);
+          }
+          fill.appendChild(el('rect', { x: 76, y: fy + 5, width: 208, height: 5, rx: 2.5, fill: ing.c2, opacity: 0.85 }));
+        }
+        // ロール本体
+        var d = rollDiams[S.step];
+        var rollG = $('rollG');
+        if (d > 0 && S.phase !== 'cut') {
+          rollG.style.display = '';
+          var body = $('rollBody');
+          body.setAttribute('y', 224 - d);
+          body.setAttribute('height', d);
+          body.setAttribute('rx', d / 2);
+          var sheenLines = $('rollSheen').children;
+          for (var j = 0; j < sheenLines.length; j++) {
+            sheenLines[j].setAttribute('y1', 224 - d + 7);
+            sheenLines[j].setAttribute('y2', 224 - 7);
+          }
+          var ingKey = S.fillings[S.rollIndex];
+          $('rollEndL').innerHTML = pieceSVG(50, 224 - d / 2, d / 2 - 1, ingKey, false).replace('piece-pop', '');
+          $('rollEndR').innerHTML = pieceSVG(310, 224 - d / 2, d / 2 - 1, ingKey, false).replace('piece-pop', '');
+          // 巻きすの flap: 途中だけロールの手前側にかぶせる
+          var flap = $('flapG');
+          if (S.step >= 1 && S.step <= 4) {
+            flap.style.display = '';
+            var fr = $('flapRect');
+            fr.setAttribute('y', 224 - d * 0.42);
+            fr.setAttribute('height', d * 0.42 + 8);
+            var fs = $('flapSlats').children;
+            for (var k = 0; k < fs.length; k++) {
+              fs[k].setAttribute('y1', 224 - d * 0.42 + 2);
+              fs[k].setAttribute('y2', 230);
+            }
+          } else flap.style.display = 'none';
+        } else {
+          rollG.style.display = 'none';
+          $('flapG').style.display = 'none';
+        }
+      }
+
+      function renderControls() {
+        var c = $('controls');
+        c.innerHTML = '';
+        if (S.phase === 'place') {
+          S.choices.forEach(function (key) {
+            var b = document.createElement('button');
+            b.className = 'ing-btn';
+            b.setAttribute('aria-label', ING[key].name + 'を おく');
+            b.dataset.ing = key;
+            b.innerHTML = ingIcon(key, 40) + '<span>' + ING[key].name + '</span>';
+            b.addEventListener('click', function () { onPickIngredient(key, b); });
+            c.appendChild(b);
+          });
+        } else if (S.phase === 'roll') {
+          var g = document.createElement('div');
+          g.className = 'controls-guide';
+          g.setAttribute('aria-hidden', 'true');
+          g.textContent = '▼';
+          c.appendChild(g);
+        }
+      }
+
+      function renderAll() {
+        renderProgress();
+        renderSheet();
+        renderControls();
+        if (S.phase === 'place') {
+          var key = S.fillings[S.rollIndex];
+          setMsg('<span class="odai-icon">' + ingIcon(key, 34) + '</span>' + ING[key].name + 'を おいてね');
+        } else if (S.phase === 'roll') {
+          setMsg('まきすを おして まいてね');
+        }
+      }
+
+      /* ---------- timer ---------- */
+      function startTimerIfNeeded() {
+        if (S.startAt !== null) return;
+        S.startAt = Date.now();
+        S.timerInt = setInterval(function () {
+          S.elapsed = Math.floor((Date.now() - S.startAt) / 1000);
+          $('hudSec').textContent = S.elapsed;
+        }, 250);
+      }
+      function stopTimer() { if (S.timerInt) { clearInterval(S.timerInt); S.timerInt = null; } }
+
+      /* ---------- hint (7秒無操作で金色に光る) ---------- */
+      var lastActionAt = Date.now();
+      function pokeAction() {
+        lastActionAt = Date.now();
+        $('matBtn').classList.remove('hint-glow');
+        var hs = document.querySelectorAll('.ing-btn.hint-glow');
+        for (var i = 0; i < hs.length; i++) hs[i].classList.remove('hint-glow');
+      }
+      setInterval(function () {
+        if (!S || S.finished || S.phase === 'cut' || S.phase === 'idle') return;
+        if ($('gameView').hidden) return;
+        if (Date.now() - lastActionAt < HINT_MS) return;
+        if (S.phase === 'place') {
+          var btns = document.querySelectorAll('.ing-btn');
+          for (var i = 0; i < btns.length; i++) {
+            if (btns[i].dataset.ing === S.fillings[S.rollIndex]) btns[i].classList.add('hint-glow');
+          }
+        } else if (S.phase === 'roll') {
+          $('matBtn').classList.add('hint-glow');
+        }
+      }, 500);
+      document.addEventListener('pointerdown', function () { ensureAudio(); pokeAction(); }, true);
+
+      /* ---------- gameplay ---------- */
+      function setupRoll() {
+        S.step = 0;
+        S.tapTimes = [];
+        S.rushes = 0;
+        if (S.mode === 'hard') {
+          S.phase = 'place';
+          var target = S.fillings[S.rollIndex];
+          var others = shuffle(ING_KEYS.filter(function (k) { return k !== target; })).slice(0, 2);
+          S.choices = shuffle([target].concat(others));
+        } else {
+          S.phase = 'roll';
+        }
+        renderAll();
+      }
+
+      function onPickIngredient(key, btn) {
+        if (!S || S.phase !== 'place') return;
+        ensureAudio(); pokeAction();
+        if (key !== S.fillings[S.rollIndex]) {
+          sndWrong();
+          btn.classList.remove('shake'); void btn.offsetWidth; btn.classList.add('shake');
+          return;
+        }
+        sndPlace();
+        startTimerIfNeeded();
+        S.phase = 'roll';
+        renderAll();
+      }
+
+      function onMatTap() {
+        if (!S || S.phase !== 'roll') return;
+        ensureAudio(); pokeAction();
+        startTimerIfNeeded();
+        var now = Date.now();
+        if (S.tapTimes.length > 0) {
+          var gap = now - S.tapTimes[S.tapTimes.length - 1];
+          if (gap < RUSH_MS) S.rushes++;
+        }
+        S.tapTimes.push(now);
+        S.step++;
+        sndRoll(S.step);
+        renderSheet();
+        var rg = $('rollG');
+        rg.classList.remove('squash'); void rg.offsetWidth;
+        rg.classList.add('squash');
+        if (S.step >= STEPS_PER_ROLL) {
+          S.phase = 'cut';
+          renderProgress();
+          renderControls();
+          setTimeout(doCut, 420);
+        }
+      }
+
+      function doCut() {
+        var loose = S.rushes >= RUSH_LIMIT;
+        S.looseFlags[S.rollIndex] = loose;
+        if (!loose) S.firmCount++;
+        sndCut();
+        var knife = $('knifeG');
+        knife.style.display = '';
+        knife.setAttribute('transform', 'translate(0,-120)');
+        requestAnimationFrame(function () {
+          requestAnimationFrame(function () { knife.setAttribute('transform', 'translate(0,0)'); });
+        });
+        setTimeout(function () {
+          knife.style.display = 'none';
+          $('rollG').style.display = 'none';
+          $('flapG').style.display = 'none';
+          // 切れた断面が巻きすの上に並ぶ
+          var cutG = $('cutG');
+          var ingKey = S.fillings[S.rollIndex];
+          var html = '';
+          for (var i = 0; i < 4; i++) html += pieceSVG(96 + i * 56, 196, 24, ingKey, loose);
+          cutG.innerHTML = html;
+          sndRollDone();
+          setTimeout(function () {
+            cutG.innerHTML = '';
+            addToPlate(S.rollIndex, ingKey, loose);
+            S.rollIndex++;
+            if (S.rollIndex >= S.total) finishGame();
+            else setupRoll();
+          }, 750);
+        }, 380);
+      }
+
+      function addToPlate(rollIdx, ingKey, loose) {
+        var g = $('platePieces');
+        var html = '';
+        for (var i = 0; i < 4; i++) {
+          var slot = rollIdx * 4 + i;
+          var col = slot % 8, row = Math.floor(slot / 8);
+          html += pieceSVG(42 + col * 39.5, 29 + row * 27, 12.5, ingKey, loose);
+        }
+        g.innerHTML += html;
+      }
+
+      /* ---------- stars ----------
+         ふつう: 星3=60びょういない / 星2=120びょういない
+         むずかしい: 星3=120びょういない かつ 全部しっかり /
+                     星2=240びょういない かつ しっかり2ほん以上 */
+      function calcStars() {
+        var t = S.elapsed;
+        if (S.mode === 'normal') {
+          if (t <= 60) return 3;
+          if (t <= 120) return 2;
+          return 1;
+        }
+        if (t <= 120 && S.firmCount >= S.total) return 3;
+        if (t <= 240 && S.firmCount >= Math.ceil(S.total / 2)) return 2;
+        return 1;
+      }
+
+      function finishGame() {
+        S.finished = true;
+        S.phase = 'done';
+        renderProgress();
+        setMsg('');
+        stopTimer();
+        S.elapsed = S.startAt ? Math.floor((Date.now() - S.startAt) / 1000) : 0;
+        var stars = calcStars();
+        var rec = { t: S.elapsed, f: S.firmCount };
+        var prev = loadBest(S.mode);
+        var newBest = isBetter(rec, prev);
+        if (newBest) saveBest(S.mode, rec);
+
+        $('playArea').hidden = true;
+        var card = $('resultCard');
+        card.hidden = false;
+        var starHtml = '';
+        for (var i = 0; i < 3; i++) starHtml += i < stars ? '★' : '<span class="off">★</span>';
+        $('resultStars').innerHTML = starHtml;
+        $('resultSec').textContent = S.elapsed;
+        $('resultFirm').textContent = S.mode === 'hard'
+          ? 'しっかり まけたのは ' + S.firmCount + ' ほん'
+          : '';
+        $('resultNewBest').hidden = !newBest;
+        sndFanfare();
+        launchConfetti();
+      }
+
+      /* ---------- confetti ---------- */
+      function launchConfetti() {
+        if (reducedMotion) return;
+        var cv = $('confetti'), ctx = cv.getContext('2d');
+        cv.hidden = false;
+        cv.width = window.innerWidth; cv.height = window.innerHeight;
+        var colors = ['#d84a5f', '#f2b234', '#43a047', '#4a90d8', '#f07f4a', '#fffdf6'];
+        var parts = [];
+        for (var i = 0; i < 90; i++) {
+          parts.push({
+            x: Math.random() * cv.width, y: -20 - Math.random() * cv.height * 0.4,
+            w: 6 + Math.random() * 7, h: 4 + Math.random() * 6,
+            vy: 1.6 + Math.random() * 2.4, vx: -0.8 + Math.random() * 1.6,
+            rot: Math.random() * Math.PI, vr: -0.12 + Math.random() * 0.24,
+            color: colors[i % colors.length]
+          });
+        }
+        var start = performance.now();
+        (function frame(now) {
+          var t = now - start;
+          ctx.clearRect(0, 0, cv.width, cv.height);
+          parts.forEach(function (p) {
+            p.x += p.vx; p.y += p.vy; p.rot += p.vr;
+            ctx.save(); ctx.translate(p.x, p.y); ctx.rotate(p.rot);
+            ctx.fillStyle = p.color; ctx.fillRect(-p.w / 2, -p.h / 2, p.w, p.h);
+            ctx.restore();
+          });
+          if (t < 2600) requestAnimationFrame(frame);
+          else { ctx.clearRect(0, 0, cv.width, cv.height); cv.hidden = true; }
+        })(start);
+      }
+
+      /* ---------- screen flow ---------- */
+      function refreshBestLabels() {
+        ['normal', 'hard'].forEach(function (m) {
+          var b = loadBest(m);
+          $(m === 'normal' ? 'bestNormal' : 'bestHard').textContent = b ? b.t + 'びょう' : 'なし';
+        });
+      }
+      function startGame(mode) {
+        ensureAudio();
+        S = newState(mode);
+        $('startView').hidden = true;
+        $('gameView').hidden = false;
+        $('playArea').hidden = false;
+        $('resultCard').hidden = true;
+        $('platePieces').innerHTML = '';
+        $('cutG').innerHTML = '';
+        $('hudSec').textContent = '0';
+        pokeAction();
+        setupRoll();
+      }
+      function backToStart() {
+        stopTimer();
+        S = null;
+        $('gameView').hidden = true;
+        $('startView').hidden = false;
+        refreshBestLabels();
+      }
+
+      $('matBtn').addEventListener('click', onMatTap);
+      $('btnNormal').addEventListener('click', function () { startGame('normal'); });
+      $('btnHard').addEventListener('click', function () { startGame('hard'); });
+      $('btnAgain').addEventListener('click', function () { startGame(S.mode); });
+      $('btnBack').addEventListener('click', backToStart);
+      refreshBestLabels();
+    </script>
+  </body>
+</html>

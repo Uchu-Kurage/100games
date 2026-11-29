@@ -1,0 +1,695 @@
+<!doctype html>
+<html lang="ja">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+    <meta name="color-scheme" content="light dark" />
+    <link rel="icon" href="data:," />
+    <title>おりがみを おる</title>
+    <style>
+      button, [role="button"], select, summary, input:not([type="checkbox"], [type="radio"]) { min-height: 2rem; }
+    </style>
+    <style>
+      :root{
+        --bg:#fdf6e9; --card:#ffffff; --ink:#3a332a; --sub:#7a6f5e;
+        --soft:#f3e6cf; --desk:#efdfc2; --line:#e2d3b4;
+        --accent:#e2725b; --accent-ink:#ffffff;
+        --gold:#f5b921; --good:#4d9e57;
+        --shadow:0 4px 14px rgba(90,64,20,.14);
+      }
+      @media (prefers-color-scheme: dark){
+        :root{
+          --bg:#201c15; --card:#2c271e; --ink:#f2ead9; --sub:#b8ab90;
+          --soft:#38311f; --desk:#33291a; --line:#4a3f2a;
+          --accent:#e8836b; --accent-ink:#241a12;
+          --gold:#ffc93c; --good:#7cc47f;
+          --shadow:0 4px 14px rgba(0,0,0,.4);
+        }
+      }
+      *{ box-sizing:border-box; }
+      html,body{ margin:0; padding:0; }
+      body{
+        background:var(--bg); color:var(--ink);
+        font-family:"Hiragino Maru Gothic ProN","Hiragino Sans","Noto Sans JP",system-ui,sans-serif;
+        -webkit-tap-highlight-color:transparent;
+      }
+      main{ max-width:480px; margin:0 auto; padding:14px 14px 28px; }
+      h1{ font-size:30px; margin:10px 0 4px; letter-spacing:.04em; }
+      .lead{ color:var(--sub); font-size:16px; margin:0 0 16px; }
+
+      /* ===== start screen ===== */
+      .mode-btn{
+        display:block; width:100%; text-align:left; cursor:pointer;
+        background:var(--card); color:var(--ink);
+        border:3px solid var(--line); border-radius:16px;
+        padding:14px 16px; margin:0 0 12px; box-shadow:var(--shadow);
+        font-family:inherit;
+      }
+      .mode-btn:active{ transform:scale(.99); }
+      .mode-name{ font-size:24px; font-weight:700; display:block; }
+      .mode-desc{ font-size:14px; color:var(--sub); display:block; margin-top:2px; }
+      .mode-best{ font-size:14px; color:var(--good); display:block; margin-top:6px; min-height:20px; font-weight:700; }
+      .works-line{ font-size:15px; color:var(--sub); margin:2px 0 18px; }
+
+      /* ===== HUD (fixed height so the board never moves) ===== */
+      .hud{
+        height:108px; overflow:hidden;
+        display:flex; flex-direction:column; justify-content:flex-start; gap:4px;
+        padding-top:2px;
+      }
+      .hud-msg{
+        height:30px; line-height:30px; font-size:19px; font-weight:700;
+        white-space:nowrap; overflow:hidden; text-overflow:ellipsis;
+      }
+      .hud-row{ display:flex; align-items:center; justify-content:space-between; gap:10px; height:34px; }
+      .hud-work{ font-size:17px; font-weight:700; white-space:nowrap; }
+      .hud-time{ font-size:15px; color:var(--sub); white-space:nowrap; }
+      .hud-time b{ font-size:24px; color:var(--ink); font-weight:800; }
+      .dots{ display:flex; gap:7px; align-items:center; height:22px; }
+      .dot{ width:15px; height:15px; border-radius:50%; background:var(--soft); border:2px solid var(--line); }
+      .dot.done{ background:var(--gold); border-color:var(--gold); }
+      .dot.now{ border-color:var(--accent); }
+
+      /* ===== board ===== */
+      .board-wrap{ display:flex; justify-content:center; }
+      button.board{
+        width:min(92vw,420px); aspect-ratio:1/1; padding:10px;
+        background:var(--desk); border:3px solid var(--line); border-radius:20px;
+        cursor:pointer; box-shadow:var(--shadow); font-family:inherit;
+      }
+      button.board:focus-visible{ outline:4px solid var(--accent); outline-offset:2px; }
+      button.board.shake{ animation:shake .3s ease; }
+      .board svg{ width:100%; height:100%; display:block; pointer-events:none; }
+      @keyframes shake{ 0%,100%{transform:translateX(0)} 25%{transform:translateX(-5px)} 75%{transform:translateX(5px)} }
+
+      .hot{ fill:rgba(255,255,255,.55); stroke:#ffffff; stroke-width:2.5; stroke-linejoin:round; }
+      .hot.guide{ animation:pulse 1.2s ease-in-out infinite; }
+      .hot.hint{ fill:rgba(245,185,33,.75); stroke:var(--gold); animation:pulse .8s ease-in-out infinite; }
+      .hot.plain{ fill:transparent; stroke:transparent; }
+      .flap{ fill:rgba(255,255,255,.5); stroke:rgba(255,255,255,.9); stroke-width:2; stroke-linejoin:round; transform-box:fill-box; }
+      .flap.folding{ animation:foldflip .5s ease forwards; }
+      @keyframes pulse{ 0%,100%{opacity:.45} 50%{opacity:1} }
+      @keyframes foldflip{ 0%{transform:scale(1)} 45%{transform:scale(.08)} 100%{transform:scale(1)} }
+
+      .final-anim.rock{ transform-origin:50% 90%; animation:rock 2.2s ease-in-out infinite; }
+      .final-anim.wiggle{ transform-origin:50% 60%; animation:wiggle 1.6s ease-in-out infinite; }
+      .final-anim.bob{ animation:bob 2s ease-in-out infinite; }
+      .final-anim.bounce{ transform-origin:50% 100%; animation:bounce 1.4s ease-in-out infinite; }
+      .final-anim.shine{ animation:bob 2.4s ease-in-out infinite; }
+      @keyframes rock{ 0%,100%{transform:rotate(-3deg)} 50%{transform:rotate(3deg)} }
+      @keyframes wiggle{ 0%,100%{transform:rotate(0)} 25%{transform:rotate(-2.5deg) scale(1.02)} 75%{transform:rotate(2.5deg) scale(1.02)} }
+      @keyframes bob{ 0%,100%{transform:translateY(0)} 50%{transform:translateY(-6px)} }
+      @keyframes bounce{ 0%,100%{transform:scaleY(1)} 30%{transform:scaleY(.92)} 55%{transform:scaleY(1.04)} }
+
+      /* ===== shelf of finished works (fixed height) ===== */
+      .shelf{
+        height:66px; margin-top:10px; display:flex; align-items:center; gap:8px;
+        background:var(--soft); border-radius:14px; padding:8px 10px; overflow:hidden;
+      }
+      .shelf:empty::after{ content:"できた さくひんが ここに ならぶよ"; color:var(--sub); font-size:13px; }
+      .shelf .thumb{
+        width:50px; height:50px; flex:0 0 auto; background:var(--card);
+        border-radius:10px; border:2px solid var(--line); padding:3px;
+      }
+      .shelf .thumb svg{ width:100%; height:100%; display:block; }
+
+      .sub-btn{
+        margin-top:12px; background:none; border:none; color:var(--sub);
+        font-size:15px; cursor:pointer; font-family:inherit; text-decoration:underline;
+        min-height:36px; padding:6px 10px;
+      }
+
+      /* ===== result overlay ===== */
+      .overlay{
+        position:fixed; inset:0; background:rgba(30,22,8,.45);
+        display:flex; align-items:center; justify-content:center; padding:16px; z-index:30;
+      }
+      .overlay[hidden]{ display:none; }
+      .result-card{
+        background:var(--card); color:var(--ink); border-radius:20px; box-shadow:var(--shadow);
+        padding:20px 22px; width:min(92vw,360px); text-align:center;
+      }
+      .result-card h2{ margin:0 0 6px; font-size:24px; }
+      .stars{ font-size:42px; color:var(--gold); letter-spacing:6px; line-height:1.15; }
+      .stars .off{ color:var(--line); }
+      .result-num{ font-size:17px; margin:6px 0; }
+      .result-num b{ font-size:30px; font-weight:800; }
+      .result-best{ font-size:15px; color:var(--good); font-weight:700; min-height:22px; margin:4px 0 10px; }
+      .big-btn{
+        display:block; width:100%; background:var(--accent); color:var(--accent-ink);
+        border:none; border-radius:14px; font-size:21px; font-weight:800;
+        padding:13px; cursor:pointer; font-family:inherit; min-height:52px;
+      }
+      .big-btn:active{ transform:scale(.98); }
+
+      /* ===== parents ===== */
+      .parents{
+        margin-top:26px; background:var(--card); border:2px solid var(--line);
+        border-radius:16px; padding:16px 18px; font-size:14.5px; line-height:1.75;
+      }
+      .parents h2{ font-size:17px; margin:0 0 8px; }
+      .parents p{ margin:0 0 8px; }
+      .parents p:last-child{ margin-bottom:0; }
+
+      #confetti{ position:fixed; inset:0; pointer-events:none; z-index:40; }
+      [hidden]{ display:none !important; }
+
+      @media (prefers-reduced-motion: reduce){
+        .hot.guide,.hot.hint,.flap.folding,.final-anim.rock,.final-anim.wiggle,
+        .final-anim.bob,.final-anim.bounce,.final-anim.shine,button.board.shake{ animation:none !important; }
+      }
+    </style>
+  </head>
+  <body>
+    <main>
+      <!-- ===== start screen ===== -->
+      <section id="screenStart">
+        <h1>おりがみを おる</h1>
+        <p class="lead">かみを おって、かたちを つくろう。ひかるところを おすと おれるよ。</p>
+        <button class="mode-btn" id="btnNormal" aria-label="ふつう モードで あそぶ">
+          <span class="mode-name">ふつう</span>
+          <span class="mode-desc">さくひん 2つ ・ ひかりの あんない つき ・ じかん なし</span>
+          <span class="mode-best" id="bestNormal"></span>
+        </button>
+        <button class="mode-btn" id="btnHard" aria-label="むずかしい モードで あそぶ">
+          <span class="mode-name">むずかしい</span>
+          <span class="mode-desc">さくひん 3つ ・ あんないは さいしょの 1つだけ ・ じかんと まちがいで ほし</span>
+          <span class="mode-best" id="bestHard"></span>
+        </button>
+        <p class="works-line">ふつう： ふね ・ ねこの かお　／　むずかしい： つる ・ かぶと ・ はこ</p>
+      </section>
+
+      <!-- ===== play screen ===== -->
+      <section id="screenPlay" hidden>
+        <div class="hud" aria-live="polite">
+          <div class="hud-msg" id="hudMsg">おってみよう</div>
+          <div class="hud-row">
+            <span class="hud-work" id="hudWork"></span>
+            <span class="hud-time"><b id="hudTime">0</b> びょう</span>
+          </div>
+          <div class="dots" id="hudDots" aria-hidden="true"></div>
+        </div>
+        <div class="board-wrap">
+          <button class="board" id="board" aria-label="おりがみを おる。ひかるところを おしてね">
+            <svg id="paperSvg" viewBox="0 0 200 200" aria-hidden="true"></svg>
+          </button>
+        </div>
+        <div class="shelf" id="shelf" aria-label="できた さくひん"></div>
+        <button class="sub-btn" id="btnQuit">やめて はじめに もどる</button>
+      </section>
+
+      <!-- ===== parents ===== -->
+      <section class="parents">
+        <h2>保護者の方へ</h2>
+        <p>折り紙は「次にどこを折るか」という手順の見通しを立てる力を育てます。光る場所を追いながら折ることで、順番を意識して物事を進める経験になります。</p>
+        <p>半分に折ると長方形になる、角を合わせると三角形になるといった変化を通して、図形の感覚や左右対称への気づきが自然に身につきます。完成した形が動物や乗り物に変わる驚きも、形への興味を広げます。</p>
+        <p>狙った場所をタップする操作は、手先の細かなコントロールと集中力の練習にもなります。「むずかしい」では案内が最初の1手順だけになるので、手順を覚える記憶力への挑戦にもなります。</p>
+      </section>
+    </main>
+
+    <!-- ===== result ===== -->
+    <div class="overlay" id="overlay" hidden>
+      <div class="result-card" role="dialog" aria-label="けっか">
+        <h2>ぜんぶ できた！</h2>
+        <div class="stars" id="resStars"></div>
+        <p class="result-num"><b id="resTime">0</b> びょう</p>
+        <p class="result-num">まちがい <b id="resMiss">0</b> かい</p>
+        <p class="result-best" id="resBest"></p>
+        <button class="big-btn" id="btnAgain">もういちど</button>
+        <button class="sub-btn" id="btnBack">はじめに もどる</button>
+      </div>
+    </div>
+
+    <canvas id="confetti" hidden></canvas>
+
+    <script>
+    'use strict';
+    /* ============================================================
+       おりがみを おる
+       星の基準:
+         ふつう    : 星3 = まちがい3回以内 / 星2 = まちがい8回以内 / それ以外は星1
+         むずかしい: 星3 = 120秒以内 かつ まちがい3回以内
+                     星2 = 240秒以内 かつ まちがい8回以内 / それ以外は星1
+       ベスト: モード別に localStorage 保存 (origami-oru-best-v1-normal / -hard)
+               最速タイム、同タイムなら まちがいの少ない方
+       ============================================================ */
+
+    var STROKE = 'stroke="rgba(70,45,15,.28)" stroke-width="2" stroke-linejoin="round"';
+    var DASH = 'stroke="rgba(255,255,255,.7)" stroke-width="2" stroke-dasharray="5 4" fill="none"';
+
+    function poly(pts, fill){ return '<polygon points="' + pts + '" fill="' + fill + '" ' + STROKE + '/>'; }
+    function rect(x, y, w, h, fill){ return '<rect x="' + x + '" y="' + y + '" width="' + w + '" height="' + h + '" rx="3" fill="' + fill + '" ' + STROKE + '/>'; }
+    function line(x1, y1, x2, y2){ return '<line x1="' + x1 + '" y1="' + y1 + '" x2="' + x2 + '" y2="' + y2 + '" ' + DASH + '/>'; }
+
+    /* Each work: stages[i] = paper after i folds. steps[i] folds stages[i] -> stages[i+1].
+       steps[i].hot = array of polygon point-strings that count as the correct tap area.
+       steps[i].origin = transform-origin for the fold flip animation. */
+    var WORKS = {
+      fune: {
+        name: 'ふね', finalClass: 'rock',
+        stages: [
+          rect(45,45,110,110,'#5ea9dd') + line(45,100,155,100),
+          rect(45,45,110,55,'#5ea9dd') + line(100,45,100,100),
+          poly('45,100 45,64 100,40 155,64 155,100', '#5ea9dd') + line(45,84,155,84),
+          poly('28,102 100,38 172,102 146,102 100,58 54,102', '#5ea9dd'),
+          '<g class="FINALANIM">' +
+            poly('100,26 100,94 144,94', '#a8d4f0') +
+            '<line x1="100" y1="24" x2="100" y2="102" stroke="#7a5c3e" stroke-width="4" stroke-linecap="round"/>' +
+            poly('26,100 174,100 150,136 50,136', '#4a90c2') +
+            '<path d="M16,152 q11,-9 22,0 t22,0 t22,0 t22,0 t22,0 t22,0 t22,0" stroke="#5ea9dd" stroke-width="3" fill="none" stroke-linecap="round"/>' +
+          '</g>'
+        ],
+        steps: [
+          { hot: ['45,100 155,100 155,155 45,155'], origin: '50% 0%' },
+          { hot: ['45,45 100,45 100,100 45,100', '100,45 155,45 155,100 100,100'], origin: '50% 100%' },
+          { hot: ['45,84 155,84 155,100 45,100'], origin: '50% 0%' },
+          { hot: ['76,56 124,56 124,102 76,102'], origin: '50% 50%' }
+        ]
+      },
+      neko: {
+        name: 'ねこの かお', finalClass: 'wiggle',
+        stages: [
+          rect(50,50,100,100,'#f6a44f') + line(50,50,100,150) + line(150,50,100,150),
+          poly('50,50 150,50 100,150', '#f6a44f') + line(50,50,86,96) + line(150,50,114,96),
+          poly('52,98 52,42 84,66 116,66 148,42 148,98', '#f6a44f') + line(84,60,116,60),
+          poly('52,98 52,42 84,66 116,66 148,42 148,98', '#f6a44f') + poly('84,58 116,58 100,78', '#dd8a35'),
+          '<g class="FINALANIM">' +
+            '<path d="M52,98 L52,42 L84,66 L116,66 L148,42 L148,98 Q100,126 52,98 Z" fill="#f6a44f" ' + STROKE + '/>' +
+            '<ellipse cx="78" cy="88" rx="5" ry="7.5" fill="#33302a"/>' +
+            '<ellipse cx="122" cy="88" rx="5" ry="7.5" fill="#33302a"/>' +
+            '<polygon points="94,100 106,100 100,109" fill="#e56b7f"/>' +
+            '<path d="M100,109 q-4,6 -10,3 M100,109 q4,6 10,3" stroke="#33302a" stroke-width="2" fill="none" stroke-linecap="round"/>' +
+            '<g stroke="#33302a" stroke-width="1.8" stroke-linecap="round">' +
+              '<line x1="40" y1="92" x2="62" y2="96"/><line x1="42" y1="106" x2="63" y2="102"/>' +
+              '<line x1="160" y1="92" x2="138" y2="96"/><line x1="158" y1="106" x2="137" y2="102"/>' +
+            '</g>' +
+          '</g>'
+        ],
+        steps: [
+          { hot: ['50,50 100,50 100,150 50,150', '100,50 150,50 150,150 100,150'], origin: '50% 100%' },
+          { hot: ['50,50 84,50 92,100 66,108', '150,50 116,50 108,100 134,108'], origin: '50% 0%' },
+          { hot: ['84,56 116,56 108,80 92,80'], origin: '50% 100%' },
+          { hot: ['52,42 148,42 148,100 100,126 52,100'], origin: '50% 50%' }
+        ]
+      },
+      tsuru: {
+        name: 'つる', finalClass: 'bob',
+        stages: [
+          rect(45,45,110,110,'#fdf6ec') + line(45,45,155,155),
+          poly('45,45 155,45 100,155', '#fdf6ec') + line(100,45,100,155),
+          poly('100,28 150,100 100,172 50,100', '#fdf6ec') + line(72,58,128,58),
+          poly('72,58 128,58 150,100 100,172 50,100', '#fdf6ec') + poly('72,58 128,58 100,86', '#efe0c8'),
+          poly('100,28 132,104 100,172 68,104', '#fdf6ec') + line(100,28,100,172),
+          poly('24,126 88,102 100,40 112,102 152,62 140,100 174,114 130,122 110,150 96,124', '#fdf6ec'),
+          '<g class="FINALANIM">' +
+            poly('24,126 88,102 100,40 112,102 152,62 140,100 174,114 130,122 110,150 96,124', '#fdf6ec') +
+            '<path d="M88,102 L130,122 M96,124 L112,102" stroke="rgba(70,45,15,.3)" stroke-width="2" fill="none"/>' +
+            '<polygon points="100,40 116,32 106,50" fill="#e2725b"/>' +
+            '<circle cx="103" cy="50" r="3" fill="#33302a"/>' +
+          '</g>'
+        ],
+        steps: [
+          { hot: ['45,45 155,45 155,155 45,155'], origin: '50% 50%' },
+          { hot: ['45,45 100,45 100,155', '100,45 155,45 100,155'], origin: '50% 0%' },
+          { hot: ['100,28 128,58 72,58'], origin: '50% 100%' },
+          { hot: ['50,100 100,84 100,172', '150,100 100,84 100,172'], origin: '50% 50%' },
+          { hot: ['84,90 116,90 116,142 84,142'], origin: '50% 0%' },
+          { hot: ['88,100 142,98 130,124 96,126'], origin: '50% 0%' }
+        ]
+      },
+      kabuto: {
+        name: 'かぶと', finalClass: 'shine',
+        stages: [
+          rect(45,45,110,110,'#5277b8') + line(45,45,100,155) + line(155,45,100,155),
+          poly('45,45 155,45 100,155', '#5277b8') + line(62,116,100,155) + line(138,116,100,155),
+          poly('45,45 155,45 134,112 100,86 66,112', '#5277b8') + line(66,112,86,128) + line(134,112,114,128),
+          poly('45,45 155,45 148,100 116,80 100,124 84,80 52,100', '#5277b8') + line(52,100,148,100),
+          poly('30,98 42,50 76,64 100,40 124,64 158,50 170,98 148,130 52,130', '#5277b8') + line(52,112,148,112),
+          '<g class="FINALANIM">' +
+            poly('30,98 42,50 76,64 100,40 124,64 158,50 170,98 148,130 52,130', '#5277b8') +
+            '<path d="M82,42 Q100,20 118,42 Q100,32 82,42 Z" fill="#f2c14e"/>' +
+            '<circle cx="100" cy="94" r="12" fill="#f2c14e" stroke="rgba(70,45,15,.3)" stroke-width="2"/>' +
+            '<line x1="52" y1="112" x2="148" y2="112" stroke="rgba(255,255,255,.55)" stroke-width="3"/>' +
+          '</g>'
+        ],
+        steps: [
+          { hot: ['45,45 155,45 155,155 45,155'], origin: '50% 50%' },
+          { hot: ['62,116 100,155 84,96', '138,116 100,155 116,96'], origin: '50% 0%' },
+          { hot: ['66,112 100,86 84,128', '134,112 100,86 116,128'], origin: '50% 100%' },
+          { hot: ['52,98 148,98 148,124 52,124'], origin: '50% 0%' },
+          { hot: ['84,82 116,82 116,118 84,118'], origin: '50% 50%' }
+        ]
+      },
+      hako: {
+        name: 'はこ', finalClass: 'bounce',
+        stages: [
+          rect(45,45,110,110,'#79c25f') + line(45,100,155,100),
+          rect(45,45,110,55,'#79c25f') + line(82,45,82,100) + line(118,45,118,100),
+          rect(45,45,110,55,'#79c25f') + '<line x1="82" y1="45" x2="82" y2="100" stroke="rgba(70,45,15,.3)" stroke-width="2"/><line x1="118" y1="45" x2="118" y2="100" stroke="rgba(70,45,15,.3)" stroke-width="2"/>',
+          rect(45,62,110,76,'#79c25f') + line(45,100,155,100),
+          rect(55,55,90,90,'#79c25f') + line(55,55,145,145) + line(145,55,55,145),
+          '<g class="FINALANIM">' +
+            poly('60,92 76,66 156,66 140,92', '#a5d98e') +
+            poly('60,92 76,66 76,122 60,148', '#79c25f') +
+            poly('140,92 156,66 156,122 140,148', '#79c25f') +
+            poly('60,92 140,92 140,148 60,148', '#5da348') +
+            '<polygon points="76,66 156,66 140,92 92,92" fill="rgba(70,45,15,.18)"/>' +
+          '</g>'
+        ],
+        steps: [
+          { hot: ['45,100 155,100 155,155 45,155'], origin: '50% 0%' },
+          { hot: ['45,45 82,45 82,100 45,100', '118,45 155,45 155,100 118,100'], origin: '50% 50%' },
+          { hot: ['45,45 155,45 155,100 45,100'], origin: '50% 0%' },
+          { hot: ['45,62 155,62 155,100 45,100'], origin: '50% 100%' },
+          { hot: ['78,78 122,78 122,122 78,122'], origin: '50% 50%' }
+        ]
+      }
+    };
+
+    var MODES = {
+      normal: { works: ['fune', 'neko'], label: 'ふつう' },
+      hard:   { works: ['tsuru', 'kabuto', 'hako'], label: 'むずかしい' }
+    };
+    var PRAISE = ['いいね！', 'そのちょうし！', 'じょうず！', 'ぴたっ！', 'すごい！'];
+
+    var $ = function(id){ return document.getElementById(id); };
+    var svg = $('paperSvg'), board = $('board');
+    var state = null;
+    var audioCtx = null;
+    var reduced = window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+
+    /* ---------- storage ---------- */
+    function bestKey(mode){ return 'origami-oru-best-v1-' + mode; }
+    function loadBest(mode){
+      try {
+        var raw = localStorage.getItem(bestKey(mode));
+        if (!raw) return null;
+        var b = JSON.parse(raw);
+        if (typeof b.t === 'number' && typeof b.m === 'number') return b;
+      } catch (e) {}
+      return null;
+    }
+    function saveBest(mode, t, m){
+      try { localStorage.setItem(bestKey(mode), JSON.stringify({ t: t, m: m })); } catch (e) {}
+    }
+    function refreshBestLabels(){
+      var bn = loadBest('normal'), bh = loadBest('hard');
+      $('bestNormal').textContent = bn ? ('きろく： ' + bn.t + ' びょう ・ まちがい ' + bn.m + ' かい') : 'きろく： まだ ないよ';
+      $('bestHard').textContent   = bh ? ('きろく： ' + bh.t + ' びょう ・ まちがい ' + bh.m + ' かい') : 'きろく： まだ ないよ';
+    }
+
+    /* ---------- audio (Web Audio, created on first tap) ---------- */
+    function ensureAudio(){
+      if (!audioCtx) {
+        try { audioCtx = new (window.AudioContext || window.webkitAudioContext)(); } catch (e) { audioCtx = null; }
+      }
+      if (audioCtx && audioCtx.state === 'suspended') { audioCtx.resume(); }
+    }
+    function tone(freq, dur, type, vol, when, slideTo){
+      if (!audioCtx) return;
+      var t0 = audioCtx.currentTime + (when || 0);
+      var o = audioCtx.createOscillator(), g = audioCtx.createGain();
+      o.type = type || 'sine'; o.frequency.setValueAtTime(freq, t0);
+      if (slideTo) o.frequency.exponentialRampToValueAtTime(slideTo, t0 + dur);
+      g.gain.setValueAtTime(0.0001, t0);
+      g.gain.exponentialRampToValueAtTime(vol || 0.12, t0 + 0.02);
+      g.gain.exponentialRampToValueAtTime(0.0001, t0 + dur);
+      o.connect(g); g.connect(audioCtx.destination);
+      o.start(t0); o.stop(t0 + dur + 0.05);
+    }
+    function foldSound(stepIdx){
+      if (!audioCtx) return;
+      /* paper "pasa": short filtered noise burst, pitch rises a little each step */
+      var dur = 0.16;
+      var buf = audioCtx.createBuffer(1, audioCtx.sampleRate * dur, audioCtx.sampleRate);
+      var d = buf.getChannelData(0);
+      for (var i = 0; i < d.length; i++) { d[i] = (Math.random() * 2 - 1) * (1 - i / d.length); }
+      var src = audioCtx.createBufferSource(); src.buffer = buf;
+      var f = audioCtx.createBiquadFilter(); f.type = 'bandpass';
+      f.frequency.value = 700 + stepIdx * 140; f.Q.value = 1.1;
+      var g = audioCtx.createGain(); g.gain.value = 0.16;
+      src.connect(f); f.connect(g); g.connect(audioCtx.destination);
+      src.start();
+    }
+    function missSound(){ tone(180, 0.15, 'sine', 0.07, 0, 120); }
+    function chimeSound(){ tone(660, 0.16, 'sine', 0.11, 0); tone(880, 0.2, 'sine', 0.11, 0.09); tone(1320, 0.3, 'sine', 0.1, 0.18); }
+    function fanfareSound(){
+      var notes = [523, 659, 784, 1047, 784, 1047];
+      for (var i = 0; i < notes.length; i++) tone(notes[i], 0.24, 'triangle', 0.12, i * 0.13);
+    }
+
+    /* ---------- confetti ---------- */
+    function confetti(big){
+      if (reduced) return;
+      var cv = $('confetti'), ctx = cv.getContext('2d');
+      cv.width = window.innerWidth; cv.height = window.innerHeight;
+      cv.hidden = false;
+      var colors = ['#e2725b', '#f5b921', '#5ea9dd', '#79c25f', '#f6a44f', '#e56b7f'];
+      var n = big ? 130 : 55, parts = [];
+      for (var i = 0; i < n; i++) {
+        parts.push({
+          x: Math.random() * cv.width, y: -20 - Math.random() * cv.height * 0.35,
+          w: 6 + Math.random() * 6, h: 8 + Math.random() * 8,
+          vy: 2 + Math.random() * 3, vx: -1 + Math.random() * 2,
+          rot: Math.random() * Math.PI, vr: -0.12 + Math.random() * 0.24,
+          c: colors[i % colors.length]
+        });
+      }
+      var start = null;
+      function frame(ts){
+        if (!start) start = ts;
+        var el = ts - start;
+        ctx.clearRect(0, 0, cv.width, cv.height);
+        for (var j = 0; j < parts.length; j++) {
+          var p = parts[j];
+          p.x += p.vx; p.y += p.vy; p.rot += p.vr;
+          ctx.save(); ctx.translate(p.x, p.y); ctx.rotate(p.rot);
+          ctx.fillStyle = p.c; ctx.fillRect(-p.w / 2, -p.h / 2, p.w, p.h);
+          ctx.restore();
+        }
+        if (el < 2400) { requestAnimationFrame(frame); }
+        else { ctx.clearRect(0, 0, cv.width, cv.height); cv.hidden = true; }
+      }
+      requestAnimationFrame(frame);
+    }
+
+    /* ---------- geometry ---------- */
+    function parsePts(s){ return s.trim().split(/\s+/).map(function(p){ var a = p.split(','); return [parseFloat(a[0]), parseFloat(a[1])]; }); }
+    function inPoly(x, y, pts){
+      var inside = false;
+      for (var i = 0, j = pts.length - 1; i < pts.length; j = i++) {
+        var xi = pts[i][0], yi = pts[i][1], xj = pts[j][0], yj = pts[j][1];
+        if (((yi > y) !== (yj > y)) && (x < (xj - xi) * (y - yi) / (yj - yi) + xi)) inside = !inside;
+      }
+      return inside;
+    }
+
+    /* ---------- game flow ---------- */
+    function startGame(mode){
+      ensureAudio();
+      state = {
+        mode: mode, workIdx: 0, stepIdx: 0, misses: 0,
+        startedAt: null, elapsed: 0, timerId: null, idleId: null,
+        folding: false, workDone: false
+      };
+      $('screenStart').hidden = true;
+      $('screenPlay').hidden = false;
+      $('overlay').hidden = true;
+      $('shelf').innerHTML = '';
+      loadWork();
+    }
+
+    function curWork(){ return WORKS[MODES[state.mode].works[state.workIdx]]; }
+
+    function loadWork(){
+      state.stepIdx = 0;
+      state.workDone = false;
+      var w = curWork();
+      $('hudWork').textContent = (state.workIdx + 1) + ' / ' + MODES[state.mode].works.length + '　' + w.name;
+      $('hudMsg').textContent = w.name + 'を つくろう';
+      renderStage(false);
+      resetIdle();
+    }
+
+    function guideVisible(){
+      if (state.mode === 'normal') return true;
+      return state.stepIdx === 0; /* hard: guide only on the first step of each work */
+    }
+
+    function renderStage(hintOn){
+      var w = curWork();
+      var step = w.steps[state.stepIdx];
+      var html = w.stages[state.stepIdx];
+      if (step) {
+        var cls = hintOn ? 'hot hint' : (guideVisible() ? 'hot guide' : 'hot plain');
+        for (var i = 0; i < step.hot.length; i++) {
+          html += '<polygon class="' + cls + '" points="' + step.hot[i] + '"/>';
+        }
+      }
+      svg.innerHTML = html;
+      /* dots */
+      var dots = '';
+      for (var d = 0; d < w.steps.length; d++) {
+        dots += '<span class="dot' + (d < state.stepIdx ? ' done' : (d === state.stepIdx ? ' now' : '')) + '"></span>';
+      }
+      $('hudDots').innerHTML = dots;
+    }
+
+    function resetIdle(){
+      if (state.idleId) clearTimeout(state.idleId);
+      state.idleId = setTimeout(function(){
+        if (state && !state.workDone && !state.folding) renderStage(true); /* gold hint after ~7s idle */
+      }, 7000);
+    }
+
+    function startTimerIfNeeded(){
+      if (state.startedAt !== null) return;
+      state.startedAt = Date.now();
+      state.timerId = setInterval(function(){
+        state.elapsed = Math.floor((Date.now() - state.startedAt) / 1000);
+        $('hudTime').textContent = state.elapsed;
+      }, 250);
+    }
+
+    board.addEventListener('click', function(ev){
+      ensureAudio();
+      if (!state || state.folding || state.workDone) return;
+      var w = curWork();
+      var step = w.steps[state.stepIdx];
+      if (!step) return;
+
+      var correct;
+      if (ev.detail === 0) {
+        correct = true; /* keyboard activation: no coordinates, count as a fold */
+      } else {
+        var r = board.getBoundingClientRect();
+        var x = (ev.clientX - r.left) / r.width * 200;
+        var y = (ev.clientY - r.top) / r.height * 200;
+        /* account for board padding (10px) roughly by using the svg box */
+        var sr = svg.getBoundingClientRect();
+        x = (ev.clientX - sr.left) / sr.width * 200;
+        y = (ev.clientY - sr.top) / sr.height * 200;
+        correct = step.hot.some(function(h){ return inPoly(x, y, parsePts(h)); });
+      }
+
+      resetIdle();
+      if (correct) { doFold(); }
+      else {
+        state.misses++;
+        missSound();
+        board.classList.remove('shake');
+        void board.offsetWidth;
+        board.classList.add('shake');
+        $('hudMsg').textContent = 'そこじゃ ないよ';
+      }
+    });
+
+    function doFold(){
+      startTimerIfNeeded();
+      var w = curWork();
+      var step = w.steps[state.stepIdx];
+      state.folding = true;
+      foldSound(state.stepIdx);
+
+      /* flip the flap(s) over, then swap to the next stage */
+      var html = w.stages[state.stepIdx];
+      for (var i = 0; i < step.hot.length; i++) {
+        html += '<polygon class="flap folding" style="transform-origin:' + step.origin + '" points="' + step.hot[i] + '"/>';
+      }
+      svg.innerHTML = html;
+
+      setTimeout(function(){
+        state.stepIdx++;
+        state.folding = false;
+        if (state.stepIdx >= w.steps.length) { completeWork(); }
+        else {
+          $('hudMsg').textContent = PRAISE[Math.floor(Math.random() * PRAISE.length)];
+          renderStage(false);
+          resetIdle();
+        }
+      }, reduced ? 60 : 480);
+    }
+
+    function completeWork(){
+      var w = curWork();
+      state.workDone = true;
+      var finalHtml = w.stages[w.stages.length - 1].split('FINALANIM').join('final-anim ' + w.finalClass);
+      svg.innerHTML = finalHtml;
+      var dots = '';
+      for (var d = 0; d < w.steps.length; d++) dots += '<span class="dot done"></span>';
+      $('hudDots').innerHTML = dots;
+      $('hudMsg').textContent = w.name + 'が できた！';
+      chimeSound();
+      confetti(false);
+
+      /* keep a small copy on the shelf as a trace */
+      var thumb = document.createElement('div');
+      thumb.className = 'thumb';
+      thumb.innerHTML = '<svg viewBox="0 0 200 200" aria-hidden="true">' + finalHtml + '</svg>';
+      $('shelf').appendChild(thumb);
+
+      setTimeout(function(){
+        state.workIdx++;
+        if (state.workIdx >= MODES[state.mode].works.length) { finishAll(); }
+        else { loadWork(); }
+      }, reduced ? 400 : 1700);
+    }
+
+    function starsFor(mode, t, m){
+      if (mode === 'normal') {
+        if (m <= 3) return 3;
+        if (m <= 8) return 2;
+        return 1;
+      }
+      if (t <= 120 && m <= 3) return 3;
+      if (t <= 240 && m <= 8) return 2;
+      return 1;
+    }
+
+    function finishAll(){
+      if (state.timerId) clearInterval(state.timerId);
+      if (state.idleId) clearTimeout(state.idleId);
+      var t = state.elapsed, m = state.misses;
+      var stars = starsFor(state.mode, t, m);
+      var starHtml = '';
+      for (var i = 0; i < 3; i++) starHtml += (i < stars) ? '★' : '<span class="off">★</span>';
+      $('resStars').innerHTML = starHtml;
+      $('resTime').textContent = t;
+      $('resMiss').textContent = m;
+
+      var prev = loadBest(state.mode);
+      var isBest = !prev || t < prev.t || (t === prev.t && m < prev.m);
+      if (isBest) {
+        saveBest(state.mode, t, m);
+        $('resBest').textContent = 'きろく こうしん！ いちばん はやいよ';
+      } else {
+        $('resBest').textContent = 'きろく： ' + prev.t + ' びょう ・ まちがい ' + prev.m + ' かい';
+      }
+      fanfareSound();
+      confetti(true);
+      $('overlay').hidden = false;
+    }
+
+    function backToStart(){
+      if (state) {
+        if (state.timerId) clearInterval(state.timerId);
+        if (state.idleId) clearTimeout(state.idleId);
+        state = null;
+      }
+      $('overlay').hidden = true;
+      $('screenPlay').hidden = true;
+      $('screenStart').hidden = false;
+      $('hudTime').textContent = '0';
+      refreshBestLabels();
+    }
+
+    $('btnNormal').addEventListener('click', function(){ startGame('normal'); });
+    $('btnHard').addEventListener('click', function(){ startGame('hard'); });
+    $('btnAgain').addEventListener('click', function(){ startGame(state ? state.mode : 'normal'); });
+    $('btnBack').addEventListener('click', backToStart);
+    $('btnQuit').addEventListener('click', backToStart);
+
+    refreshBestLabels();
+    </script>
+  </body>
+</html>

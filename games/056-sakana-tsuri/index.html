@@ -1,0 +1,675 @@
+<!doctype html>
+<html lang="ja">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+    <meta name="color-scheme" content="light dark" />
+    <link rel="icon" href="data:," />
+    <title>さかな つり</title>
+    <style>
+      :root {
+        --bg: #eaf6fb;
+        --panel: #ffffff;
+        --ink: #17384a;
+        --ink-soft: #4a6b7d;
+        --water: #57b6dd;
+        --water-deep: #2f8fc0;
+        --water-line: #a8dcf2;
+        --bank: #8fce7e;
+        --bank-deep: #5da34e;
+        --sand: #f2d492;
+        --accent: #ff7847;
+        --accent-ink: #ffffff;
+        --gold: #ffc21f;
+        --btn: #ffffff;
+        --btn-border: #bcd9e6;
+        --shadow: 0 6px 24px rgba(23, 56, 74, 0.16);
+        --hud-bg: #ffffff;
+      }
+      @media (prefers-color-scheme: dark) {
+        :root {
+          --bg: #0d2231;
+          --panel: #17384a;
+          --ink: #eaf6fb;
+          --ink-soft: #a8c8d8;
+          --water: #1f6f9e;
+          --water-deep: #175a82;
+          --water-line: #3f97c4;
+          --bank: #3d7a38;
+          --bank-deep: #2e5f2b;
+          --sand: #a8894e;
+          --accent: #ff8a5f;
+          --btn: #1d4359;
+          --btn-border: #356178;
+          --shadow: 0 6px 24px rgba(0, 0, 0, 0.45);
+          --hud-bg: #14303f;
+        }
+      }
+      * { box-sizing: border-box; }
+      html, body { margin: 0; padding: 0; }
+      body {
+        background: var(--bg);
+        color: var(--ink);
+        font-family: "Hiragino Maru Gothic ProN", "Hiragino Sans", "Yu Gothic", "Noto Sans JP", sans-serif;
+        -webkit-tap-highlight-color: transparent;
+      }
+      button { font-family: inherit; cursor: pointer; min-height: 44px; }
+      .wrap { max-width: 600px; margin: 0 auto; padding: 10px 12px 28px; }
+
+      /* ===== 上部固定エリア（高さ固定：盤面が絶対に動かない） ===== */
+      .hud {
+        height: 96px;
+        background: var(--hud-bg);
+        border-radius: 18px;
+        box-shadow: var(--shadow);
+        display: flex;
+        align-items: center;
+        padding: 8px 16px;
+        gap: 10px;
+        overflow: hidden;
+      }
+      .hud .count-box { display: flex; align-items: baseline; gap: 4px; min-width: 118px; }
+      .hud .count-box svg { align-self: center; }
+      #countNum { font-size: 52px; font-weight: 800; line-height: 1; color: var(--accent); display: inline-block; }
+      #countNum.pop { animation: pop 0.35s ease; }
+      @keyframes pop { 40% { transform: scale(1.35); } }
+      .hud .goal { font-size: 22px; font-weight: 700; color: var(--ink-soft); }
+      .hud .status {
+        flex: 1; text-align: center; font-size: 26px; font-weight: 800; letter-spacing: 0.04em;
+        white-space: nowrap; overflow: hidden;
+      }
+      .hud .status.now { color: var(--accent); font-size: 32px; }
+      .hud .time-box { text-align: right; min-width: 74px; color: var(--ink-soft); font-weight: 700; font-size: 15px; line-height: 1.25; }
+      .hud .time-box .t { font-size: 26px; color: var(--ink); }
+
+      /* ===== 池（盤面） ===== */
+      .pond-wrap {
+        position: relative;
+        margin-top: 12px;
+        border-radius: 22px;
+        overflow: hidden;
+        box-shadow: var(--shadow);
+        aspect-ratio: 4 / 3.1;
+        background: var(--water);
+      }
+      #pond {
+        display: block; width: 100%; height: 100%;
+        border: none; padding: 0; margin: 0; background: none;
+        touch-action: manipulation;
+      }
+      #pond:focus-visible { outline: 4px solid var(--gold); outline-offset: -4px; }
+      #pond svg { display: block; width: 100%; height: 100%; }
+
+      .sky { fill: #bde7f7; }
+      @media (prefers-color-scheme: dark) { .sky { fill: #274b63; } }
+      .sun { fill: var(--gold); }
+      .cloud { fill: #ffffff; opacity: 0.85; }
+      @media (prefers-color-scheme: dark) { .cloud { fill: #d7ecf6; opacity: 0.35; } }
+      .bank { fill: var(--bank); }
+      .bank-deep { fill: var(--bank-deep); }
+      .water { fill: var(--water); }
+      .water-deep { fill: var(--water-deep); }
+      .water-line { stroke: var(--water-line); stroke-width: 3; stroke-linecap: round; fill: none; opacity: 0.8; }
+      .reed { stroke: var(--bank-deep); stroke-width: 4; stroke-linecap: round; fill: none; }
+      .rod-pole { stroke: #a5692f; stroke-width: 7; stroke-linecap: round; }
+      .rod-line { stroke: #ffffff; stroke-width: 1.6; opacity: 0.9; }
+      #rodGroup.hint .rod-pole { stroke: var(--gold); filter: drop-shadow(0 0 7px var(--gold)); }
+      #rodGroup.hint { animation: rodwiggle 0.9s ease-in-out infinite; transform-origin: 26px 118px; }
+      @keyframes rodwiggle { 50% { transform: rotate(-2.4deg); } }
+      #shadowFish { opacity: 0.38; }
+      #shadowInner { animation: swim 0.8s ease-in-out infinite; }
+      @keyframes swim { 50% { transform: translateY(-5px); } }
+      #floatGroup.glow .float-body { filter: drop-shadow(0 0 9px var(--gold)); }
+      #floatBob.glowbob { animation: floatbob 0.28s ease-in-out infinite; }
+      @keyframes floatbob { 50% { transform: translateY(2px); } }
+      .ripple { fill: none; stroke: #ffffff; stroke-width: 2.5; opacity: 0; }
+      .ripple.go { animation: rip 0.8s ease-out; }
+      @keyframes rip { 0% { opacity: 0.75; transform: scale(0.3); } 100% { opacity: 0; transform: scale(1.6); } }
+      #caughtInner.hop { animation: hop 0.72s ease-out; }
+      @keyframes hop { 35% { transform: translateY(-64px) rotate(-24deg); } 70% { transform: translateY(-20px) rotate(10deg); } }
+      .bucket-body { fill: #7d9db0; }
+      .bucket-rim { fill: #5d7d92; }
+      .bucket-water { fill: var(--water-line); }
+      @media (prefers-color-scheme: dark) { .bucket-body { fill: #46606f; } .bucket-rim { fill: #334a57; } }
+
+      /* ===== パネル（開始・結果） ===== */
+      .panel {
+        position: absolute; inset: 0;
+        display: flex; flex-direction: column; align-items: center; justify-content: center;
+        gap: 10px; padding: 16px; text-align: center;
+        background: color-mix(in srgb, var(--panel) 88%, transparent);
+        backdrop-filter: blur(2px);
+      }
+      .panel[hidden] { display: none; }
+      .panel h1 { margin: 0; font-size: 40px; font-weight: 800; letter-spacing: 0.06em; }
+      .panel .sub { margin: 0; font-size: 17px; font-weight: 700; color: var(--ink-soft); }
+      .mode-row { display: flex; gap: 12px; flex-wrap: wrap; justify-content: center; }
+      .mode-btn {
+        border: 3px solid var(--btn-border); background: var(--btn); color: var(--ink);
+        border-radius: 16px; padding: 10px 22px; font-size: 24px; font-weight: 800; min-width: 138px;
+        box-shadow: var(--shadow);
+      }
+      .mode-btn:active { transform: scale(0.97); }
+      .best-line { font-size: 14px; font-weight: 700; color: var(--ink-soft); min-height: 20px; }
+      .stars { font-size: 46px; letter-spacing: 0.12em; color: var(--gold); line-height: 1; text-shadow: 0 2px 0 rgba(0,0,0,0.12); }
+      .stars .off { color: var(--btn-border); text-shadow: none; }
+      .result-num { font-size: 21px; font-weight: 800; }
+      .result-num small { font-size: 15px; color: var(--ink-soft); font-weight: 700; }
+      .again-btn {
+        border: none; background: var(--accent); color: var(--accent-ink);
+        border-radius: 999px; padding: 12px 34px; font-size: 24px; font-weight: 800;
+        box-shadow: var(--shadow);
+      }
+      .back-btn {
+        border: 2px solid var(--btn-border); background: var(--btn); color: var(--ink-soft);
+        border-radius: 999px; padding: 6px 20px; font-size: 16px; font-weight: 700;
+      }
+
+      .confetti { position: absolute; inset: 0; pointer-events: none; overflow: hidden; }
+      .confetti i {
+        position: absolute; top: -14px; width: 10px; height: 14px; border-radius: 2px;
+        animation: fall linear forwards;
+      }
+      @keyframes fall { to { transform: translateY(460px) rotate(560deg); } }
+
+      /* ===== 保護者向け ===== */
+      .parents {
+        margin-top: 18px; background: var(--panel); border-radius: 18px;
+        padding: 18px 20px; box-shadow: var(--shadow);
+        font-size: 15px; line-height: 1.8; color: var(--ink);
+      }
+      .parents h2 { margin: 0 0 8px; font-size: 17px; }
+      .parents p { margin: 0 0 8px; }
+      .parents p:last-child { margin-bottom: 0; }
+
+      @media (max-width: 480px) {
+        .hud { padding: 8px 10px; gap: 6px; }
+        .hud .count-box { min-width: 92px; }
+        #countNum { font-size: 42px; }
+        .hud .goal { font-size: 18px; }
+        .hud .status { font-size: 19px; }
+        .hud .status.now { font-size: 24px; }
+        .hud .time-box { min-width: 58px; font-size: 13px; }
+        .hud .time-box .t { font-size: 21px; }
+        .panel h1 { font-size: 32px; }
+      }
+      @media (prefers-reduced-motion: reduce) {
+        #shadowInner, #rodGroup.hint, #floatGroup.glow, #countNum.pop, #caughtInner.hop { animation: none; }
+      }
+    </style>
+  </head>
+  <body>
+    <div class="wrap">
+      <!-- 上部固定エリア -->
+      <div class="hud" aria-live="off">
+        <div class="count-box">
+          <svg width="34" height="24" viewBox="-50 -20 100 40" aria-hidden="true">
+            <path d="M-34,0 Q-14,-17 12,-13 Q32,-9 38,0 Q32,9 12,13 Q-14,17 -34,0 Z" fill="#ff7847"/>
+            <polygon points="-32,0 -48,-13 -48,13" fill="#e85f30"/>
+            <circle cx="24" cy="-3" r="3.4" fill="#fff"/>
+          </svg>
+          <span id="countNum">0</span><span class="goal" id="goalNum">/ 3</span>
+        </div>
+        <div class="status" id="statusText">さかな つり</div>
+        <div class="time-box"><span class="t" id="timeNum">0</span> びょう</div>
+      </div>
+
+      <!-- 池 -->
+      <div class="pond-wrap" id="pondWrap">
+        <button id="pond" type="button" aria-label="いけ。うきが しずんだら おして ひきあげる">
+          <svg viewBox="0 0 400 310" role="img" aria-label="いけと つりざお">
+            <!-- 空と土手 -->
+            <rect class="sky" x="0" y="0" width="400" height="96"/>
+            <circle class="sun" cx="356" cy="30" r="17"/>
+            <ellipse class="cloud" cx="90" cy="30" rx="34" ry="11"/>
+            <ellipse class="cloud" cx="238" cy="20" rx="26" ry="9"/>
+            <path class="bank" d="M0,78 Q120,62 230,76 Q330,88 400,74 L400,108 L0,108 Z"/>
+            <path class="bank-deep" d="M0,96 Q140,84 260,94 Q340,100 400,92 L400,108 L0,108 Z" opacity="0.55"/>
+            <!-- 水 -->
+            <rect class="water" x="0" y="100" width="400" height="210"/>
+            <rect class="water-deep" x="0" y="238" width="400" height="72" opacity="0.45"/>
+            <path class="water-line" d="M18,128 q14,-6 28,0 q14,6 28,0"/>
+            <path class="water-line" d="M292,142 q14,-6 28,0 q14,6 28,0"/>
+            <path class="water-line" d="M52,272 q14,-6 28,0 q14,6 28,0"/>
+            <path class="water-line" d="M268,282 q14,-6 28,0 q14,6 28,0"/>
+            <!-- 葦 -->
+            <path class="reed" d="M22,104 q-4,-26 4,-40"/>
+            <path class="reed" d="M36,104 q2,-20 10,-30"/>
+            <path class="reed" d="M378,104 q4,-24 -3,-38"/>
+
+            <!-- 魚の影 -->
+            <g id="shadowFish" style="transform: translate(-80px,200px)">
+              <g id="shadowInner">
+                <path d="M-34,0 Q-14,-17 12,-13 Q32,-9 38,0 Q32,9 12,13 Q-14,17 -34,0 Z" fill="#0d3a52"/>
+                <polygon points="-32,0 -48,-13 -48,13" fill="#0d3a52"/>
+              </g>
+            </g>
+
+            <!-- 波紋 -->
+            <g transform="translate(206,102)">
+              <ellipse class="ripple" id="rip1" cx="0" cy="0" rx="16" ry="5"/>
+              <ellipse class="ripple" id="rip2" cx="0" cy="0" rx="16" ry="5"/>
+            </g>
+
+            <!-- 竿と糸と浮き -->
+            <g id="rodGroup">
+              <line class="rod-pole" x1="18" y1="128" x2="196" y2="30"/>
+              <line class="rod-line" id="rodLine" x1="196" y1="30" x2="206" y2="94"/>
+            </g>
+            <g id="floatGroup" transform="translate(206,100)">
+              <g id="floatBob">
+              <g id="floatSink">
+                <rect x="-2" y="-20" width="4" height="10" rx="2" fill="#8a5a22"/>
+                <path class="float-body" d="M0,-12 C8,-12 10,-4 10,1 C10,9 6,14 0,14 C-6,14 0,9 -10,1 C-10,-4 -8,-12 0,-12 Z" fill="#ffffff"/>
+                <path class="float-body" d="M0,-12 C8,-12 10,-4 10,1 L-10,1 C-10,-4 -8,-12 0,-12 Z" fill="#ff4d4d"/>
+              </g>
+              </g>
+            </g>
+
+            <!-- 釣れた魚（バケツへ飛ぶ） -->
+            <g id="caughtFish" style="transform: translate(206px,96px)" opacity="0">
+              <g id="caughtInner"></g>
+            </g>
+
+            <!-- バケツ -->
+            <g transform="translate(330,58)">
+              <path class="bucket-body" d="M-24,10 L24,10 L19,52 L-19,52 Z"/>
+              <ellipse class="bucket-rim" cx="0" cy="10" rx="25" ry="6"/>
+              <ellipse class="bucket-water" cx="0" cy="10" rx="20" ry="4"/>
+              <path d="M-24,8 Q0,-16 24,8" fill="none" stroke="#5d7d92" stroke-width="3"/>
+              <g id="bucketFish"></g>
+            </g>
+          </svg>
+        </button>
+
+        <!-- 開始パネル -->
+        <div class="panel" id="startPanel">
+          <h1>さかな つり</h1>
+          <p class="sub">うきが しずんだら おしてね！</p>
+          <div class="mode-row">
+            <button class="mode-btn" id="btnNormal" type="button" aria-label="ふつうで はじめる">ふつう</button>
+            <button class="mode-btn" id="btnHard" type="button" aria-label="むずかしいで はじめる">むずかしい</button>
+          </div>
+          <div class="best-line" id="bestNormal"></div>
+          <div class="best-line" id="bestHard"></div>
+        </div>
+
+        <!-- 結果パネル -->
+        <div class="panel" id="resultPanel" hidden>
+          <div class="stars" id="stars"></div>
+          <div class="result-num"><span id="resTime">0</span> びょう <small>／ にがした <span id="resEsc">0</span> かい</small></div>
+          <div class="best-line" id="resBest"></div>
+          <button class="again-btn" id="btnAgain" type="button" aria-label="もういちど あそぶ">もういちど</button>
+          <button class="back-btn" id="btnBack" type="button" aria-label="はじめに もどる">もどる</button>
+        </div>
+
+        <div class="confetti" id="confetti"></div>
+      </div>
+
+      <!-- 保護者向け -->
+      <section class="parents">
+        <h2>保護者の方へ（教育的観点）</h2>
+        <p>このゲームは「待つ」ことが遊びの中心です。魚の影が近づいてくる間はじっと待ち、浮きが沈んだ瞬間にだけタップするので、衝動を抑えてタイミングを見計らう力（抑制と注意の切り替え）が自然に育ちます。</p>
+        <p>早く触っても魚が逃げるだけで罰はなく、影はまた近づいてきます。「待てば釣れる」という見通しを持って再挑戦する経験が、粘り強さにつながります。釣れた魚がバケツにたまっていく様子は、達成の積み重ねを目で見て数える手がかりにもなります。</p>
+        <p>「むずかしい」では、魚がつつくだけの小さな揺れと、本当に沈む揺れを見分ける必要があり、観察力と判断力が求められます。一緒に「今のはつついただけだね」「沈んだ、引いて！」と声をかけながら遊ぶと、生き物への興味や言葉のやりとりも広がります。</p>
+      </section>
+    </div>
+
+    <script>
+      "use strict";
+      /*
+        星ランク基準
+        ふつう(3匹):     星3 = 60秒以内 かつ 逃がし1回以内 / 星2 = 120秒以内 かつ 逃がし4回以内
+        むずかしい(5匹): 星3 = 120秒以内 かつ 逃がし2回以内 / 星2 = 240秒以内 かつ 逃がし6回以内
+        ベスト: 最速タイム。同タイムなら逃がし回数が少ない方。モード別に localStorage 保存。
+      */
+      var FLOAT_X = 206, FLOAT_Y = 100, BUCKET_X = 330, BUCKET_Y = 52;
+      var FISH_TYPES = [
+        { body: "#ff7847", tail: "#e85f30", scale: 1.0 },   // あか
+        { body: "#ffd23e", tail: "#eda812", scale: 0.85 },  // きいろ
+        { body: "#4db2ff", tail: "#2b8de0", scale: 1.1 },   // あお
+        { body: "#7ed957", tail: "#55b232", scale: 0.8 },   // みどり
+        { body: "#ff8fb2", tail: "#ef6a94", scale: 0.95 },  // もも
+        { body: "#ff5252", tail: "#d63a3a", scale: 1.3 }    // おおきい こい
+      ];
+
+      var $ = function (id) { return document.getElementById(id); };
+      var pond = $("pond"), startPanel = $("startPanel"), resultPanel = $("resultPanel");
+      var countNum = $("countNum"), goalNum = $("goalNum"), statusText = $("statusText"), timeNum = $("timeNum");
+      var shadowFish = $("shadowFish"), floatGroup = $("floatGroup"), floatBob = $("floatBob"), floatSink = $("floatSink"),
+          rodGroup = $("rodGroup"), rodLine = $("rodLine"), caughtFish = $("caughtFish"),
+          caughtInner = $("caughtInner"), bucketFish = $("bucketFish");
+      var reduced = window.matchMedia && window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+
+      var mode = "normal", target = 3, caught = 0, escapes = 0;
+      var playing = false, phase = "idle"; // approach | hold | fake | bite | flee | fly
+      var seq = 0, startAt = 0, timerId = null, hintId = null;
+      var lastTouch = 0, currentFish = 0, fakesLeft = 0;
+
+      /* ---------- 音（Web Audio・タップ起点で初期化） ---------- */
+      var AC = null;
+      function ac() {
+        if (!AC) { try { AC = new (window.AudioContext || window.webkitAudioContext)(); } catch (e) { AC = null; } }
+        if (AC && AC.state === "suspended") { AC.resume(); }
+        return AC;
+      }
+      function tone(f0, f1, dur, type, vol, delay) {
+        var ctx = ac(); if (!ctx) return;
+        var t = ctx.currentTime + (delay || 0);
+        var o = ctx.createOscillator(), g = ctx.createGain();
+        o.type = type || "sine";
+        o.frequency.setValueAtTime(f0, t);
+        o.frequency.exponentialRampToValueAtTime(Math.max(f1, 1), t + dur);
+        g.gain.setValueAtTime(vol || 0.12, t);
+        g.gain.exponentialRampToValueAtTime(0.001, t + dur);
+        o.connect(g); g.connect(ctx.destination);
+        o.start(t); o.stop(t + dur + 0.05);
+      }
+      function splash(vol) {
+        var ctx = ac(); if (!ctx) return;
+        var dur = 0.35, buf = ctx.createBuffer(1, ctx.sampleRate * dur, ctx.sampleRate);
+        var d = buf.getChannelData(0);
+        for (var i = 0; i < d.length; i++) { d[i] = (Math.random() * 2 - 1) * (1 - i / d.length); }
+        var src = ctx.createBufferSource(); src.buffer = buf;
+        var f = ctx.createBiquadFilter(); f.type = "lowpass"; f.frequency.value = 700;
+        var g = ctx.createGain(); g.gain.value = vol || 0.15;
+        src.connect(f); f.connect(g); g.connect(ctx.destination); src.start();
+      }
+      function sndCast() { splash(0.08); tone(500, 900, 0.12, "sine", 0.05); }
+      function sndBite() { tone(700, 240, 0.16, "sine", 0.14); splash(0.06); }
+      function sndFake() { tone(650, 420, 0.09, "sine", 0.07); }
+      function sndEscape() { tone(500, 160, 0.25, "sine", 0.1); splash(0.1); }
+      function sndCatch() {
+        for (var i = 0; i < 5; i++) { tone(300 + i * 60, 300 + i * 60, 0.05, "square", 0.05, i * 0.055); } // リール
+        tone(400, 980, 0.28, "sine", 0.12, 0.3); // 跳ねる
+        splash(0.14);
+      }
+      function sndFanfare() {
+        var notes = [523, 659, 784, 1047];
+        for (var i = 0; i < notes.length; i++) { tone(notes[i], notes[i], 0.22, "triangle", 0.13, i * 0.14); }
+        tone(1319, 1319, 0.4, "triangle", 0.12, notes.length * 0.14);
+      }
+
+      /* ---------- ベスト保存 ---------- */
+      function bestKey(m) { return "sakana-tsuri-best-v1-" + m; }
+      function loadBest(m) {
+        try { var v = localStorage.getItem(bestKey(m)); return v ? JSON.parse(v) : null; }
+        catch (e) { return window._memBest ? window._memBest[m] || null : null; }
+      }
+      function saveBest(m, rec) {
+        try { localStorage.setItem(bestKey(m), JSON.stringify(rec)); }
+        catch (e) { window._memBest = window._memBest || {}; window._memBest[m] = rec; }
+      }
+      function bestText(m) {
+        var b = loadBest(m);
+        if (!b) return "きろく： まだ ない";
+        return "きろく： " + b.time + " びょう（にがした " + b.escapes + " かい）";
+      }
+      function showBests() {
+        $("bestNormal").textContent = "ふつう … " + bestText("normal");
+        $("bestHard").textContent = "むずかしい … " + bestText("hard");
+      }
+
+      /* ---------- 魚の描画 ---------- */
+      function fishSVG(t, dark) {
+        var c = dark ? "#0d3a52" : t.body, tail = dark ? "#0d3a52" : t.tail;
+        return '<path d="M-34,0 Q-14,-17 12,-13 Q32,-9 38,0 Q32,9 12,13 Q-14,17 -34,0 Z" fill="' + c + '"/>' +
+               '<polygon points="-32,0 -48,-13 -48,13" fill="' + tail + '"/>' +
+               (dark ? "" : '<circle cx="24" cy="-3" r="3.6" fill="#ffffff"/><circle cx="25" cy="-3" r="1.8" fill="#17384a"/>');
+      }
+      function ripple() {
+        ["rip1", "rip2"].forEach(function (id, i) {
+          var r = $(id);
+          r.classList.remove("go");
+          setTimeout(function () { r.classList.add("go"); }, i * 160);
+          setTimeout(function () { r.classList.remove("go"); }, 1000 + i * 160);
+        });
+      }
+      var shadowDir = 1;
+      function setShadow(x, y, dur) {
+        shadowFish.style.transition = dur ? "transform " + dur + "ms linear" : "none";
+        shadowFish.style.transform = "translate(" + x + "px," + y + "px) scaleX(" + shadowDir + ")";
+      }
+      function setFloatSink(px) {
+        floatSink.style.transition = "transform 120ms ease";
+        floatSink.style.transform = "translateY(" + px + "px)";
+        rodLine.setAttribute("y2", 94 + px);
+      }
+      function floatGlow(on) {
+        floatGroup.classList.toggle("glow", on);
+        floatBob.classList.toggle("glowbob", on && !reduced);
+      }
+
+      /* ---------- ゲーム進行 ---------- */
+      function setStatus(txt, now) {
+        statusText.textContent = txt;
+        statusText.classList.toggle("now", !!now);
+      }
+      function elapsed() { return Math.floor((Date.now() - startAt) / 1000); }
+
+      function startGame(m) {
+        ac();
+        mode = m;
+        target = (m === "hard") ? 5 : 3;
+        caught = 0; escapes = 0;
+        currentFish = Math.floor(Math.random() * FISH_TYPES.length);
+        bucketFish.innerHTML = "";
+        countNum.textContent = "0";
+        goalNum.textContent = "/ " + target;
+        timeNum.textContent = "0";
+        startPanel.hidden = true;
+        resultPanel.hidden = true;
+        playing = true;
+        startAt = Date.now();
+        lastTouch = Date.now();
+        setStatus("まってね");
+        clearInterval(timerId);
+        timerId = setInterval(function () { if (playing) timeNum.textContent = elapsed(); }, 250);
+        clearInterval(hintId);
+        hintId = setInterval(checkHint, 400);
+        sndCast();
+        nextApproach();
+      }
+
+      function nextApproach() {
+        if (!playing) return;
+        var my = ++seq;
+        phase = "approach";
+        floatGlow(false);
+        setFloatSink(0);
+        var fromLeft = Math.random() < 0.5;
+        shadowDir = fromLeft ? 1 : -1;
+        var sx = fromLeft ? -70 : 470, sy = 165 + Math.random() * 70;
+        setShadow(sx, sy, 0);
+        var dur = (mode === "hard") ? 1900 + Math.random() * 1300 : 2400 + Math.random() * 1600;
+        // 次フレームで目標へ泳がせる
+        requestAnimationFrame(function () {
+          requestAnimationFrame(function () {
+            if (my !== seq) return;
+            setShadow(FLOAT_X, 158 + Math.random() * 14, dur);
+          });
+        });
+        setTimeout(function () {
+          if (my !== seq || !playing) return;
+          phase = "hold";
+          fakesLeft = (mode === "hard") ? (Math.random() < 0.55 ? 1 + Math.floor(Math.random() * 2) : 0) : 0;
+          scheduleBite(my);
+        }, dur + 60);
+      }
+
+      function scheduleBite(my) {
+        var wait = 500 + Math.random() * 1100;
+        setTimeout(function () {
+          if (my !== seq || !playing || phase !== "hold") return;
+          if (fakesLeft > 0) {
+            fakesLeft--;
+            phase = "fake";
+            setFloatSink(3);
+            sndFake();
+            ripple();
+            setTimeout(function () {
+              if (my !== seq || !playing) return;
+              setFloatSink(0);
+              if (phase === "fake") { phase = "hold"; scheduleBite(my); }
+            }, mode === "hard" ? 330 : 330);
+          } else {
+            phase = "bite";
+            setFloatSink(mode === "hard" ? 5 : 11);
+            floatGlow(true);
+            setStatus("いま！", true);
+            sndBite();
+            ripple();
+            var windowMs = (mode === "hard") ? 850 : 1600;
+            setTimeout(function () {
+              if (my !== seq || !playing || phase !== "bite") return;
+              doEscape();
+            }, windowMs);
+          }
+        }, wait);
+      }
+
+      function doEscape() {
+        seq++;
+        phase = "flee";
+        escapes++;
+        lastTouch = Date.now();
+        floatGlow(false);
+        setFloatSink(0);
+        setStatus("にげた…");
+        sndEscape();
+        var dir = Math.random() < 0.5 ? -80 : 480;
+        shadowDir = dir < FLOAT_X ? -1 : 1;
+        setShadow(dir, 150 + Math.random() * 80, 480);
+        setTimeout(function () {
+          if (!playing) return;
+          setStatus("まってね");
+          nextApproach();
+        }, 750);
+      }
+
+      function doCatch() {
+        seq++;
+        phase = "fly";
+        lastTouch = Date.now();
+        floatGlow(false);
+        setFloatSink(0);
+        sndCatch();
+        ripple();
+        var t = FISH_TYPES[currentFish];
+        caughtInner.innerHTML = fishSVG(t, false);
+        caughtFish.style.transition = "none";
+        caughtFish.style.transform = "translate(" + FLOAT_X + "px,96px) scale(" + t.scale + ")";
+        caughtFish.setAttribute("opacity", "1");
+        caughtInner.classList.remove("hop");
+        void caughtInner.getBoundingClientRect;
+        caughtInner.classList.add("hop");
+        requestAnimationFrame(function () {
+          requestAnimationFrame(function () {
+            caughtFish.style.transition = "transform 720ms ease-in";
+            caughtFish.style.transform = "translate(" + BUCKET_X + "px," + BUCKET_Y + "px) scale(" + (t.scale * 0.5) + ")";
+          });
+        });
+        setTimeout(function () {
+          caughtFish.setAttribute("opacity", "0");
+          caughtFish.style.transition = "none";
+          addToBucket(t);
+          caught++;
+          countNum.textContent = caught;
+          countNum.classList.remove("pop"); void countNum.offsetWidth; countNum.classList.add("pop");
+          splash(0.1);
+          if (caught >= target) { finish(); return; }
+          currentFish = Math.floor(Math.random() * FISH_TYPES.length);
+          setStatus("まってね");
+          phase = "idle";
+          setTimeout(function () { if (playing) { sndCast(); nextApproach(); } }, 500);
+        }, 740);
+      }
+
+      function addToBucket(t) {
+        var spots = [[-8, 2], [9, 0], [-2, -5], [-13, -4], [13, -6]];
+        var s = spots[caught % spots.length];
+        var g = document.createElementNS("http://www.w3.org/2000/svg", "g");
+        g.setAttribute("transform", "translate(" + s[0] + "," + s[1] + ") scale(0.34)");
+        g.innerHTML = fishSVG(t, false);
+        bucketFish.appendChild(g);
+      }
+
+      function finish() {
+        playing = false;
+        phase = "idle";
+        seq++;
+        clearInterval(timerId); clearInterval(hintId);
+        rodGroup.classList.remove("hint");
+        var time = elapsed();
+        timeNum.textContent = time;
+        var stars = 0;
+        if (mode === "hard") {
+          if (time <= 120 && escapes <= 2) stars = 3;
+          else if (time <= 240 && escapes <= 6) stars = 2;
+          else stars = 1;
+        } else {
+          if (time <= 60 && escapes <= 1) stars = 3;
+          else if (time <= 120 && escapes <= 4) stars = 2;
+          else stars = 1;
+        }
+        var prev = loadBest(mode);
+        var isBest = !prev || time < prev.time || (time === prev.time && escapes < prev.escapes);
+        if (isBest) saveBest(mode, { time: time, escapes: escapes });
+        var starHtml = "";
+        for (var i = 0; i < 3; i++) { starHtml += (i < stars) ? "★" : '<span class="off">★</span>'; }
+        $("stars").innerHTML = starHtml;
+        $("resTime").textContent = time;
+        $("resEsc").textContent = escapes;
+        $("resBest").textContent = (isBest ? "きろく こうしん！ " : "") + bestText(mode);
+        setStatus("つれた！");
+        sndFanfare();
+        confetti();
+        resultPanel.hidden = false;
+      }
+
+      function confetti() {
+        if (reduced) return;
+        var box = $("confetti");
+        var colors = ["#ff7847", "#ffd23e", "#4db2ff", "#7ed957", "#ff8fb2"];
+        for (var i = 0; i < 42; i++) {
+          var el = document.createElement("i");
+          el.style.left = Math.random() * 100 + "%";
+          el.style.background = colors[i % colors.length];
+          el.style.animationDuration = (1.4 + Math.random() * 1.4) + "s";
+          el.style.animationDelay = (Math.random() * 0.5) + "s";
+          box.appendChild(el);
+        }
+        setTimeout(function () { box.innerHTML = ""; }, 3600);
+      }
+
+      function checkHint() {
+        if (!playing) { rodGroup.classList.remove("hint"); return; }
+        var idleLong = (Date.now() - lastTouch > 7000) && phase !== "bite" && phase !== "fake" && phase !== "fly";
+        rodGroup.classList.toggle("hint", idleLong);
+      }
+
+      /* ---------- 操作 ---------- */
+      pond.addEventListener("click", function () {
+        ac();
+        if (!playing) return;
+        lastTouch = Date.now();
+        rodGroup.classList.remove("hint");
+        if (phase === "bite") { doCatch(); }
+        else if (phase === "fake" || phase === "approach" || phase === "hold") { doEscape(); }
+      });
+      $("btnNormal").addEventListener("click", function () { startGame("normal"); });
+      $("btnHard").addEventListener("click", function () { startGame("hard"); });
+      $("btnAgain").addEventListener("click", function () { startGame(mode); });
+      $("btnBack").addEventListener("click", function () {
+        resultPanel.hidden = true;
+        startPanel.hidden = false;
+        setStatus("さかな つり");
+        countNum.textContent = "0";
+        timeNum.textContent = "0";
+        showBests();
+      });
+
+      showBests();
+    </script>
+  </body>
+</html>

@@ -1,0 +1,714 @@
+<!doctype html>
+<html lang="ja">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+    <meta name="color-scheme" content="light dark" />
+    <link rel="icon" href="data:," />
+    <title>おきがえ</title>
+    <style>
+      :root {
+        --bg: #e9f5ec;
+        --panel: #ffffff;
+        --panel2: #f4faf5;
+        --ink: #2c3a33;
+        --ink-soft: #5c6f65;
+        --accent: #ef6a5a;
+        --accent-dark: #d84f3f;
+        --teal: #2f9e7e;
+        --gold: #f5b921;
+        --line: #cfe3d4;
+        --chip: #fff3cf;
+        --shadow: 0 4px 14px rgba(44, 80, 60, 0.14);
+      }
+      @media (prefers-color-scheme: dark) {
+        :root {
+          --bg: #131f1a;
+          --panel: #1e2f28;
+          --panel2: #243830;
+          --ink: #e9f3ec;
+          --ink-soft: #a9beb2;
+          --accent: #f2826f;
+          --accent-dark: #ef6a5a;
+          --teal: #4cc39e;
+          --gold: #ffc93c;
+          --line: #33503f;
+          --chip: #423a1e;
+          --shadow: 0 4px 14px rgba(0, 0, 0, 0.4);
+        }
+      }
+      * { box-sizing: border-box; }
+      html, body { margin: 0; padding: 0; }
+      body {
+        background: var(--bg);
+        color: var(--ink);
+        font-family: "Hiragino Maru Gothic ProN", "Hiragino Kaku Gothic ProN", "Hiragino Sans", "Noto Sans JP", sans-serif;
+        -webkit-tap-highlight-color: transparent;
+      }
+      button { font-family: inherit; cursor: pointer; }
+      #app { max-width: 560px; margin: 0 auto; padding: 10px 12px 28px; }
+
+      /* ---------- start panel ---------- */
+      #startPanel {
+        background: var(--panel);
+        border-radius: 20px;
+        box-shadow: var(--shadow);
+        padding: 26px 20px 22px;
+        text-align: center;
+        margin-top: 14px;
+      }
+      #startPanel h1 { font-size: 44px; margin: 0 0 6px; letter-spacing: 0.08em; }
+      #startPanel .sub { color: var(--ink-soft); font-size: 16px; margin: 0 0 20px; }
+      .modeBtn {
+        display: block; width: 100%; min-height: 64px;
+        border: none; border-radius: 16px; margin: 0 0 8px;
+        font-size: 24px; font-weight: 700; color: #fff;
+        padding: 12px 14px 10px;
+      }
+      .modeBtn small { display: block; font-size: 14px; font-weight: 400; margin-top: 3px; opacity: 0.92; }
+      #btnNormal { background: var(--teal); }
+      #btnHard { background: var(--accent); }
+      .modeBtn:active { transform: scale(0.98); }
+      .bestLine { font-size: 15px; color: var(--ink-soft); margin: 0 0 16px; min-height: 20px; }
+      .bestLine b { color: var(--ink); font-size: 18px; }
+
+      /* ---------- top bar (fixed height) ---------- */
+      #topbar {
+        height: 118px;
+        background: var(--panel);
+        border-radius: 18px;
+        box-shadow: var(--shadow);
+        display: flex; align-items: center; justify-content: space-between;
+        padding: 8px 14px; gap: 8px;
+        overflow: hidden;
+      }
+      #themeChip {
+        width: 108px; flex: 0 0 108px; text-align: center;
+        background: var(--chip); border-radius: 14px; padding: 7px 4px 5px;
+      }
+      #themeChip svg { display: block; margin: 0 auto 2px; }
+      #themeLabel { font-size: 15px; font-weight: 700; line-height: 1.15; }
+      #countBox { text-align: center; flex: 1 1 auto; }
+      #bigCount { font-size: 58px; font-weight: 800; line-height: 1; display: inline-block; }
+      #bigCount.pop { animation: pop 0.35s ease; }
+      #countUnit { font-size: 17px; color: var(--ink-soft); margin-left: 2px; }
+      #pips { margin-top: 5px; display: flex; gap: 7px; justify-content: center; }
+      .pip { width: 17px; height: 17px; border-radius: 50%; border: 3px solid var(--line); background: transparent; }
+      .pip.on { background: var(--gold); border-color: var(--gold); }
+      #timeBox { width: 76px; flex: 0 0 76px; text-align: center; color: var(--ink-soft); }
+      #timeNum { font-size: 30px; font-weight: 700; color: var(--ink); line-height: 1; }
+      #timeBox .unit { font-size: 13px; }
+
+      /* ---------- message bar (fixed height) ---------- */
+      #msgbar {
+        height: 38px; display: flex; align-items: center; justify-content: center;
+        font-size: 17px; font-weight: 700; text-align: center; padding: 0 6px;
+      }
+
+      /* ---------- board ---------- */
+      #board {
+        background: var(--panel2);
+        border-radius: 20px;
+        box-shadow: var(--shadow);
+        display: flex; justify-content: center; align-items: flex-end;
+        padding: 8px 0 0;
+      }
+      #doll { height: clamp(290px, 50vh, 420px); width: auto; max-width: 92%; }
+      #doll.happy { animation: hop 0.55s ease 2; }
+      .wear { display: none; }
+      .wear.shown { display: block; }
+      .wear.wrong { animation: wiggle 0.4s ease 3; transform-box: fill-box; transform-origin: center; }
+
+      /* ---------- toolbox ---------- */
+      #toolbox {
+        margin-top: 12px; background: var(--panel); border-radius: 18px;
+        box-shadow: var(--shadow); padding: 12px 12px 6px;
+        transition: box-shadow 0.3s;
+      }
+      #toolbox.hint { box-shadow: 0 0 0 3px var(--gold), 0 0 24px var(--gold); animation: hintPulse 0.8s ease-in-out infinite alternate; }
+      .toolRow { display: flex; align-items: flex-start; gap: 8px; margin-bottom: 10px; }
+      .rowLabel {
+        flex: 0 0 44px; text-align: center; font-size: 14px; font-weight: 700;
+        background: var(--panel2); border: 2px solid var(--line); border-radius: 10px;
+        padding: 6px 0; margin-top: 8px; color: var(--ink-soft);
+      }
+      .rowItems { display: flex; flex-wrap: wrap; gap: 8px; flex: 1; }
+      .itemBtn {
+        width: 74px; min-height: 74px; padding: 5px 2px 4px;
+        background: var(--panel2); border: 3px solid var(--line); border-radius: 14px;
+        display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 1px;
+        color: var(--ink); position: relative;
+      }
+      .itemBtn svg { display: block; }
+      .itemBtn .lbl { font-size: 12.5px; line-height: 1.1; }
+      .itemBtn:active { transform: scale(0.94); }
+      .itemBtn.worn { border-color: var(--gold); background: var(--chip); }
+      .itemBtn.worn::after {
+        content: "✓"; position: absolute; top: -8px; right: -6px;
+        width: 24px; height: 24px; border-radius: 50%;
+        background: var(--gold); color: #5b4300; font-size: 15px; font-weight: 800;
+        display: flex; align-items: center; justify-content: center;
+      }
+      #quitBtn {
+        display: block; margin: 12px auto 0; min-height: 44px; padding: 8px 26px;
+        background: none; border: 2px solid var(--line); border-radius: 999px;
+        color: var(--ink-soft); font-size: 16px;
+      }
+
+      /* ---------- parents ---------- */
+      #parents {
+        margin-top: 22px; background: var(--panel); border-radius: 16px;
+        box-shadow: var(--shadow); padding: 16px 18px 8px;
+        font-family: "Hiragino Kaku Gothic ProN", "Hiragino Sans", "Noto Sans JP", sans-serif;
+      }
+      #parents h2 { font-size: 17px; margin: 0 0 8px; }
+      #parents p { font-size: 14px; line-height: 1.75; color: var(--ink-soft); margin: 0 0 10px; }
+      #parents p b { color: var(--ink); }
+
+      /* ---------- result overlay ---------- */
+      #resultWrap {
+        position: fixed; inset: 0; background: rgba(20, 30, 25, 0.45);
+        display: flex; align-items: center; justify-content: center; padding: 16px; z-index: 30;
+      }
+      #resultWrap[hidden] { display: none; }
+      #resultCard {
+        background: var(--panel); border-radius: 20px; box-shadow: var(--shadow);
+        width: 100%; max-width: 330px; padding: 20px 20px 16px; text-align: center;
+      }
+      #resultCard h2 { font-size: 30px; margin: 0 0 4px; }
+      #stars { font-size: 42px; letter-spacing: 4px; color: var(--gold); line-height: 1.2; min-height: 50px; }
+      #stars .off { color: var(--line); }
+      #stars span { display: inline-block; }
+      #stars span.popIn { animation: pop 0.4s ease both; }
+      .resultRow { font-size: 17px; margin: 3px 0; color: var(--ink-soft); }
+      .resultRow b { color: var(--ink); font-size: 21px; }
+      #newBest { color: var(--accent-dark); font-weight: 700; font-size: 16px; min-height: 22px; margin: 4px 0 2px; }
+      .resultBtns { display: flex; gap: 10px; margin-top: 12px; }
+      .resultBtns button { flex: 1; min-height: 52px; border-radius: 14px; font-size: 19px; font-weight: 700; border: none; }
+      #againBtn { background: var(--teal); color: #fff; }
+      #backBtn { background: var(--panel2); color: var(--ink); border: 2px solid var(--line) !important; }
+
+      #confetti { position: fixed; inset: 0; pointer-events: none; z-index: 40; }
+
+      @keyframes pop { 0% { transform: scale(0.4); } 60% { transform: scale(1.25); } 100% { transform: scale(1); } }
+      @keyframes hop { 0%, 100% { transform: translateY(0); } 40% { transform: translateY(-14px); } }
+      @keyframes wiggle { 0%, 100% { transform: rotate(0deg); } 25% { transform: rotate(-3.5deg); } 75% { transform: rotate(3.5deg); } }
+      @keyframes hintPulse { from { box-shadow: 0 0 0 3px var(--gold), 0 0 10px var(--gold); } to { box-shadow: 0 0 0 4px var(--gold), 0 0 28px var(--gold); } }
+
+      @media (prefers-reduced-motion: reduce) {
+        *, *::before, *::after { animation: none !important; transition: none !important; }
+        #toolbox.hint { box-shadow: 0 0 0 3px var(--gold); }
+      }
+    </style>
+  </head>
+  <body>
+    <div id="app">
+      <!-- ======== start panel ======== -->
+      <section id="startPanel">
+        <h1>おきがえ</h1>
+        <p class="sub">ふくを えらんで きせてあげよう</p>
+        <button class="modeBtn" id="btnNormal" type="button">ふつう<small>すきな ふくを じゆうに きせよう</small></button>
+        <p class="bestLine" id="bestNormal">きろく： まだ ない</p>
+        <button class="modeBtn" id="btnHard" type="button">むずかしい<small>おてんきに あう ふくを えらぼう</small></button>
+        <p class="bestLine" id="bestHard" style="margin-bottom:2px;">きろく： まだ ない</p>
+      </section>
+
+      <!-- ======== game area ======== -->
+      <div id="gameArea" hidden>
+        <div id="topbar">
+          <div id="themeChip">
+            <span id="themeIcon"></span>
+            <div id="themeLabel">ふつう</div>
+          </div>
+          <div id="countBox">
+            <span id="bigCount">0</span><span id="countUnit">／ 3</span>
+            <div id="pips">
+              <span class="pip" id="pip-top"></span>
+              <span class="pip" id="pip-bottom"></span>
+              <span class="pip" id="pip-hat"></span>
+            </div>
+          </div>
+          <div id="timeBox">
+            <div id="timeNum">0</div>
+            <div class="unit">びょう</div>
+          </div>
+        </div>
+
+        <div id="msgbar"><span id="msg">ふくを えらんでね</span></div>
+
+        <div id="board">
+          <svg id="doll" viewBox="0 0 320 440" role="img" aria-label="にんぎょう">
+            <!-- neck / legs / shoes -->
+            <rect x="147" y="112" width="26" height="32" fill="#f7bd85" />
+            <rect x="127" y="246" width="27" height="130" rx="13" fill="#ffd2a1" />
+            <rect x="166" y="246" width="27" height="130" rx="13" fill="#ffd2a1" />
+            <ellipse cx="137" cy="384" rx="25" ry="12" fill="#c96f3f" />
+            <ellipse cx="183" cy="384" rx="25" ry="12" fill="#c96f3f" />
+            <!-- arms -->
+            <path d="M114 162 L88 248" stroke="#ffd2a1" stroke-width="27" stroke-linecap="round" fill="none" />
+            <path d="M206 162 L232 248" stroke="#ffd2a1" stroke-width="27" stroke-linecap="round" fill="none" />
+            <!-- torso base -->
+            <rect x="103" y="136" width="114" height="128" rx="20" fill="#fdeeda" />
+            <!-- head -->
+            <circle cx="160" cy="80" r="55" fill="#7a4a21" />
+            <circle cx="160" cy="90" r="46" fill="#ffd2a1" />
+            <circle cx="112" cy="98" r="13" fill="#7a4a21" />
+            <circle cx="208" cy="98" r="13" fill="#7a4a21" />
+            <ellipse cx="160" cy="54" rx="37" ry="16" fill="#7a4a21" />
+            <circle cx="143" cy="96" r="5.5" fill="#33302c" />
+            <circle cx="177" cy="96" r="5.5" fill="#33302c" />
+            <circle cx="145" cy="94" r="1.8" fill="#fff" />
+            <circle cx="179" cy="94" r="1.8" fill="#fff" />
+            <ellipse cx="126" cy="110" rx="8" ry="5" fill="#ffab91" opacity="0.7" />
+            <ellipse cx="194" cy="110" rx="8" ry="5" fill="#ffab91" opacity="0.7" />
+            <path d="M149 113 q11 9 22 0" stroke="#b3543f" stroke-width="3.5" fill="none" stroke-linecap="round" />
+
+            <!-- ===== bottoms ===== -->
+            <g class="wear" data-cat="bottom" data-id="shorts">
+              <rect x="105" y="242" width="110" height="28" rx="9" fill="#56a8d8" />
+              <rect x="109" y="262" width="47" height="44" rx="9" fill="#56a8d8" />
+              <rect x="164" y="262" width="47" height="44" rx="9" fill="#56a8d8" />
+              <rect x="105" y="242" width="110" height="10" rx="5" fill="#3d84b8" />
+            </g>
+            <g class="wear" data-cat="bottom" data-id="pants">
+              <rect x="105" y="242" width="110" height="28" rx="9" fill="#3e5c9e" />
+              <rect x="111" y="262" width="48" height="114" rx="10" fill="#3e5c9e" />
+              <rect x="161" y="262" width="48" height="114" rx="10" fill="#3e5c9e" />
+              <rect x="105" y="242" width="110" height="10" rx="5" fill="#2f477c" />
+            </g>
+            <g class="wear" data-cat="bottom" data-id="skirt">
+              <path d="M104 244 L216 244 L236 320 Q160 336 84 320 Z" fill="#f28bb4" />
+              <rect x="104" y="242" width="112" height="16" rx="8" fill="#e06a9c" />
+            </g>
+
+            <!-- ===== tops ===== -->
+            <g class="wear" data-cat="top" data-id="tshirt">
+              <path d="M120 144 L68 168 L82 204 L114 188 Z" fill="#ef6a5a" />
+              <path d="M200 144 L252 168 L238 204 L206 188 Z" fill="#ef6a5a" />
+              <rect x="103" y="138" width="114" height="126" rx="19" fill="#ef6a5a" />
+              <rect x="103" y="212" width="114" height="13" fill="#ffffff" opacity="0.5" />
+              <path d="M138 141 a22 11 0 0 0 44 0" stroke="#d84f3f" stroke-width="6" fill="none" stroke-linecap="round" />
+            </g>
+            <g class="wear" data-cat="top" data-id="sweater">
+              <path d="M114 160 L89 244" stroke="#57a773" stroke-width="31" stroke-linecap="round" fill="none" />
+              <path d="M206 160 L231 244" stroke="#57a773" stroke-width="31" stroke-linecap="round" fill="none" />
+              <rect x="103" y="138" width="114" height="126" rx="19" fill="#57a773" />
+              <rect x="103" y="196" width="114" height="10" fill="#ffffff" opacity="0.35" />
+              <rect x="103" y="216" width="114" height="10" fill="#ffffff" opacity="0.35" />
+              <rect x="134" y="122" width="52" height="24" rx="10" fill="#478a5f" />
+            </g>
+            <g class="wear" data-cat="top" data-id="raincoat">
+              <path d="M114 160 L89 244" stroke="#f5c542" stroke-width="31" stroke-linecap="round" fill="none" />
+              <path d="M206 160 L231 244" stroke="#f5c542" stroke-width="31" stroke-linecap="round" fill="none" />
+              <path d="M121 138 h78 a18 18 0 0 1 18 18 v128 a16 16 0 0 1 -16 16 h-82 a16 16 0 0 1 -16 -16 v-128 a18 18 0 0 1 18 -18 Z" fill="#f5c542" />
+              <path d="M136 138 L160 158 L184 138 L184 151 L160 169 L136 151 Z" fill="#eab616" />
+              <rect x="103" y="226" width="114" height="12" fill="#eab616" />
+              <circle cx="160" cy="188" r="5.5" fill="#e08e0b" />
+              <circle cx="160" cy="262" r="5.5" fill="#e08e0b" />
+            </g>
+            <g class="wear" data-cat="top" data-id="formal">
+              <path d="M114 160 L89 244" stroke="#8fc1e9" stroke-width="31" stroke-linecap="round" fill="none" />
+              <path d="M206 160 L231 244" stroke="#8fc1e9" stroke-width="31" stroke-linecap="round" fill="none" />
+              <rect x="103" y="138" width="114" height="126" rx="19" fill="#a8cdf0" />
+              <path d="M140 140 h40 l-20 36 Z" fill="#ffffff" />
+              <path d="M160 152 L141 143 L141 161 Z" fill="#e2543e" />
+              <path d="M160 152 L179 143 L179 161 Z" fill="#e2543e" />
+              <circle cx="160" cy="152" r="5" fill="#c73e2c" />
+              <circle cx="160" cy="200" r="4" fill="#5b8fc4" />
+              <circle cx="160" cy="224" r="4" fill="#5b8fc4" />
+            </g>
+
+            <!-- hands (over sleeves) -->
+            <circle cx="86" cy="256" r="12.5" fill="#ffd2a1" />
+            <circle cx="234" cy="256" r="12.5" fill="#ffd2a1" />
+
+            <!-- ===== hats ===== -->
+            <g class="wear" data-cat="hat" data-id="straw">
+              <path d="M115 55 a45 35 0 0 1 90 0 Z" fill="#f2d06b" />
+              <path d="M116 47 a44 33 0 0 1 88 0 l0 7 a44 33 0 0 1 -88 0 Z" fill="#e2543e" />
+              <ellipse cx="160" cy="57" rx="78" ry="15" fill="#f2d06b" stroke="#dfba4e" stroke-width="2" />
+            </g>
+            <g class="wear" data-cat="hat" data-id="knit">
+              <circle cx="160" cy="13" r="13" fill="#ffffff" stroke="#dcdcdc" stroke-width="2" />
+              <path d="M109 70 a51 48 0 0 1 102 0 Z" fill="#e2543e" />
+              <path d="M121 42 a48 44 0 0 1 78 0" stroke="#ffffff" stroke-width="5" opacity="0.35" fill="none" stroke-linecap="round" />
+              <rect x="107" y="62" width="106" height="19" rx="9" fill="#c73e2c" />
+            </g>
+            <g class="wear" data-cat="hat" data-id="rainhat">
+              <path d="M118 52 a42 32 0 0 1 84 0 Z" fill="#f5c542" />
+              <ellipse cx="160" cy="54" rx="84" ry="16" fill="#f5c542" stroke="#d99a16" stroke-width="2" />
+              <path d="M122 62 q38 13 76 0" stroke="#d99a16" stroke-width="3" fill="none" stroke-linecap="round" />
+            </g>
+            <g class="wear" data-cat="hat" data-id="cap">
+              <path d="M111 62 a49 42 0 0 1 98 0 Z" fill="#3f7fbf" />
+              <path d="M160 21 v38" stroke="#2f639c" stroke-width="3" opacity="0.5" />
+              <circle cx="160" cy="20" r="6" fill="#2f639c" />
+              <path d="M103 62 a57 15 0 0 0 114 0 Z" fill="#2f639c" />
+            </g>
+          </svg>
+        </div>
+
+        <div id="toolbox" aria-label="ふくの どうぐばこ"></div>
+
+        <button id="quitBtn" type="button">もどる</button>
+      </div>
+
+      <!-- ======== parents ======== -->
+      <section id="parents">
+        <h2>保護者の方へ</h2>
+        <p><b>自分で選ぶ力。</b>「今日はどの服にしようかな」と考えることは、身支度の第一歩です。このゲームでは、シャツ・下の服・帽子を自分で選んで組み合わせる体験を、失敗のない形で繰り返し楽しめます。</p>
+        <p><b>天気と服装の対応。</b>「むずかしい」モードでは、暑い日・寒い日・雨の日・お出かけといった場面に合う服装を考えます。半袖と長袖、短いズボンと長いズボンなど、気温や天気に合わせて服を選ぶ感覚は、実生活の声かけ（「今日は寒いから長袖にしようね」）とつなげてあげると定着しやすくなります。</p>
+        <p><b>身支度の自立に向けて。</b>上・下・帽子という「一式そろえる」感覚は、朝の身支度の見通しを持つ練習にもなります。実際の着替えの前に「今日の服を一緒に選ぶ」ところから始めると、生活の中でも自分で決める場面が少しずつ増えていきます。</p>
+      </section>
+    </div>
+
+    <!-- ======== result ======== -->
+    <div id="resultWrap" hidden>
+      <div id="resultCard" role="dialog" aria-label="けっか">
+        <h2>できた！</h2>
+        <div id="stars" aria-label="ほし"></div>
+        <p class="resultRow">じかん <b id="resTime">0</b> びょう</p>
+        <p class="resultRow" id="resChangeRow" hidden>かえた かず <b id="resChanges">0</b> かい</p>
+        <p id="newBest"></p>
+        <div class="resultBtns">
+          <button id="againBtn" type="button">もういちど</button>
+          <button id="backBtn" type="button">もどる</button>
+        </div>
+      </div>
+    </div>
+
+    <canvas id="confetti" width="10" height="10"></canvas>
+
+    <script>
+      "use strict";
+      /* ===== data ===== */
+      var CATS = ["top", "bottom", "hat"];
+      var ITEM_LABEL = {
+        tshirt: "はんそで", sweater: "ながそで", raincoat: "かっぱ", formal: "およばれ",
+        shorts: "たんぱん", pants: "ずぼん", skirt: "すかーと",
+        straw: "むぎわら", knit: "あったか", rainhat: "あめ", cap: "きゃっぷ"
+      };
+      var ITEM_CAT = {
+        tshirt: "top", sweater: "top", raincoat: "top", formal: "top",
+        shorts: "bottom", pants: "bottom", skirt: "bottom",
+        straw: "hat", knit: "hat", rainhat: "hat", cap: "hat"
+      };
+      var THEMES = [
+        { id: "hot", label: "あつい ひ", icon: "sun",
+          ok: { top: ["tshirt"], bottom: ["shorts", "skirt"], hat: ["straw", "cap"] } },
+        { id: "cold", label: "さむい ひ", icon: "snow",
+          ok: { top: ["sweater"], bottom: ["pants"], hat: ["knit"] } },
+        { id: "rain", label: "あめの ひ", icon: "rain",
+          ok: { top: ["raincoat"], bottom: ["pants"], hat: ["rainhat"] } },
+        { id: "outing", label: "おでかけ", icon: "bag",
+          ok: { top: ["tshirt", "formal"], bottom: ["pants", "skirt"], hat: ["cap"] } }
+      ];
+      var ICONS = {
+        sun: '<svg width="40" height="40" viewBox="0 0 48 48" aria-hidden="true"><circle cx="24" cy="24" r="10" fill="#f5a623"/><g stroke="#f5a623" stroke-width="3.5" stroke-linecap="round"><path d="M24 4v6M24 38v6M4 24h6M38 24h6M10 10l4 4M34 34l4 4M38 10l-4 4M14 34l-4 4"/></g></svg>',
+        snow: '<svg width="40" height="40" viewBox="0 0 48 48" aria-hidden="true"><g stroke="#6db9e8" stroke-width="3.5" stroke-linecap="round"><path d="M24 6v36M8 15l32 18M40 15L8 33"/></g><circle cx="24" cy="24" r="4" fill="#6db9e8"/></svg>',
+        rain: '<svg width="40" height="40" viewBox="0 0 48 48" aria-hidden="true"><path d="M14 30a9 9 0 1 1 2-17.8A11 11 0 0 1 37 16a8 8 0 0 1-2 14Z" fill="#9db8c6"/><g stroke="#4a90c2" stroke-width="3.5" stroke-linecap="round"><path d="M14 38l-2 5M24 38l-2 5M34 38l-2 5"/></g></svg>',
+        bag: '<svg width="40" height="40" viewBox="0 0 48 48" aria-hidden="true"><path d="M10 18h28l-2.5 22h-23Z" fill="#ef6a5a"/><path d="M17 18v-3a7 7 0 0 1 14 0v3" stroke="#b3543f" stroke-width="3.5" fill="none"/></svg>',
+        free: '<svg width="40" height="40" viewBox="0 0 48 48" aria-hidden="true"><circle cx="24" cy="24" r="17" fill="#ffd98a"/><circle cx="18" cy="21" r="2.6" fill="#7a4a21"/><circle cx="30" cy="21" r="2.6" fill="#7a4a21"/><path d="M16 29q8 7 16 0" stroke="#7a4a21" stroke-width="3" fill="none" stroke-linecap="round"/></svg>'
+      };
+      /* toolbox icons (64x64) */
+      function iconSVG(id) {
+        var s = {
+          tshirt: '<path d="M20 13 L7 25 L15 34 L20 30 V53 H44 V30 L49 34 L57 25 L44 13 Q32 22 20 13 Z" fill="#ef6a5a"/>',
+          sweater: '<path d="M20 11 L5 29 L11 51 L20 46 V54 H44 V46 L53 51 L59 29 L44 11 Q32 20 20 11 Z" fill="#57a773"/>',
+          raincoat: '<path d="M21 8 H43 L46 54 H18 Z" fill="#f5c542"/><circle cx="32" cy="24" r="2.6" fill="#e08e0b"/><circle cx="32" cy="36" r="2.6" fill="#e08e0b"/><circle cx="32" cy="48" r="2.6" fill="#e08e0b"/>',
+          formal: '<path d="M20 11 L5 29 L11 51 L20 46 V54 H44 V46 L53 51 L59 29 L44 11 Q32 20 20 11 Z" fill="#a8cdf0"/><path d="M25 13 h14 l-7 13 Z" fill="#fff"/><path d="M32 20 L24 15 L24 25 Z M32 20 L40 15 L40 25 Z" fill="#e2543e"/>',
+          shorts: '<path d="M13 20 H51 V42 H37 V31 H27 V42 H13 Z" fill="#56a8d8"/><rect x="13" y="20" width="38" height="6" fill="#3d84b8"/>',
+          pants: '<path d="M14 12 H50 V54 H37 V26 H27 V54 H14 Z" fill="#3e5c9e"/><rect x="14" y="12" width="36" height="6" fill="#2f477c"/>',
+          skirt: '<path d="M19 14 H45 L55 50 H9 Z" fill="#f28bb4"/><rect x="19" y="14" width="26" height="7" fill="#e06a9c"/>',
+          straw: '<path d="M17 34 a15 12 0 0 1 30 0 Z" fill="#f2d06b"/><path d="M17 30 a15 12 0 0 1 30 0 l0 4 a15 12 0 0 1 -30 0 Z" fill="#e2543e"/><ellipse cx="32" cy="36" rx="24" ry="5.5" fill="#f2d06b" stroke="#dfba4e" stroke-width="1.6"/>',
+          knit: '<circle cx="32" cy="12" r="6" fill="#fff" stroke="#dcdcdc" stroke-width="1.6"/><path d="M14 38 a18 17 0 0 1 36 0 Z" fill="#e2543e"/><rect x="13" y="36" width="38" height="8" rx="4" fill="#c73e2c"/>',
+          rainhat: '<path d="M18 32 a14 11 0 0 1 28 0 Z" fill="#f5c542"/><ellipse cx="32" cy="34" rx="26" ry="6" fill="#f5c542" stroke="#d99a16" stroke-width="1.6"/>',
+          cap: '<path d="M14 36 a18 15 0 0 1 36 0 Z" fill="#3f7fbf"/><path d="M8 36 a24 6 0 0 0 48 0 Z" fill="#2f639c"/><circle cx="32" cy="20" r="3" fill="#2f639c"/>'
+        };
+        return '<svg width="42" height="42" viewBox="0 0 64 64" aria-hidden="true">' + (s[id] || "") + "</svg>";
+      }
+
+      /* ===== state ===== */
+      var state = {
+        mode: "normal", theme: null, playing: false, finished: false,
+        worn: { top: null, bottom: null, hat: null },
+        changes: 0, startAt: 0, elapsed: 0, timerId: null, idleId: null
+      };
+      var $ = function (id) { return document.getElementById(id); };
+      var startPanel = $("startPanel"), gameArea = $("gameArea"), toolbox = $("toolbox"),
+          msg = $("msg"), bigCount = $("bigCount"), timeNum = $("timeNum"),
+          doll = $("doll"), resultWrap = $("resultWrap");
+      var reducedMotion = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+
+      /* ===== audio ===== */
+      var actx = null;
+      function initAudio() {
+        if (!actx) { try { actx = new (window.AudioContext || window.webkitAudioContext)(); } catch (e) { actx = null; } }
+        if (actx && actx.state === "suspended") { actx.resume(); }
+      }
+      function tone(freq, delay, dur, type, vol, slideTo) {
+        if (!actx) return;
+        var t0 = actx.currentTime + delay;
+        var o = actx.createOscillator(), g = actx.createGain();
+        o.type = type || "sine"; o.frequency.setValueAtTime(freq, t0);
+        if (slideTo) o.frequency.exponentialRampToValueAtTime(slideTo, t0 + dur);
+        g.gain.setValueAtTime(0.0001, t0);
+        g.gain.exponentialRampToValueAtTime(vol || 0.12, t0 + 0.02);
+        g.gain.exponentialRampToValueAtTime(0.0001, t0 + dur);
+        o.connect(g); g.connect(actx.destination);
+        o.start(t0); o.stop(t0 + dur + 0.05);
+      }
+      function poof(baseFreq) {
+        if (!actx) return;
+        var dur = 0.16, sr = actx.sampleRate;
+        var buf = actx.createBuffer(1, sr * dur, sr), d = buf.getChannelData(0);
+        for (var i = 0; i < d.length; i++) d[i] = (Math.random() * 2 - 1) * (1 - i / d.length);
+        var src = actx.createBufferSource(); src.buffer = buf;
+        var f = actx.createBiquadFilter(); f.type = "bandpass"; f.Q.value = 0.9;
+        f.frequency.setValueAtTime(500, actx.currentTime);
+        f.frequency.exponentialRampToValueAtTime(1100, actx.currentTime + dur);
+        var g = actx.createGain(); g.gain.value = 0.14;
+        src.connect(f); f.connect(g); g.connect(actx.destination); src.start();
+        tone(baseFreq, 0, 0.14, "sine", 0.08, baseFreq * 1.4);
+      }
+      function playDress(cat) { poof(cat === "top" ? 620 : cat === "bottom" ? 500 : 740); }
+      function playRemove() { tone(340, 0, 0.13, "sine", 0.08, 240); }
+      function playMismatch() { tone(233, 0, 0.16, "sine", 0.07); tone(196, 0.14, 0.22, "sine", 0.07); }
+      function playFanfare() {
+        var notes = [523, 659, 784, 1047];
+        for (var i = 0; i < notes.length; i++) tone(notes[i], i * 0.12, 0.32, "triangle", 0.13);
+        tone(1319, 0.5, 0.5, "triangle", 0.1);
+      }
+
+      /* ===== best (localStorage, try/catch) ===== */
+      function bestKey(mode) { return "okigae-best-v1-" + mode; }
+      function loadBest(mode) {
+        try {
+          var raw = localStorage.getItem(bestKey(mode));
+          if (!raw) return null;
+          var b = JSON.parse(raw);
+          if (typeof b.time !== "number") return null;
+          return b;
+        } catch (e) { return null; }
+      }
+      function saveBest(mode, rec) {
+        try { localStorage.setItem(bestKey(mode), JSON.stringify(rec)); } catch (e) { /* その場限り */ }
+      }
+      function renderBests() {
+        var bn = loadBest("normal"), bh = loadBest("hard");
+        $("bestNormal").innerHTML = bn ? "きろく： <b>" + bn.time + "</b> びょう" : "きろく： まだ ない";
+        $("bestHard").innerHTML = bh ? "きろく： <b>" + bh.time + "</b> びょう（かえた " + bh.changes + " かい）" : "きろく： まだ ない";
+      }
+
+      /* ===== toolbox build ===== */
+      var ROWS = [
+        { cat: "top", label: "うえ", items: ["tshirt", "sweater", "raincoat", "formal"] },
+        { cat: "bottom", label: "した", items: ["shorts", "pants", "skirt"] },
+        { cat: "hat", label: "ぼうし", items: ["straw", "knit", "rainhat", "cap"] }
+      ];
+      var btnById = {};
+      (function buildToolbox() {
+        ROWS.forEach(function (row) {
+          var rowEl = document.createElement("div"); rowEl.className = "toolRow";
+          var lab = document.createElement("div"); lab.className = "rowLabel"; lab.textContent = row.label;
+          rowEl.appendChild(lab);
+          var items = document.createElement("div"); items.className = "rowItems";
+          row.items.forEach(function (id) {
+            var b = document.createElement("button");
+            b.type = "button"; b.className = "itemBtn"; b.dataset.id = id;
+            b.setAttribute("aria-label", ITEM_LABEL[id] + "を きせる");
+            b.innerHTML = iconSVG(id) + '<span class="lbl">' + ITEM_LABEL[id] + "</span>";
+            b.addEventListener("click", function () { tapItem(id); });
+            items.appendChild(b); btnById[id] = b;
+          });
+          rowEl.appendChild(items);
+          toolbox.appendChild(rowEl);
+        });
+      })();
+
+      /* ===== game flow ===== */
+      function startGame(mode) {
+        initAudio();
+        state.mode = mode; state.playing = true; state.finished = false;
+        state.worn = { top: null, bottom: null, hat: null };
+        state.changes = 0; state.startAt = 0; state.elapsed = 0;
+        state.theme = mode === "hard" ? THEMES[Math.floor(Math.random() * THEMES.length)] : null;
+        stopTimer(); timeNum.textContent = "0";
+        if (mode === "hard") {
+          $("themeIcon").innerHTML = ICONS[state.theme.icon];
+          $("themeLabel").textContent = state.theme.label;
+          setMsg(state.theme.label + "に あう ふくを えらぼう");
+        } else {
+          $("themeIcon").innerHTML = ICONS.free;
+          $("themeLabel").textContent = "ふつう";
+          setMsg("すきな ふくを えらんでね");
+        }
+        startPanel.hidden = true; gameArea.hidden = false; resultWrap.hidden = true;
+        doll.classList.remove("happy");
+        render(); resetIdle();
+      }
+      function quitToStart() {
+        state.playing = false; stopTimer(); clearIdle();
+        gameArea.hidden = true; resultWrap.hidden = true; startPanel.hidden = false;
+        renderBests();
+      }
+      function setMsg(t) { msg.textContent = t; }
+
+      function tapItem(id) {
+        initAudio(); resetIdle();
+        if (!state.playing || state.finished) return;
+        var cat = ITEM_CAT[id];
+        if (!state.startAt) startTimer();
+        if (state.worn[cat] === id) {
+          state.worn[cat] = null;
+          if (state.mode === "hard") state.changes++;
+          playRemove();
+          clearWrong();
+          setMsg("はずしたよ");
+        } else {
+          if (state.worn[cat] && state.mode === "hard") state.changes++;
+          state.worn[cat] = id;
+          playDress(cat);
+        }
+        render();
+        checkProgress();
+      }
+
+      function wornCount() { return CATS.filter(function (c) { return state.worn[c]; }).length; }
+
+      function render() {
+        document.querySelectorAll(".wear").forEach(function (g) {
+          g.classList.toggle("shown", state.worn[g.dataset.cat] === g.dataset.id);
+        });
+        Object.keys(btnById).forEach(function (id) {
+          btnById[id].classList.toggle("worn", state.worn[ITEM_CAT[id]] === id);
+        });
+        var n = wornCount();
+        if (bigCount.textContent !== String(n)) {
+          bigCount.textContent = n;
+          bigCount.classList.remove("pop"); void bigCount.offsetWidth; bigCount.classList.add("pop");
+        }
+        CATS.forEach(function (c) { $("pip-" + c).classList.toggle("on", !!state.worn[c]); });
+      }
+
+      function checkProgress() {
+        if (wornCount() < 3) {
+          if (state.mode === "normal") {
+            var left = 3 - wornCount();
+            if (state.worn.top || state.worn.bottom || state.worn.hat) setMsg("あと " + left + " つ！");
+          }
+          return;
+        }
+        if (state.mode === "normal") { complete(); return; }
+        var wrong = CATS.filter(function (c) {
+          return state.theme.ok[c].indexOf(state.worn[c]) < 0;
+        });
+        if (wrong.length === 0) { complete(); return; }
+        playMismatch();
+        setMsg("てんきに あってない ふくが あるよ");
+        wrong.forEach(function (c) {
+          var g = document.querySelector('.wear[data-cat="' + c + '"][data-id="' + state.worn[c] + '"]');
+          if (g) { g.classList.remove("wrong"); void g.getBoundingClientRect(); g.classList.add("wrong"); }
+        });
+        setTimeout(clearWrong, 1400);
+      }
+      function clearWrong() {
+        document.querySelectorAll(".wear.wrong").forEach(function (g) { g.classList.remove("wrong"); });
+      }
+
+      function complete() {
+        state.finished = true; stopTimer(); clearIdle();
+        state.elapsed = state.startAt ? Math.round((Date.now() - state.startAt) / 1000) : 0;
+        setMsg("できた！");
+        playFanfare();
+        doll.classList.add("happy");
+        if (!reducedMotion) runConfetti();
+        var stars = starCount();
+        var prev = loadBest(state.mode);
+        var rec = { time: state.elapsed, changes: state.changes };
+        var isBest = !prev || rec.time < prev.time || (rec.time === prev.time && rec.changes < (prev.changes || 0));
+        if (isBest) saveBest(state.mode, rec);
+        setTimeout(function () { showResult(stars, isBest, prev); }, reducedMotion ? 60 : 650);
+      }
+
+      /* 星基準: ふつう 星3=90びょう以内 / 星2=180びょう以内。
+         むずかしい 星3=90びょう以内 かつ かえた かず2かい以内 / 星2=180びょう以内 かつ 6かい以内。 */
+      function starCount() {
+        var t = state.elapsed;
+        if (state.mode === "normal") return t <= 90 ? 3 : t <= 180 ? 2 : 1;
+        if (t <= 90 && state.changes <= 2) return 3;
+        if (t <= 180 && state.changes <= 6) return 2;
+        return 1;
+      }
+
+      function showResult(stars, isBest, prev) {
+        var html = "";
+        for (var i = 1; i <= 3; i++) {
+          html += '<span class="' + (i <= stars ? "popIn" : "off") + '" style="animation-delay:' + (i * 0.18) + 's">★</span>';
+        }
+        $("stars").innerHTML = html;
+        $("resTime").textContent = state.elapsed;
+        $("resChangeRow").hidden = state.mode !== "hard";
+        $("resChanges").textContent = state.changes;
+        $("newBest").textContent = isBest ? "きろく こうしん！" : (prev ? "きろく： " + prev.time + " びょう" : "");
+        resultWrap.hidden = false;
+      }
+
+      /* ===== timer ===== */
+      function startTimer() {
+        state.startAt = Date.now();
+        state.timerId = setInterval(function () {
+          timeNum.textContent = Math.round((Date.now() - state.startAt) / 1000);
+        }, 250);
+      }
+      function stopTimer() { if (state.timerId) { clearInterval(state.timerId); state.timerId = null; } }
+
+      /* ===== idle hint (7s) ===== */
+      function resetIdle() {
+        toolbox.classList.remove("hint"); clearIdle();
+        if (!state.playing || state.finished) return;
+        state.idleId = setTimeout(function () { toolbox.classList.add("hint"); }, 7000);
+      }
+      function clearIdle() { if (state.idleId) { clearTimeout(state.idleId); state.idleId = null; } toolbox.classList.remove("hint"); }
+      document.addEventListener("pointerdown", function () { if (state.playing && !state.finished) resetIdle(); });
+
+      /* ===== confetti ===== */
+      function runConfetti() {
+        var cv = $("confetti"), ctx = cv.getContext("2d");
+        cv.width = window.innerWidth; cv.height = window.innerHeight;
+        var colors = ["#ef6a5a", "#f5b921", "#2f9e7e", "#56a8d8", "#f28bb4"];
+        var pieces = [];
+        for (var i = 0; i < 130; i++) {
+          pieces.push({
+            x: Math.random() * cv.width, y: -20 - Math.random() * cv.height * 0.4,
+            w: 6 + Math.random() * 6, h: 8 + Math.random() * 8,
+            vy: 2 + Math.random() * 3, vx: -1.2 + Math.random() * 2.4,
+            rot: Math.random() * Math.PI, vr: -0.12 + Math.random() * 0.24,
+            color: colors[i % colors.length]
+          });
+        }
+        var start = performance.now();
+        (function frame(now) {
+          var t = now - start;
+          ctx.clearRect(0, 0, cv.width, cv.height);
+          pieces.forEach(function (p) {
+            p.x += p.vx; p.y += p.vy; p.rot += p.vr;
+            ctx.save(); ctx.translate(p.x, p.y); ctx.rotate(p.rot);
+            ctx.fillStyle = p.color; ctx.fillRect(-p.w / 2, -p.h / 2, p.w, p.h);
+            ctx.restore();
+          });
+          if (t < 2600) requestAnimationFrame(frame);
+          else ctx.clearRect(0, 0, cv.width, cv.height);
+        })(start);
+      }
+
+      /* ===== wiring ===== */
+      $("btnNormal").addEventListener("click", function () { startGame("normal"); });
+      $("btnHard").addEventListener("click", function () { startGame("hard"); });
+      $("quitBtn").addEventListener("click", quitToStart);
+      $("againBtn").addEventListener("click", function () { startGame(state.mode); });
+      $("backBtn").addEventListener("click", quitToStart);
+      renderBests();
+    </script>
+  </body>
+</html>

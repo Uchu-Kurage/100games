@@ -1,0 +1,830 @@
+<!doctype html>
+<html lang="ja">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+    <meta name="color-scheme" content="light dark" />
+    <link rel="icon" href="data:," />
+    <title>アイロンを かける</title>
+    <style>
+      :root {
+        --bg: #eef4f6;
+        --panel: #ffffff;
+        --ink: #22303a;
+        --ink-soft: #4c6070;
+        --accent: #e85d3d;
+        --accent-soft: #ffe3d9;
+        --board-bg: #bcd9e8;
+        --board-line: #9dbfd4;
+        --gold: #f2b705;
+        --shirt: #fdfdf8;
+        --shirt-line: #7d99ad;
+        --wrinkle: #5b7a94;
+        --good: #2e9e6b;
+        --shadow: 0 4px 14px rgba(34, 48, 58, .14);
+      }
+      @media (prefers-color-scheme: dark) {
+        :root {
+          --bg: #16212a;
+          --panel: #22313d;
+          --ink: #eef4f7;
+          --ink-soft: #b7c8d2;
+          --accent: #ff8a66;
+          --accent-soft: #4a2c22;
+          --board-bg: #274b61;
+          --board-line: #356a86;
+          --shirt: #e9e9df;
+          --shirt-line: #5d7c92;
+          --wrinkle: #46687f;
+          --shadow: 0 4px 14px rgba(0, 0, 0, .4);
+        }
+      }
+      * { box-sizing: border-box; }
+      html, body { margin: 0; padding: 0; }
+      body {
+        background: var(--bg);
+        color: var(--ink);
+        font-family: "Hiragino Maru Gothic ProN", "Hiragino Sans", "Yu Gothic", "Noto Sans JP", sans-serif;
+        -webkit-tap-highlight-color: transparent;
+      }
+      button {
+        font-family: inherit;
+        cursor: pointer;
+        border: none;
+        min-height: 44px;
+      }
+      .wrap {
+        max-width: 560px;
+        margin: 0 auto;
+        padding: 12px 14px 28px;
+      }
+
+      /* ---------- スタート画面 ---------- */
+      #startScreen { text-align: center; padding-top: 18px; }
+      #startScreen h1 {
+        font-size: 34px;
+        margin: 8px 0 4px;
+        letter-spacing: .04em;
+      }
+      .start-sub { color: var(--ink-soft); font-size: 17px; margin: 0 0 22px; }
+      .iron-hero { display: block; margin: 0 auto 6px; }
+      .mode-btn {
+        display: block;
+        width: 100%;
+        max-width: 340px;
+        margin: 0 auto 14px;
+        padding: 14px 18px 12px;
+        border-radius: 18px;
+        background: var(--panel);
+        color: var(--ink);
+        box-shadow: var(--shadow);
+        text-align: center;
+      }
+      .mode-btn .mode-name { font-size: 26px; font-weight: 700; display: block; }
+      .mode-btn .mode-desc { font-size: 15px; color: var(--ink-soft); display: block; margin-top: 2px; }
+      .mode-btn .mode-best { font-size: 15px; color: var(--accent); display: block; margin-top: 4px; font-weight: 700; }
+      .mode-btn:active { transform: scale(.98); }
+
+      /* ---------- 上部固定エリア ---------- */
+      #gameScreen { display: none; }
+      .topbar {
+        height: 104px;
+        display: flex;
+        align-items: center;
+        gap: 10px;
+        padding: 6px 4px;
+      }
+      .count-box { flex: 0 0 auto; text-align: center; min-width: 118px; }
+      .count-label { font-size: 14px; color: var(--ink-soft); line-height: 1.1; }
+      .count-num { font-size: 46px; font-weight: 800; line-height: 1.05; }
+      .count-num .count-total { font-size: 24px; color: var(--ink-soft); font-weight: 700; }
+      .count-num.pop { animation: pop .3s ease; }
+      @keyframes pop { 40% { transform: scale(1.18); } }
+      .msg-box {
+        flex: 1 1 auto;
+        height: 64px;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        text-align: center;
+        font-size: 19px;
+        font-weight: 700;
+        color: var(--accent);
+        line-height: 1.3;
+      }
+      .back-btn {
+        flex: 0 0 auto;
+        background: var(--panel);
+        color: var(--ink-soft);
+        border-radius: 999px;
+        padding: 8px 16px;
+        font-size: 16px;
+        box-shadow: var(--shadow);
+      }
+
+      /* ---------- 盤面 ---------- */
+      .board-wrap {
+        position: relative;
+        width: min(100%, 430px);
+        margin: 0 auto;
+        border-radius: 22px;
+        overflow: hidden;
+        box-shadow: var(--shadow);
+        background: var(--board-bg);
+        touch-action: none;
+        user-select: none;
+        -webkit-user-select: none;
+      }
+      .board-wrap svg { display: block; width: 100%; height: auto; }
+      .wrinkle {
+        fill: none;
+        stroke: var(--wrinkle);
+        stroke-linecap: round;
+        transition: opacity .12s linear;
+      }
+      .wrinkle.hint {
+        stroke: var(--gold);
+        filter: drop-shadow(0 0 5px var(--gold));
+        animation: hintPulse 1s ease-in-out infinite;
+      }
+      @keyframes hintPulse { 50% { opacity: .45; } }
+      .steam {
+        position: absolute;
+        border-radius: 50%;
+        background: radial-gradient(circle, rgba(255,255,255,.95) 0%, rgba(255,255,255,0) 70%);
+        pointer-events: none;
+        animation: steamRise .9s ease-out forwards;
+      }
+      @keyframes steamRise {
+        to { transform: translate(var(--drift, 0px), -52px) scale(2.1); opacity: 0; }
+      }
+      #iron { transition: opacity .2s; pointer-events: none; }
+      .shirt-done-flash { animation: shirtFlash .7s ease; }
+      @keyframes shirtFlash { 30% { filter: brightness(1.12); } }
+
+      /* ---------- 結果カード ---------- */
+      #resultOverlay {
+        display: none;
+        position: fixed;
+        inset: 0;
+        background: rgba(20, 30, 38, .45);
+        align-items: center;
+        justify-content: center;
+        padding: 16px;
+        z-index: 30;
+      }
+      #resultOverlay.show { display: flex; }
+      .result-card {
+        background: var(--panel);
+        color: var(--ink);
+        border-radius: 22px;
+        box-shadow: var(--shadow);
+        width: 100%;
+        max-width: 330px;
+        padding: 20px 22px 18px;
+        text-align: center;
+      }
+      .result-card .r-title { font-size: 24px; font-weight: 800; margin: 0 0 2px; }
+      .result-stars { font-size: 40px; color: var(--gold); letter-spacing: .12em; line-height: 1.2; }
+      .result-stars .off { color: var(--ink-soft); opacity: .35; }
+      .result-row { font-size: 18px; margin: 5px 0; }
+      .result-row b { font-size: 24px; }
+      .result-new { color: var(--accent); font-weight: 800; font-size: 18px; min-height: 26px; }
+      .result-btns { display: flex; gap: 10px; margin-top: 12px; }
+      .result-btns button {
+        flex: 1;
+        border-radius: 14px;
+        font-size: 19px;
+        font-weight: 700;
+        padding: 10px 6px;
+      }
+      .btn-again { background: var(--accent); color: #fff; }
+      .btn-home { background: var(--accent-soft); color: var(--ink); }
+
+      /* ---------- 保護者欄 ---------- */
+      .parents {
+        margin-top: 30px;
+        background: var(--panel);
+        border-radius: 16px;
+        padding: 16px 18px;
+        box-shadow: var(--shadow);
+        font-size: 14px;
+        line-height: 1.75;
+        color: var(--ink);
+      }
+      .parents h2 { font-size: 16px; margin: 0 0 6px; }
+      .parents p { margin: 0 0 8px; }
+      .parents p:last-child { margin-bottom: 0; }
+
+      #confettiBox { position: fixed; inset: 0; pointer-events: none; overflow: hidden; z-index: 40; }
+      .confetti {
+        position: absolute;
+        top: -16px;
+        border-radius: 2px;
+        animation: confettiFall linear forwards;
+      }
+      @keyframes confettiFall {
+        to { transform: translateY(105vh) rotate(560deg); }
+      }
+
+      @media (prefers-reduced-motion: reduce) {
+        .wrinkle.hint { animation: none; opacity: 1; }
+        .count-num.pop { animation: none; }
+        .shirt-done-flash { animation: none; }
+        .steam { animation-duration: .3s; }
+      }
+    </style>
+  </head>
+  <body>
+    <div class="wrap">
+
+      <!-- スタート画面 -->
+      <section id="startScreen">
+        <svg class="iron-hero" width="120" height="86" viewBox="0 0 120 86" aria-hidden="true">
+          <path d="M18 62 L96 62 Q108 62 106 50 L102 38 Q99 28 86 28 L34 28 Q22 28 19 42 Z" fill="#e85d3d"/>
+          <path d="M38 28 Q60 2 84 28" fill="none" stroke="#22303a" stroke-width="8" stroke-linecap="round"/>
+          <rect x="12" y="62" width="98" height="9" rx="4.5" fill="#5b6b7a"/>
+          <path d="M30 82 q6 -5 12 0 M52 82 q6 -5 12 0 M74 82 q6 -5 12 0" fill="none" stroke="#9dbfd4" stroke-width="3" stroke-linecap="round"/>
+        </svg>
+        <h1>アイロンを かける</h1>
+        <p class="start-sub">しわの うえを なぞって のばそう</p>
+        <button type="button" class="mode-btn" id="btnNormal" aria-label="ふつうモードで はじめる">
+          <span class="mode-name">ふつう</span>
+          <span class="mode-desc">1まい ・ しわ 6ほん</span>
+          <span class="mode-best" id="bestNormal">いちばん はやい きろく： まだ ない</span>
+        </button>
+        <button type="button" class="mode-btn" id="btnHard" aria-label="むずかしいモードで はじめる">
+          <span class="mode-name">むずかしい</span>
+          <span class="mode-desc">2まい ・ しわが たくさん</span>
+          <span class="mode-best" id="bestHard">いちばん はやい きろく： まだ ない</span>
+        </button>
+      </section>
+
+      <!-- ゲーム画面 -->
+      <section id="gameScreen">
+        <div class="topbar">
+          <div class="count-box">
+            <div class="count-label">きえた しわ</div>
+            <div class="count-num" id="countNum">0<span class="count-total"> / 6</span></div>
+          </div>
+          <div class="msg-box" id="msgBox" aria-live="polite"></div>
+          <button type="button" class="back-btn" id="btnBack" aria-label="さいしょの がめんに もどる">もどる</button>
+        </div>
+
+        <div class="board-wrap" id="boardWrap">
+          <svg id="board" viewBox="0 0 400 440" role="img" aria-label="しわの ある ふく。しわの うえを なぞると のびます">
+            <!-- アイロン台の線 -->
+            <g stroke="var(--board-line)" stroke-width="2">
+              <line x1="0" y1="110" x2="400" y2="110"/>
+              <line x1="0" y1="220" x2="400" y2="220"/>
+              <line x1="0" y1="330" x2="400" y2="330"/>
+            </g>
+            <g id="shirtGroup">
+              <!-- シャツ本体 -->
+              <path d="M150 34 L108 50 L56 118 L104 156 L128 134 L128 402 L272 402 L272 134 L296 156 L344 118 L292 50 L250 34 L226 58 Q200 74 174 58 Z"
+                    fill="var(--shirt)" stroke="var(--shirt-line)" stroke-width="4" stroke-linejoin="round"/>
+              <!-- えり -->
+              <path d="M174 58 L200 84 L226 58 L214 48 L200 64 L186 48 Z" fill="var(--shirt)" stroke="var(--shirt-line)" stroke-width="3" stroke-linejoin="round"/>
+              <!-- ボタンの線 -->
+              <line x1="200" y1="88" x2="200" y2="402" stroke="var(--shirt-line)" stroke-width="2.5"/>
+              <circle cx="200" cy="130" r="4" fill="var(--shirt-line)"/>
+              <circle cx="200" cy="190" r="4" fill="var(--shirt-line)"/>
+              <circle cx="200" cy="250" r="4" fill="var(--shirt-line)"/>
+              <circle cx="200" cy="310" r="4" fill="var(--shirt-line)"/>
+              <circle cx="200" cy="370" r="4" fill="var(--shirt-line)"/>
+              <!-- ポケット -->
+              <path d="M140 150 L182 150 L176 188 L146 188 Z" fill="none" stroke="var(--shirt-line)" stroke-width="2.5" stroke-linejoin="round"/>
+            </g>
+            <g id="wrinkleLayer"></g>
+            <!-- アイロン（指についてくる） -->
+            <g id="iron" opacity="0">
+              <path d="M-36 12 L32 12 Q44 12 42 0 L38 -10 Q35 -20 22 -20 L-22 -20 Q-34 -20 -36 -6 Z" fill="#e85d3d"/>
+              <path d="M-13 -20 Q2 -36 18 -20" fill="none" stroke="#22303a" stroke-width="7" stroke-linecap="round"/>
+              <rect x="-42" y="12" width="88" height="7" rx="3.5" fill="#5b6b7a"/>
+              <circle cx="8" cy="-4" r="4" fill="#ffd9cd"/>
+            </g>
+          </svg>
+        </div>
+      </section>
+
+      <!-- 保護者欄 -->
+      <section class="parents">
+        <h2>保護者の方へ（教育的観点）</h2>
+        <p>シワの上を指で往復させる遊びです。手を同じ場所で繰り返し動かす往復運動は、書字や道具操作の土台になる手先のコントロールを育てます。</p>
+        <p>なぞるたびにシワが少しずつ薄くなって消えていく変化を観察することで、「自分の働きかけで物の状態が変わる」という因果関係への気づきにつながります。仕上がったシャツがピシッと整う達成感も、家事への興味や「自分もやってみたい」という気持ちを後押しします。</p>
+        <p>「むずかしい」では、シワのない場所をなぞり過ぎないように意識することで、狙った場所を正確になぞる注意力が求められます。お子さまと一緒に「どこにシワがあるかな」と声をかけながら遊んでみてください。</p>
+      </section>
+    </div>
+
+    <!-- 結果カード -->
+    <div id="resultOverlay" role="dialog" aria-modal="true" aria-label="けっか">
+      <div class="result-card">
+        <p class="r-title">ぴしっと できた！</p>
+        <div class="result-stars" id="resultStars"></div>
+        <p class="result-row">かかった じかん <b id="resultTime">0</b> びょう</p>
+        <p class="result-row" id="resultOverRow">なぞりすぎ <b id="resultOver">0</b> ％</p>
+        <p class="result-new" id="resultNew"></p>
+        <div class="result-btns">
+          <button type="button" class="btn-again" id="btnAgain" aria-label="もういちど あそぶ">もういちど</button>
+          <button type="button" class="btn-home" id="btnHome" aria-label="さいしょの がめんに もどる">もどる</button>
+        </div>
+      </div>
+    </div>
+
+    <div id="confettiBox"></div>
+
+    <script>
+      'use strict';
+
+      /* ============================================================
+         星ランクの基準（コード内明記）
+         ・ふつう: 時間制限なし。星3＝なぞりすぎ割合20%以下、
+           星2＝50%以下、それ以外は星1。
+           （なぞりすぎ割合＝シワのない場所をなぞった距離 ÷ 総なぞり距離）
+         ・むずかしい: 星3＝120秒以内 かつ なぞりすぎ25%以下、
+           星2＝240秒以内 かつ なぞりすぎ50%以下、それ以外は星1。
+         ベスト（最速タイム）はモード別に localStorage 保存。
+         キー: iron-kakeru-best-v1-normal / iron-kakeru-best-v1-hard
+         ============================================================ */
+
+      var BEST_KEYS = {
+        normal: 'iron-kakeru-best-v1-normal',
+        hard: 'iron-kakeru-best-v1-hard'
+      };
+
+      /* シワの定義（SVGパス）。ふつう: シャツ1枚・6本（太め）。
+         むずかしい: シャツ2枚・各9本（細め）。 */
+      var WRINKLE_SETS = {
+        normal: [
+          [
+            'M146 118 q14 -9 28 0 t28 0 t28 0',
+            'M216 168 q12 8 25 0 t25 0 t25 0',
+            'M142 226 q13 -8 27 0 t27 0',
+            'M206 268 q12 8 24 0 t24 0 t24 0',
+            'M92 108 q9 11 3 23 t-2 22',
+            'M158 336 q14 -8 28 0 t28 0 t28 0'
+          ]
+        ],
+        hard: [
+          [
+            'M148 108 q11 -7 22 0 t22 0 t22 0',
+            'M222 140 q10 6 20 0 t20 0 t20 0',
+            'M140 176 q10 -6 21 0 t21 0',
+            'M214 208 q10 6 20 0 t20 0',
+            'M146 252 q11 -6 22 0 t22 0 t22 0',
+            'M222 292 q10 6 20 0 t20 0 t20 0',
+            'M158 348 q11 -6 22 0 t22 0',
+            'M94 106 q7 9 2 18 t-1 18',
+            'M300 118 q-6 10 -1 19 t2 17'
+          ],
+          [
+            'M214 112 q11 -7 22 0 t22 0',
+            'M142 148 q10 6 21 0 t21 0 t21 0',
+            'M224 186 q10 -6 20 0 t20 0',
+            'M148 216 q11 6 22 0 t22 0 t22 0',
+            'M216 258 q10 -6 20 0 t20 0',
+            'M142 300 q10 6 21 0 t21 0',
+            'M206 330 q11 -6 22 0 t22 0 t22 0',
+            'M92 116 q7 9 2 18 t-1 17',
+            'M302 108 q-6 10 -1 19 t2 18'
+          ]
+        ]
+      };
+
+      var SVGNS = 'http://www.w3.org/2000/svg';
+      var HIT_DIST = { normal: 32, hard: 27 };   /* シワに当たっているとみなす距離 */
+      var COVER_NEED = 1.5;                       /* シワ全長の約1.5倍なぞると消える（≒2往復） */
+
+      var startScreen = document.getElementById('startScreen');
+      var gameScreen = document.getElementById('gameScreen');
+      var boardWrap = document.getElementById('boardWrap');
+      var board = document.getElementById('board');
+      var wrinkleLayer = document.getElementById('wrinkleLayer');
+      var ironEl = document.getElementById('iron');
+      var shirtGroup = document.getElementById('shirtGroup');
+      var countNum = document.getElementById('countNum');
+      var msgBox = document.getElementById('msgBox');
+      var resultOverlay = document.getElementById('resultOverlay');
+      var confettiBox = document.getElementById('confettiBox');
+
+      var mode = 'normal';
+      var wrinkles = [];        /* {path, samples, length, covered, need, done} */
+      var shirtIndex = 0;
+      var totalWrinkles = 0;
+      var doneCount = 0;
+      var playing = false;
+      var finished = false;
+      var startTime = null;     /* 最初のなぞりで計測開始 */
+      var totalDist = 0;
+      var overDist = 0;
+      var lastPoint = null;
+      var pointerDown = false;
+      var lastSteamAt = 0;
+      var idleTimer = null;
+      var msgTimer = null;
+      var reducedMotion = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+
+      /* ---------------- ベスト記録 ---------------- */
+      function loadBest(m) {
+        try {
+          var v = window.localStorage.getItem(BEST_KEYS[m]);
+          if (v === null) return null;
+          var n = parseFloat(v);
+          return isFinite(n) && n > 0 ? n : null;
+        } catch (e) { return null; }
+      }
+      var sessionBest = { normal: null, hard: null }; /* 保存できない環境用フォールバック */
+      function getBest(m) {
+        var saved = loadBest(m);
+        if (saved !== null) return saved;
+        return sessionBest[m];
+      }
+      function saveBest(m, sec) {
+        sessionBest[m] = sec;
+        try { window.localStorage.setItem(BEST_KEYS[m], String(sec)); } catch (e) { /* その場限り */ }
+      }
+      function refreshBestLabels() {
+        var bn = getBest('normal');
+        var bh = getBest('hard');
+        document.getElementById('bestNormal').textContent =
+          'いちばん はやい きろく： ' + (bn === null ? 'まだ ない' : Math.round(bn) + ' びょう');
+        document.getElementById('bestHard').textContent =
+          'いちばん はやい きろく： ' + (bh === null ? 'まだ ない' : Math.round(bh) + ' びょう');
+      }
+
+      /* ---------------- 音（Web Audio） ---------------- */
+      var audioCtx = null;
+      var steamGain = null;
+      var steamFilter = null;
+      function ensureAudio() {
+        if (audioCtx) {
+          if (audioCtx.state === 'suspended') audioCtx.resume();
+          return;
+        }
+        try {
+          var AC = window.AudioContext || window.webkitAudioContext;
+          if (!AC) return;
+          audioCtx = new AC();
+          /* 蒸気ノイズ（ループ）を用意し、ゲイン0で待機 */
+          var len = audioCtx.sampleRate * 1.2;
+          var buf = audioCtx.createBuffer(1, len, audioCtx.sampleRate);
+          var data = buf.getChannelData(0);
+          for (var i = 0; i < len; i++) data[i] = Math.random() * 2 - 1;
+          var src = audioCtx.createBufferSource();
+          src.buffer = buf;
+          src.loop = true;
+          steamFilter = audioCtx.createBiquadFilter();
+          steamFilter.type = 'bandpass';
+          steamFilter.frequency.value = 3200;
+          steamFilter.Q.value = 0.6;
+          steamGain = audioCtx.createGain();
+          steamGain.gain.value = 0;
+          src.connect(steamFilter);
+          steamFilter.connect(steamGain);
+          steamGain.connect(audioCtx.destination);
+          src.start();
+        } catch (e) { audioCtx = null; }
+      }
+      function setSteam(level, speed) {
+        if (!audioCtx || !steamGain) return;
+        var t = audioCtx.currentTime;
+        var g = Math.max(0, Math.min(0.11, level));
+        steamGain.gain.setTargetAtTime(g, t, 0.05);
+        if (steamFilter) {
+          steamFilter.frequency.setTargetAtTime(2400 + Math.min(2600, speed * 6), t, 0.05);
+        }
+      }
+      function tone(freq, at, dur, type, vol) {
+        if (!audioCtx) return;
+        var t0 = audioCtx.currentTime + at;
+        var osc = audioCtx.createOscillator();
+        var g = audioCtx.createGain();
+        osc.type = type || 'sine';
+        osc.frequency.value = freq;
+        g.gain.setValueAtTime(0, t0);
+        g.gain.linearRampToValueAtTime(vol || 0.12, t0 + 0.02);
+        g.gain.exponentialRampToValueAtTime(0.001, t0 + dur);
+        osc.connect(g);
+        g.connect(audioCtx.destination);
+        osc.start(t0);
+        osc.stop(t0 + dur + 0.05);
+      }
+      function playWrinkleDone() { tone(880, 0, 0.16, 'sine', 0.1); tone(1318, 0.07, 0.2, 'sine', 0.09); }
+      function playShirtDone() { tone(784, 0, 0.16, 'triangle', 0.11); tone(1046, 0.1, 0.22, 'triangle', 0.11); }
+      function playFanfare() {
+        var notes = [523, 659, 784, 1046, 784, 1046];
+        for (var i = 0; i < notes.length; i++) tone(notes[i], i * 0.11, 0.3, 'triangle', 0.12);
+      }
+
+      /* ---------------- 盤面構築 ---------------- */
+      function buildShirt(idx) {
+        wrinkleLayer.innerHTML = '';
+        wrinkles = [];
+        var set = WRINKLE_SETS[mode][idx];
+        var width = mode === 'hard' ? 3.2 : 5;
+        for (var i = 0; i < set.length; i++) {
+          var p = document.createElementNS(SVGNS, 'path');
+          p.setAttribute('d', set[i]);
+          p.setAttribute('class', 'wrinkle');
+          p.setAttribute('stroke-width', String(width));
+          wrinkleLayer.appendChild(p);
+          var len = p.getTotalLength();
+          var samples = [];
+          var step = 6;
+          for (var s = 0; s <= len; s += step) {
+            var pt = p.getPointAtLength(s);
+            samples.push({ x: pt.x, y: pt.y });
+          }
+          wrinkles.push({ path: p, samples: samples, length: len, covered: 0, need: len * COVER_NEED, done: false });
+        }
+      }
+
+      function updateCount(pop) {
+        countNum.innerHTML = doneCount + '<span class="count-total"> / ' + totalWrinkles + '</span>';
+        if (pop) {
+          countNum.classList.remove('pop');
+          void countNum.offsetWidth;
+          countNum.classList.add('pop');
+        }
+      }
+
+      function showMsg(text, ms) {
+        msgBox.textContent = text;
+        if (msgTimer) clearTimeout(msgTimer);
+        if (ms) {
+          msgTimer = setTimeout(function () { msgBox.textContent = ''; }, ms);
+        }
+      }
+
+      /* ---------------- ヒント（7秒無操作） ---------------- */
+      function clearHint() {
+        for (var i = 0; i < wrinkles.length; i++) wrinkles[i].path.classList.remove('hint');
+      }
+      function armHint() {
+        if (idleTimer) clearTimeout(idleTimer);
+        clearHint();
+        if (!playing || finished) return;
+        idleTimer = setTimeout(function () {
+          for (var i = 0; i < wrinkles.length; i++) {
+            if (!wrinkles[i].done) wrinkles[i].path.classList.add('hint');
+          }
+        }, 7000);
+      }
+
+      /* ---------------- ゲーム進行 ---------------- */
+      function startGame(m) {
+        ensureAudio();
+        mode = m;
+        shirtIndex = 0;
+        doneCount = 0;
+        totalDist = 0;
+        overDist = 0;
+        startTime = null;
+        finished = false;
+        playing = true;
+        totalWrinkles = 0;
+        for (var i = 0; i < WRINKLE_SETS[mode].length; i++) totalWrinkles += WRINKLE_SETS[mode][i].length;
+        startScreen.style.display = 'none';
+        gameScreen.style.display = 'block';
+        resultOverlay.classList.remove('show');
+        buildShirt(0);
+        updateCount(false);
+        showMsg(mode === 'hard' ? 'しわを ぜんぶ のばそう' : 'しわの うえを なぞろう', 2200);
+        ironEl.setAttribute('opacity', '0');
+        armHint();
+        window.scrollTo(0, 0);
+      }
+
+      function elapsedSec() {
+        if (startTime === null) return 0;
+        return (Date.now() - startTime) / 1000;
+      }
+
+      function calcStars(sec, overRatio) {
+        if (mode === 'normal') {
+          if (overRatio <= 0.20) return 3;
+          if (overRatio <= 0.50) return 2;
+          return 1;
+        }
+        if (sec <= 120 && overRatio <= 0.25) return 3;
+        if (sec <= 240 && overRatio <= 0.50) return 2;
+        return 1;
+      }
+
+      function finishGame() {
+        finished = true;
+        playing = false;
+        setSteam(0, 0);
+        if (idleTimer) clearTimeout(idleTimer);
+        clearHint();
+        var sec = elapsedSec();
+        var overRatio = totalDist > 0 ? overDist / totalDist : 0;
+        var stars = calcStars(sec, overRatio);
+        var prevBest = getBest(mode);
+        var isNew = prevBest === null || sec < prevBest;
+        if (isNew && sec > 0) saveBest(mode, sec);
+        playFanfare();
+        confetti();
+        document.getElementById('resultTime').textContent = String(Math.round(sec));
+        document.getElementById('resultOver').textContent = String(Math.round(overRatio * 100));
+        document.getElementById('resultNew').textContent = isNew && sec > 0 ? 'あたらしい きろく！' : '';
+        var starHtml = '';
+        for (var i = 0; i < 3; i++) {
+          starHtml += i < stars ? '★' : '<span class="off">★</span>';
+        }
+        document.getElementById('resultStars').innerHTML = starHtml;
+        setTimeout(function () { resultOverlay.classList.add('show'); }, reducedMotion ? 60 : 650);
+      }
+
+      function onWrinkleDone() {
+        doneCount++;
+        updateCount(true);
+        playWrinkleDone();
+        var remaining = wrinkles.some(function (w) { return !w.done; });
+        if (remaining) return;
+        /* このシャツは完成 */
+        shirtGroup.classList.remove('shirt-done-flash');
+        void shirtGroup.getBBox;
+        shirtGroup.classList.add('shirt-done-flash');
+        if (shirtIndex + 1 < WRINKLE_SETS[mode].length) {
+          shirtIndex++;
+          playShirtDone();
+          showMsg('ぴしっと できた！ つぎの いちまい', 1800);
+          setTimeout(function () {
+            if (!finished) { buildShirt(shirtIndex); armHint(); }
+          }, 700);
+        } else {
+          finishGame();
+        }
+      }
+
+      /* ---------------- 紙吹雪 ---------------- */
+      function confetti() {
+        if (reducedMotion) return;
+        var colors = ['#e85d3d', '#f2b705', '#2e9e6b', '#3d8bfd', '#ff8fab'];
+        for (var i = 0; i < 60; i++) {
+          var el = document.createElement('div');
+          el.className = 'confetti';
+          var size = 6 + Math.random() * 7;
+          el.style.left = (Math.random() * 100) + 'vw';
+          el.style.width = size + 'px';
+          el.style.height = (size * 0.6) + 'px';
+          el.style.background = colors[i % colors.length];
+          el.style.animationDuration = (1.6 + Math.random() * 1.6) + 's';
+          el.style.animationDelay = (Math.random() * 0.5) + 's';
+          confettiBox.appendChild(el);
+          (function (node) { setTimeout(function () { node.remove(); }, 4200); })(el);
+        }
+      }
+
+      /* ---------------- 蒸気パーティクル ---------------- */
+      function spawnSteam(x, y) {
+        var rect = boardWrap.getBoundingClientRect();
+        var el = document.createElement('div');
+        el.className = 'steam';
+        var size = 14 + Math.random() * 16;
+        el.style.width = size + 'px';
+        el.style.height = size + 'px';
+        el.style.left = (x / 400 * rect.width - size / 2) + 'px';
+        el.style.top = (y / 440 * rect.height - size / 2 - 6) + 'px';
+        el.style.setProperty('--drift', (Math.random() * 22 - 11) + 'px');
+        boardWrap.appendChild(el);
+        setTimeout(function () { el.remove(); }, 950);
+      }
+
+      /* ---------------- ポインタ操作 ---------------- */
+      function toSvgCoords(evt) {
+        var rect = board.getBoundingClientRect();
+        return {
+          x: (evt.clientX - rect.left) / rect.width * 400,
+          y: (evt.clientY - rect.top) / rect.height * 440
+        };
+      }
+
+      function nearestWrinkleDist(pt) {
+        var best = Infinity;
+        for (var i = 0; i < wrinkles.length; i++) {
+          var w = wrinkles[i];
+          if (w.done) continue;
+          for (var j = 0; j < w.samples.length; j++) {
+            var dx = w.samples[j].x - pt.x;
+            var dy = w.samples[j].y - pt.y;
+            var d = dx * dx + dy * dy;
+            if (d < best) best = d;
+          }
+        }
+        return Math.sqrt(best);
+      }
+
+      function applyStroke(pt, dist, speed) {
+        var hit = HIT_DIST[mode];
+        var anyActive = false;
+        for (var k = 0; k < wrinkles.length; k++) { if (!wrinkles[k].done) { anyActive = true; break; } }
+        if (!anyActive) return; /* シャツ切り替え中は数えない */
+        var touched = null;
+        var touchedDist = Infinity;
+        for (var i = 0; i < wrinkles.length; i++) {
+          var w = wrinkles[i];
+          if (w.done) continue;
+          for (var j = 0; j < w.samples.length; j++) {
+            var dx = w.samples[j].x - pt.x;
+            var dy = w.samples[j].y - pt.y;
+            var d = dx * dx + dy * dy;
+            if (d < touchedDist) { touchedDist = d; touched = w; }
+          }
+        }
+        totalDist += dist;
+        if (touched && Math.sqrt(touchedDist) <= hit) {
+          touched.covered += dist;
+          var ratio = Math.min(1, touched.covered / touched.need);
+          touched.path.style.opacity = String(1 - ratio);
+          setSteam(Math.min(0.11, 0.04 + speed / 9000), speed);
+          var now = performance.now();
+          if (now - lastSteamAt > 45) {
+            lastSteamAt = now;
+            spawnSteam(pt.x + (Math.random() * 14 - 7), pt.y - 14);
+          }
+          if (!touched.done && ratio >= 1) {
+            touched.done = true;
+            touched.path.style.opacity = '0';
+            onWrinkleDone();
+          }
+        } else {
+          overDist += dist;
+          setSteam(0.015, speed);
+        }
+      }
+
+      boardWrap.addEventListener('pointerdown', function (evt) {
+        if (!playing || finished) return;
+        ensureAudio();
+        evt.preventDefault();
+        boardWrap.setPointerCapture(evt.pointerId);
+        pointerDown = true;
+        var pt = toSvgCoords(evt);
+        lastPoint = pt;
+        if (startTime === null) startTime = Date.now();
+        moveIron(pt, 0);
+        armHint();
+      });
+
+      boardWrap.addEventListener('pointermove', function (evt) {
+        if (!playing || finished) return;
+        var pt = toSvgCoords(evt);
+        moveIron(pt, lastPoint && pointerDown ? Math.atan2(pt.y - lastPoint.y, pt.x - lastPoint.x) : 0);
+        if (!pointerDown || !lastPoint) { lastPoint = pt; return; }
+        var dx = pt.x - lastPoint.x;
+        var dy = pt.y - lastPoint.y;
+        var dist = Math.sqrt(dx * dx + dy * dy);
+        if (dist > 0.5) {
+          applyStroke(pt, dist, dist * 60);
+          lastPoint = pt;
+          armHint();
+        }
+      });
+
+      function endStroke() {
+        pointerDown = false;
+        lastPoint = null;
+        setSteam(0, 0);
+      }
+      boardWrap.addEventListener('pointerup', endStroke);
+      boardWrap.addEventListener('pointercancel', endStroke);
+      boardWrap.addEventListener('pointerleave', function () {
+        if (!pointerDown) ironEl.setAttribute('opacity', '0');
+      });
+
+      var ironAngle = 0;
+      function moveIron(pt, angleRad) {
+        ironEl.setAttribute('opacity', '1');
+        if (angleRad) {
+          var deg = angleRad * 180 / Math.PI;
+          /* 進行方向へ少しだけ傾ける（±22度） */
+          var tilt = Math.max(-22, Math.min(22, deg > 90 || deg < -90 ? 0 : deg * 0.35));
+          ironAngle = tilt;
+        }
+        ironEl.setAttribute('transform', 'translate(' + pt.x + ' ' + pt.y + ') rotate(' + ironAngle + ')');
+      }
+
+      /* ---------------- ボタン ---------------- */
+      document.getElementById('btnNormal').addEventListener('click', function () { startGame('normal'); });
+      document.getElementById('btnHard').addEventListener('click', function () { startGame('hard'); });
+      document.getElementById('btnAgain').addEventListener('click', function () { startGame(mode); });
+      function goHome() {
+        playing = false;
+        finished = false;
+        setSteam(0, 0);
+        if (idleTimer) clearTimeout(idleTimer);
+        resultOverlay.classList.remove('show');
+        gameScreen.style.display = 'none';
+        startScreen.style.display = 'block';
+        refreshBestLabels();
+        window.scrollTo(0, 0);
+      }
+      document.getElementById('btnBack').addEventListener('click', goHome);
+      document.getElementById('btnHome').addEventListener('click', goHome);
+
+      refreshBestLabels();
+    </script>
+  </body>
+</html>

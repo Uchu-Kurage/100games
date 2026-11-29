@@ -1,0 +1,780 @@
+<!doctype html>
+<html lang="ja">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+    <meta name="color-scheme" content="light dark" />
+    <link rel="icon" href="data:," />
+    <title>ねこを なでる</title>
+    <style>
+      button { min-height: 2.75rem; }
+    </style>
+    <style>
+      :root {
+        --bg: #eef6f1;
+        --panel: #ffffff;
+        --panel2: #f4faf6;
+        --ink: #2e3a34;
+        --ink-soft: #5c6f66;
+        --accent: #e2604f;
+        --accent-dark: #c74a3a;
+        --green: #2f9e77;
+        --gold: #f2b63c;
+        --bar-bg: #dcebe2;
+        --line: #cfe3d7;
+        --shadow: 0 6px 18px rgba(46, 58, 52, .14);
+      }
+      @media (prefers-color-scheme: dark) {
+        :root {
+          --bg: #141f1a;
+          --panel: #223029;
+          --panel2: #1b2821;
+          --ink: #e9f2ed;
+          --ink-soft: #a9bcb1;
+          --accent: #ef7a68;
+          --accent-dark: #ef7a68;
+          --green: #4cc393;
+          --gold: #f5c65c;
+          --bar-bg: #31463a;
+          --line: #38503f;
+          --shadow: 0 6px 18px rgba(0, 0, 0, .4);
+        }
+      }
+      * { box-sizing: border-box; }
+      html, body { margin: 0; padding: 0; }
+      body {
+        background: var(--bg);
+        color: var(--ink);
+        font-family: "Hiragino Maru Gothic ProN", "Hiragino Sans", "Yu Gothic UI", "Yu Gothic", sans-serif;
+        -webkit-tap-highlight-color: transparent;
+      }
+      .wrap { max-width: 540px; margin: 0 auto; padding: 10px 12px 28px; }
+
+      /* ===== うえの エリア（たかさ こてい） ===== */
+      .top {
+        height: 104px;
+        background: var(--panel);
+        border: 2px solid var(--line);
+        border-radius: 18px;
+        padding: 10px 14px 8px;
+        display: flex;
+        flex-direction: column;
+        justify-content: space-between;
+        overflow: hidden;
+      }
+      .gauge-row { display: flex; align-items: center; gap: 10px; }
+      .gauge-row .heart-ic { flex: 0 0 auto; width: 30px; height: 30px; }
+      .gauge-track {
+        flex: 1 1 auto; height: 26px; border-radius: 999px;
+        background: var(--bar-bg); overflow: hidden;
+      }
+      .gauge-fill {
+        height: 100%; width: 0%;
+        background: var(--accent);
+        border-radius: 999px;
+        transition: width .15s ease-out;
+      }
+      .gauge-num { font-size: 30px; font-weight: 800; min-width: 74px; text-align: right; line-height: 1; }
+      .gauge-num small { font-size: 15px; font-weight: 700; }
+      .stat-row { display: flex; align-items: center; gap: 16px; height: 30px; }
+      .stat { display: flex; align-items: baseline; gap: 5px; font-size: 15px; font-weight: 700; color: var(--ink-soft); white-space: nowrap; }
+      .stat b { font-size: 24px; color: var(--ink); line-height: 1; }
+      .stat .surprise-ic { width: 20px; height: 20px; align-self: center; }
+      .msg {
+        margin-left: auto; font-size: 16px; font-weight: 800; color: var(--accent-dark);
+        white-space: nowrap; overflow: hidden; text-overflow: ellipsis; max-width: 46%;
+      }
+
+      /* ===== ばんめん ===== */
+      .board-wrap { position: relative; margin-top: 10px; }
+      .board {
+        position: relative;
+        background: var(--panel2);
+        border: 2px solid var(--line);
+        border-radius: 22px;
+        overflow: hidden;
+        touch-action: none;
+        user-select: none;
+        -webkit-user-select: none;
+        cursor: pointer;
+      }
+      .board:focus-visible { outline: 4px solid var(--gold); outline-offset: 2px; }
+      .board svg.stage { display: block; width: 100%; height: auto; }
+      .fx-layer { position: absolute; inset: 0; pointer-events: none; overflow: hidden; }
+      .heart-float {
+        position: absolute; width: 22px; height: 22px; margin: -11px 0 0 -11px;
+        animation: floatUp 1s ease-out forwards;
+      }
+      @keyframes floatUp {
+        0% { transform: translateY(0) scale(.6); opacity: 0; }
+        15% { opacity: 1; }
+        100% { transform: translateY(-64px) scale(1.05); opacity: 0; }
+      }
+      .confetti-piece { position: absolute; top: -14px; border-radius: 3px; animation: fall linear forwards; }
+      @keyframes fall {
+        to { transform: translateY(560px) rotate(560deg); }
+      }
+      .hint-arrow { opacity: 0; transition: opacity .4s; }
+      .hint-arrow.show { opacity: 1; }
+      .hint-arrow .hpath { stroke-dasharray: 10 8; animation: dashmove 1s linear infinite; }
+      @keyframes dashmove { to { stroke-dashoffset: -18; } }
+      .tail-wag { transform-origin: 322px 232px; animation: wag .5s ease-in-out infinite alternate; }
+      @keyframes wag { from { transform: rotate(-4deg); } to { transform: rotate(7deg); } }
+      .purring { animation: purrShake .18s ease-in-out infinite alternate; transform-origin: 200px 220px; }
+      @keyframes purrShake { from { transform: translateY(0); } to { transform: translateY(1.6px); } }
+
+      /* ===== スタート / けっか ===== */
+      .overlay {
+        position: absolute; inset: 0;
+        display: flex; align-items: center; justify-content: center;
+        padding: 14px;
+      }
+      .card {
+        background: var(--panel);
+        border: 2px solid var(--line);
+        border-radius: 20px;
+        box-shadow: var(--shadow);
+        padding: 18px 20px 16px;
+        text-align: center;
+        max-width: 400px; width: 100%;
+        max-height: 100%; overflow: auto;
+      }
+      .card h1 { font-size: 34px; margin: 2px 0 4px; letter-spacing: .04em; }
+      .card .sub { font-size: 16px; color: var(--ink-soft); font-weight: 700; margin: 0 0 12px; }
+      .mode-btns { display: flex; gap: 10px; justify-content: center; flex-wrap: wrap; }
+      .btn {
+        font: inherit; font-weight: 800; font-size: 20px;
+        border: none; border-radius: 999px; cursor: pointer;
+        padding: 10px 26px; color: #fff; background: var(--green);
+        box-shadow: 0 3px 0 rgba(0,0,0,.18);
+      }
+      .btn:active { transform: translateY(2px); box-shadow: none; }
+      .btn.hard { background: var(--accent); }
+      .btn.sub-btn { background: var(--panel); color: var(--ink); border: 2px solid var(--line); box-shadow: none; font-size: 17px; }
+      .best-lines { margin-top: 14px; font-size: 15px; font-weight: 700; color: var(--ink-soft); line-height: 1.9; }
+      .best-lines b { color: var(--ink); font-size: 19px; }
+      .stars { font-size: 40px; letter-spacing: .12em; color: var(--gold); line-height: 1.1; margin: 2px 0 6px; }
+      .stars .off { color: var(--bar-bg); }
+      .result-rows { font-size: 17px; font-weight: 700; line-height: 2; margin-bottom: 12px; }
+      .result-rows b { font-size: 26px; }
+      .newbest { color: var(--accent-dark); font-weight: 800; font-size: 18px; }
+      .hidden { display: none !important; }
+
+      /* ===== ほごしゃ ===== */
+      .parents {
+        margin-top: 16px; background: var(--panel);
+        border: 2px solid var(--line); border-radius: 18px;
+        padding: 14px 18px 10px; font-size: 14px; line-height: 1.8;
+      }
+      .parents h2 { font-size: 16px; margin: 0 0 6px; }
+      .parents p { margin: 0 0 8px; color: var(--ink-soft); }
+      .parents p b { color: var(--ink); }
+
+      @media (prefers-reduced-motion: reduce) {
+        .heart-float, .confetti-piece { animation: none; }
+        .tail-wag, .purring { animation: none; }
+        .hint-arrow .hpath { animation: none; }
+        .gauge-fill { transition: none; }
+      }
+    </style>
+  </head>
+  <body>
+    <div class="wrap">
+
+      <!-- うえの エリア：たかさ こてい -->
+      <div class="top" aria-hidden="false">
+        <div class="gauge-row">
+          <svg class="heart-ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 21s-7.5-4.9-10-9.3C.4 8.6 2.3 5 5.7 5c2 0 3.4 1.1 4.3 2.4h4c.9-1.3 2.3-2.4 4.3-2.4 3.4 0 5.3 3.6 3.7 6.7C19.5 16.1 12 21 12 21z" fill="#e2604f" transform="scale(0.92) translate(1,0)"/></svg>
+          <div class="gauge-track"><div class="gauge-fill" id="gaugeFill"></div></div>
+          <div class="gauge-num"><span id="gaugeNum">0</span><small> ％</small></div>
+        </div>
+        <div class="stat-row">
+          <span class="stat">じかん <b id="timeNum">0</b> びょう</span>
+          <span class="stat hidden" id="catStat">ねこ <b id="catNum">1</b> / 3</span>
+          <span class="stat hidden" id="surpriseStat">
+            <svg class="surprise-ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 2l2.2 6.2L21 9l-5.2 4.2L17.5 20 12 16.4 6.5 20 8.2 13.2 3 9l6.8-.8z" fill="#f2b63c"/></svg>
+            びっくり <b id="surpriseNum">0</b>
+          </span>
+          <span class="msg" id="msg"></span>
+        </div>
+      </div>
+
+      <!-- ばんめん -->
+      <div class="board-wrap">
+        <div class="board" id="board" tabindex="0" role="application"
+             aria-label="ねこの からだを ゆっくり なぞって なでる ばしょ。やじるし キーでも なでられます">
+          <svg class="stage" viewBox="0 0 400 320" aria-hidden="true">
+            <ellipse cx="205" cy="282" rx="155" ry="13" fill="rgba(60,60,60,.10)"/>
+            <!-- ふつうの すがた -->
+            <g id="catNormal">
+              <g id="tailGroup">
+                <path d="M318 238 C 368 240 388 196 374 158" fill="none" stroke-width="21" stroke-linecap="round" class="body-stroke"/>
+              </g>
+              <ellipse cx="215" cy="215" rx="126" ry="63" class="body-fill"/>
+              <g id="patches">
+                <ellipse cx="262" cy="188" rx="42" ry="24" fill="#e08a3c" transform="rotate(-12 262 188)"/>
+                <ellipse cx="168" cy="243" rx="36" ry="17" fill="#8a5a33" transform="rotate(8 168 243)"/>
+                <ellipse cx="300" cy="232" rx="26" ry="15" fill="#8a5a33" transform="rotate(-6 300 232)"/>
+              </g>
+              <g id="stripes" stroke="#a06a2c" stroke-width="7" stroke-linecap="round" fill="none" class="hidden">
+                <path d="M170 158 q6 16 0 32"/>
+                <path d="M215 152 q6 18 0 36"/>
+                <path d="M260 158 q6 16 0 32"/>
+              </g>
+              <ellipse cx="128" cy="266" rx="36" ry="12" class="body-fill"/>
+              <ellipse cx="128" cy="266" rx="36" ry="12" fill="rgba(0,0,0,.05)"/>
+              <!-- あたま -->
+              <g id="headGroup">
+                <polygon points="56,132 64,82 100,110" class="body-fill"/>
+                <polygon points="102,108 142,84 148,134" class="body-fill"/>
+                <polygon points="66,120 71,94 92,110" fill="#f2a7a0"/>
+                <polygon points="110,108 134,94 138,122" fill="#f2a7a0"/>
+                <circle cx="100" cy="168" r="57" class="body-fill"/>
+                <ellipse id="headPatch" cx="72" cy="128" rx="20" ry="13" fill="#e08a3c" transform="rotate(-18 72 128)"/>
+                <!-- かお -->
+                <g id="eyesOpen">
+                  <circle cx="79" cy="166" r="6.5" fill="#33302c"/>
+                  <circle cx="123" cy="166" r="6.5" fill="#33302c"/>
+                  <circle cx="81" cy="163" r="2.2" fill="#fff"/>
+                  <circle cx="125" cy="163" r="2.2" fill="#fff"/>
+                </g>
+                <g id="eyesHappy" class="hidden" stroke="#33302c" stroke-width="4.5" stroke-linecap="round" fill="none">
+                  <path d="M68 170 Q79 157 90 170"/>
+                  <path d="M112 170 Q123 157 134 170"/>
+                </g>
+                <g id="eyesSurprise" class="hidden">
+                  <circle cx="79" cy="164" r="10" fill="#fff" stroke="#33302c" stroke-width="3"/>
+                  <circle cx="123" cy="164" r="10" fill="#fff" stroke="#33302c" stroke-width="3"/>
+                  <circle cx="79" cy="165" r="3.6" fill="#33302c"/>
+                  <circle cx="123" cy="165" r="3.6" fill="#33302c"/>
+                </g>
+                <g id="eyesAnnoyed" class="hidden" stroke="#33302c" stroke-width="4.5" stroke-linecap="round" fill="none">
+                  <path d="M69 162 L90 168"/>
+                  <path d="M133 162 L112 168"/>
+                </g>
+                <path d="M95 181 Q101 176 107 181 Q104 188 101 188 Q98 188 95 181" fill="#e2604f"/>
+                <g id="mouthNormal" stroke="#33302c" stroke-width="3.4" stroke-linecap="round" fill="none">
+                  <path d="M101 188 Q94 196 85 192"/>
+                  <path d="M101 188 Q108 196 117 192"/>
+                </g>
+                <ellipse id="mouthO" class="hidden" cx="101" cy="196" rx="6" ry="8" fill="#33302c"/>
+                <path id="mouthFlat" class="hidden" d="M92 193 L110 193" stroke="#33302c" stroke-width="3.4" stroke-linecap="round"/>
+                <g stroke="#b9b0a4" stroke-width="2.4" stroke-linecap="round">
+                  <path d="M52 178 L20 172"/>
+                  <path d="M52 190 L22 192"/>
+                  <path d="M150 178 L182 172"/>
+                  <path d="M150 190 L180 192"/>
+                </g>
+              </g>
+            </g>
+            <!-- おなかを みせる すがた -->
+            <g id="catBelly" class="hidden">
+              <path d="M300 250 C 348 258 372 226 366 196" fill="none" stroke-width="20" stroke-linecap="round" class="body-stroke"/>
+              <ellipse cx="205" cy="222" rx="122" ry="58" class="body-fill" transform="rotate(-6 205 222)"/>
+              <ellipse cx="208" cy="212" rx="72" ry="38" class="belly-fill" transform="rotate(-6 208 212)"/>
+              <circle cx="140" cy="158" r="17" class="body-fill"/>
+              <circle cx="272" cy="152" r="17" class="body-fill"/>
+              <g stroke="rgba(0,0,0,.18)" stroke-width="2.4" stroke-linecap="round">
+                <path d="M133 150 l-3 -7 M141 148 l0 -8 M149 150 l3 -7"/>
+                <path d="M265 144 l-3 -7 M273 142 l0 -8 M281 144 l3 -7"/>
+              </g>
+              <polygon points="52,158 58,112 92,136" class="body-fill"/>
+              <polygon points="96,132 132,110 140,158" class="body-fill"/>
+              <circle cx="96" cy="180" r="52" class="body-fill"/>
+              <g stroke="#33302c" stroke-width="4.5" stroke-linecap="round" fill="none">
+                <path d="M64 182 Q75 169 86 182"/>
+                <path d="M106 182 Q117 169 128 182"/>
+              </g>
+              <path d="M90 192 Q96 187 102 192 Q99 199 96 199 Q93 199 90 192" fill="#e2604f"/>
+              <g stroke="#33302c" stroke-width="3.4" stroke-linecap="round" fill="none">
+                <path d="M96 199 Q89 207 80 203"/>
+                <path d="M96 199 Q103 207 112 203"/>
+              </g>
+            </g>
+            <!-- ヒントの やじるし -->
+            <g id="hintArrow" class="hint-arrow">
+              <path class="hpath" d="M120 128 C 180 104 260 104 322 132" fill="none" stroke="#f2b63c" stroke-width="7" stroke-linecap="round"/>
+              <polygon points="322,118 344,140 314,146" fill="#f2b63c"/>
+            </g>
+          </svg>
+          <div class="fx-layer" id="fxLayer"></div>
+        </div>
+
+        <!-- スタート -->
+        <div class="overlay" id="startScreen">
+          <div class="card">
+            <h1>ねこを なでる</h1>
+            <p class="sub">ゆっくり なでて あげよう</p>
+            <div class="mode-btns">
+              <button class="btn" id="btnNormal" type="button">ふつう</button>
+              <button class="btn hard" id="btnHard" type="button">むずかしい</button>
+            </div>
+            <div class="best-lines">
+              <div>ふつう の きろく　<b id="bestNormal">ー</b></div>
+              <div>むずかしい の きろく　<b id="bestHard">ー</b></div>
+            </div>
+          </div>
+        </div>
+
+        <!-- けっか -->
+        <div class="overlay hidden" id="resultScreen">
+          <div class="card">
+            <div class="stars" id="stars"></div>
+            <div class="result-rows">
+              <div>じかん　<b id="resTime">0</b> びょう</div>
+              <div id="resSurpriseRow">びっくり　<b id="resSurprise">0</b> かい</div>
+              <div class="newbest hidden" id="resNewBest">きろく こうしん！</div>
+            </div>
+            <div class="mode-btns">
+              <button class="btn" id="btnAgain" type="button">もういちど</button>
+              <button class="btn sub-btn" id="btnTitle" type="button">タイトル</button>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <!-- ほごしゃの かたへ -->
+      <section class="parents">
+        <h2>保護者の方へ（教育的観点）</h2>
+        <p><b>力加減と優しさを学ぶ：</b>ゆっくりなでると猫が喜び、速すぎると驚いてしまう体験を通して、「相手に合わせた力加減・速さ」を体で覚えます。罰はなく、機嫌が減ることもないので、安心して試行錯誤できます。</p>
+        <p><b>相手の反応を読む力：</b>なでる場所によって反応が変わります（あごの下は大喜び、しっぽは少し苦手）。表情やしぐさの変化を見て「どこが好きかな？」と考えることが、他者の気持ちを想像する力につながります。</p>
+        <p><b>動物との関わり：</b>実際の猫と触れ合うときも、急な動きを避け、相手の様子を見ながら優しく触れることが大切です。この遊びは、その入口として楽しめます。「むずかしい」では猫ごとに好きな場所や適した速さが違い、相手に合わせて工夫する力が育ちます。</p>
+      </section>
+    </div>
+
+    <script>
+    (function () {
+      "use strict";
+
+      // ===== せってい =====
+      // むずかしい の ほし きじゅん: ほし3 = 120びょう いない かつ びっくり 3かい いない
+      //                              ほし2 = 240びょう いない かつ びっくり 8かい いない
+      // ふつう の ほし きじゅん:     ほし3 = 90びょう いない かつ びっくり 0かい
+      //                              ほし2 = 180びょう いない かつ びっくり 3かい いない
+      var ZONE_FACTOR = { chin: 0.060, head: 0.055, back: 0.050, tail: 0.012 };
+      var CATS = {
+        mike: { fav: "chin", maxSpeed: 320, body: "#f3ead9", belly: "#fdf6e9", stroke: "#e2d3b8",
+                patches: true, stripes: false, headPatch: "#e08a3c" },
+        tora: { fav: "back", maxSpeed: 580, body: "#dfa05e", belly: "#f3cf9e", stroke: "#c9853f",
+                patches: false, stripes: true, headPatch: null },
+        kuro: { fav: "head", maxSpeed: 440, body: "#55555f", belly: "#7a7a85", stroke: "#43434c",
+                patches: false, stripes: false, headPatch: null }
+      };
+      var HARD_ORDER = ["mike", "tora", "kuro"];
+
+      // ===== じょうたい =====
+      var mode = "normal";
+      var playing = false;
+      var finished = false;
+      var catIndex = 0;
+      var cat = CATS.mike;
+      var gauge = 0;
+      var surprises = 0;
+      var startTime = null;
+      var elapsed = 0;
+      var stroking = false;
+      var lastX = 0, lastY = 0, lastT = 0, smoothSpeed = 0;
+      var startleUntil = 0;
+      var faceTimer = null;
+      var lastAction = Date.now();
+      var lastHeart = 0;
+      var tailTime = 0;
+      var reducedMotion = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+
+      // ===== DOM =====
+      function $(id) { return document.getElementById(id); }
+      var board = $("board"), fx = $("fxLayer");
+      var gaugeFill = $("gaugeFill"), gaugeNum = $("gaugeNum");
+      var timeNum = $("timeNum"), msg = $("msg");
+      var catStat = $("catStat"), catNum = $("catNum");
+      var surpriseStat = $("surpriseStat"), surpriseNum = $("surpriseNum");
+
+      // ===== ベスト きろく（localStorage、だめなら そのば かぎり） =====
+      var memBest = {};
+      function bestKey(m) { return "neko-naderu-best-v1-" + m; }
+      function loadBest(m) {
+        if (memBest[m]) return memBest[m];
+        try {
+          var raw = localStorage.getItem(bestKey(m));
+          if (raw) { memBest[m] = JSON.parse(raw); return memBest[m]; }
+        } catch (e) {}
+        return null;
+      }
+      function saveBest(m, rec) {
+        memBest[m] = rec;
+        try { localStorage.setItem(bestKey(m), JSON.stringify(rec)); } catch (e) {}
+      }
+      function isBetter(a, b) {
+        if (!b) return true;
+        if (a.time !== b.time) return a.time < b.time;
+        return a.surprises < b.surprises;
+      }
+      function showBests() {
+        var bn = loadBest("normal"), bh = loadBest("hard");
+        $("bestNormal").textContent = bn ? bn.time + " びょう" : "ー";
+        $("bestHard").textContent = bh ? bh.time + " びょう" : "ー";
+      }
+
+      // ===== おと (Web Audio) =====
+      var AC = null, purr = null;
+      function ensureAudio() {
+        if (!AC) {
+          try { AC = new (window.AudioContext || window.webkitAudioContext)(); } catch (e) { AC = null; }
+        }
+        if (AC && AC.state === "suspended") { AC.resume(); }
+      }
+      function startPurr() {
+        if (!AC || purr) return;
+        try {
+          var o = AC.createOscillator(); o.type = "sine"; o.frequency.value = 52;
+          var o2 = AC.createOscillator(); o2.type = "triangle"; o2.frequency.value = 104;
+          var f = AC.createBiquadFilter(); f.type = "lowpass"; f.frequency.value = 320;
+          var g = AC.createGain(); g.gain.value = 0.06;
+          var lfo = AC.createOscillator(); lfo.frequency.value = 23;
+          var lg = AC.createGain(); lg.gain.value = 0.045;
+          lfo.connect(lg); lg.connect(g.gain);
+          o.connect(f); o2.connect(f); f.connect(g); g.connect(AC.destination);
+          o.start(); o2.start(); lfo.start();
+          purr = { o: o, o2: o2, lfo: lfo, g: g };
+        } catch (e) { purr = null; }
+      }
+      function stopPurr() {
+        if (!purr || !AC) { purr = null; return; }
+        var p = purr; purr = null;
+        try {
+          p.g.gain.setTargetAtTime(0.0001, AC.currentTime, 0.06);
+          setTimeout(function () { try { p.o.stop(); p.o2.stop(); p.lfo.stop(); } catch (e) {} }, 250);
+        } catch (e) {}
+      }
+      function tone(freqA, freqB, dur, type, vol, when) {
+        if (!AC) return;
+        try {
+          var t = AC.currentTime + (when || 0);
+          var o = AC.createOscillator(); o.type = type || "sine";
+          o.frequency.setValueAtTime(freqA, t);
+          if (freqB) o.frequency.exponentialRampToValueAtTime(freqB, t + dur);
+          var g = AC.createGain();
+          g.gain.setValueAtTime(0.0001, t);
+          g.gain.exponentialRampToValueAtTime(vol, t + 0.03);
+          g.gain.exponentialRampToValueAtTime(0.0001, t + dur);
+          o.connect(g); g.connect(AC.destination);
+          o.start(t); o.stop(t + dur + 0.05);
+        } catch (e) {}
+      }
+      function meow() { tone(560, 920, 0.22, "sine", 0.10); tone(840, 1180, 0.18, "sine", 0.05, 0.03); }
+      function chirp() { tone(980, 1320, 0.12, "sine", 0.07); }
+      function startleSound() { tone(220, 110, 0.18, "sawtooth", 0.05); }
+      function fanfare() {
+        var notes = [523, 659, 784, 1047];
+        for (var i = 0; i < notes.length; i++) tone(notes[i], null, 0.24, "triangle", 0.11, i * 0.13);
+        tone(1319, null, 0.4, "triangle", 0.10, 0.55);
+      }
+
+      // ===== ねこの みため =====
+      function setFace(name) {
+        var groups = { open: "eyesOpen", happy: "eyesHappy", surprise: "eyesSurprise", annoyed: "eyesAnnoyed" };
+        for (var k in groups) $(groups[k]).classList.toggle("hidden", k !== name);
+        $("mouthNormal").classList.toggle("hidden", name === "surprise" || name === "annoyed");
+        $("mouthO").classList.toggle("hidden", name !== "surprise");
+        $("mouthFlat").classList.toggle("hidden", name !== "annoyed");
+      }
+      function faceFor(ms, then) {
+        if (faceTimer) clearTimeout(faceTimer);
+        faceTimer = setTimeout(function () { if (playing && !finished) setFace(then || "open"); }, ms);
+      }
+      function applyCat(key) {
+        cat = CATS[key];
+        var fills = document.querySelectorAll(".body-fill");
+        for (var i = 0; i < fills.length; i++) fills[i].setAttribute("fill", cat.body);
+        var strokes = document.querySelectorAll(".body-stroke");
+        for (var j = 0; j < strokes.length; j++) strokes[j].setAttribute("stroke", cat.stroke);
+        var bellies = document.querySelectorAll(".belly-fill");
+        for (var b = 0; b < bellies.length; b++) bellies[b].setAttribute("fill", cat.belly);
+        $("patches").classList.toggle("hidden", !cat.patches);
+        $("stripes").classList.toggle("hidden", !cat.stripes);
+        var hp = $("headPatch");
+        if (cat.headPatch) { hp.classList.remove("hidden"); hp.setAttribute("fill", cat.headPatch); }
+        else hp.classList.add("hidden");
+        $("catBelly").classList.add("hidden");
+        $("catNormal").classList.remove("hidden");
+        setFace("open");
+      }
+
+      // ===== ゲージ・ひょうじ =====
+      function drawGauge() {
+        var p = Math.max(0, Math.min(100, Math.round(gauge)));
+        gaugeFill.style.width = p + "%";
+        gaugeNum.textContent = p;
+      }
+      function setMsg(t) { msg.textContent = t; }
+
+      // ===== ハート・かみふぶき =====
+      var HEART_SVG = '<svg viewBox="0 0 24 24" width="22" height="22"><path d="M12 21s-7.6-5-10.1-9.4C.3 8.5 2.2 5 5.7 5c2 0 3.4 1.1 4.3 2.4h4C14.9 6.1 16.3 5 18.3 5c3.5 0 5.4 3.5 3.8 6.6C19.6 16 12 21 12 21z" fill="#e2604f"/></svg>';
+      function spawnHeart(clientX, clientY) {
+        var r = board.getBoundingClientRect();
+        var d = document.createElement("div");
+        d.className = "heart-float";
+        d.style.left = (clientX - r.left) + "px";
+        d.style.top = (clientY - r.top) + "px";
+        d.innerHTML = HEART_SVG;
+        fx.appendChild(d);
+        setTimeout(function () { d.remove(); }, 1050);
+      }
+      function confetti() {
+        if (reducedMotion) return;
+        var colors = ["#e2604f", "#f2b63c", "#2f9e77", "#5b8dd9", "#f28bb4"];
+        for (var i = 0; i < 42; i++) {
+          var d = document.createElement("div");
+          d.className = "confetti-piece";
+          var w = 6 + Math.random() * 7;
+          d.style.width = w + "px";
+          d.style.height = (w * 0.6 + 4) + "px";
+          d.style.left = (Math.random() * 100) + "%";
+          d.style.background = colors[i % colors.length];
+          d.style.animationDuration = (1.4 + Math.random() * 1.3) + "s";
+          d.style.animationDelay = (Math.random() * 0.35) + "s";
+          fx.appendChild(d);
+          (function (el) { setTimeout(function () { el.remove(); }, 3400); })(d);
+        }
+      }
+
+      // ===== ゾーン はんてい（SVGざひょう） =====
+      function inEllipse(x, y, cx, cy, rx, ry) {
+        var dx = (x - cx) / rx, dy = (y - cy) / ry;
+        return dx * dx + dy * dy <= 1;
+      }
+      function zoneAt(x, y) {
+        if (inEllipse(x, y, 106, 214, 42, 27)) return "chin";
+        if (inEllipse(x, y, 100, 162, 60, 58)) return "head";
+        if (inEllipse(x, y, 336, 214, 58, 44)) return "tail";
+        if (inEllipse(x, y, 215, 212, 128, 66)) return "back";
+        return null;
+      }
+      function toSvg(clientX, clientY) {
+        var r = board.getBoundingClientRect();
+        return { x: (clientX - r.left) / r.width * 400, y: (clientY - r.top) / r.height * 320 };
+      }
+
+      // ===== なでる しょり =====
+      function startTimerIfNeeded() {
+        if (startTime === null) startTime = Date.now();
+      }
+      function doStartle(now) {
+        surprises++;
+        surpriseNum.textContent = surprises;
+        startleUntil = now + 1300;
+        setFace("surprise");
+        faceFor(900, "open");
+        setMsg("びっくり！");
+        startleSound();
+        stopPurr();
+        $("catNormal").classList.remove("purring");
+      }
+      function addGain(zone, dist, speed, clientX, clientY, now) {
+        if (!playing || finished) return;
+        if (now < startleUntil) return;
+        var eff = 1;
+        if (speed > cat.maxSpeed * 1.7) { doStartle(now); return; }
+        if (speed > cat.maxSpeed) eff = 0.45;
+        var factor = ZONE_FACTOR[zone] * (zone === cat.fav ? 1.8 : 1) * eff;
+        gauge += dist * factor;
+        startTimerIfNeeded();
+        lastAction = now;
+        if (zone === "tail") {
+          tailTime += dist;
+          $("tailGroup").classList.add("tail-wag");
+          setFace("annoyed");
+          faceFor(650, "open");
+          setMsg("しっぽは そっと…");
+          if (tailTime > 260) { tailTime = 0; }
+        } else {
+          $("tailGroup").classList.remove("tail-wag");
+          setFace("happy");
+          faceFor(500, "open");
+          $("catNormal").classList.add("purring");
+          if (zone === cat.fav) setMsg("そこ すき！");
+          else if (zone === "chin") setMsg("うれしい！");
+          else setMsg("ごろごろ…");
+          if (now - lastHeart > 110) {
+            lastHeart = now;
+            spawnHeart(clientX, clientY);
+            if (zone === cat.fav && Math.random() < 0.3) chirp();
+          }
+        }
+        drawGauge();
+        if (gauge >= 100) completeCat();
+      }
+
+      function onDown(e) {
+        if (!playing || finished) return;
+        ensureAudio();
+        stroking = true;
+        var p = toSvg(e.clientX, e.clientY);
+        lastX = p.x; lastY = p.y; lastT = e.timeStamp; smoothSpeed = 0;
+        lastAction = Date.now();
+        $("hintArrow").classList.remove("show");
+        try { board.setPointerCapture(e.pointerId); } catch (err) {}
+        e.preventDefault();
+      }
+      function onMove(e) {
+        if (!stroking || !playing || finished) return;
+        var p = toSvg(e.clientX, e.clientY);
+        var dt = e.timeStamp - lastT;
+        var dx = p.x - lastX, dy = p.y - lastY;
+        var dist = Math.sqrt(dx * dx + dy * dy);
+        if (dt > 0 && dist > 0.5) {
+          var inst = dist / dt * 1000;
+          smoothSpeed = smoothSpeed * 0.45 + inst * 0.55;
+          var zone = zoneAt(p.x, p.y);
+          if (zone) {
+            addGain(zone, dist, smoothSpeed, e.clientX, e.clientY, Date.now());
+            if (zone !== "tail" && Date.now() >= startleUntil) startPurr();
+          }
+          lastX = p.x; lastY = p.y; lastT = e.timeStamp;
+        }
+      }
+      function onUp() {
+        stroking = false;
+        stopPurr();
+        $("catNormal").classList.remove("purring");
+        $("tailGroup").classList.remove("tail-wag");
+      }
+      board.addEventListener("pointerdown", onDown);
+      board.addEventListener("pointermove", onMove);
+      board.addEventListener("pointerup", onUp);
+      board.addEventListener("pointercancel", onUp);
+
+      // キーボードでも なでられる（やじるし キー = せなかを ゆっくり なでる）
+      board.addEventListener("keydown", function (e) {
+        if (!playing || finished) return;
+        if (e.key.indexOf("Arrow") === 0) {
+          e.preventDefault();
+          ensureAudio();
+          var r = board.getBoundingClientRect();
+          addGain("back", 26, cat.maxSpeed * 0.6, r.left + r.width * (0.35 + Math.random() * 0.3), r.top + r.height * 0.45, Date.now());
+          lastAction = Date.now();
+          $("hintArrow").classList.remove("show");
+        }
+      });
+
+      // ===== すすむ・かんせい =====
+      function completeCat() {
+        stopPurr();
+        onUpVisualOnly();
+        meow();
+        if (mode === "hard" && catIndex < HARD_ORDER.length - 1) {
+          catIndex++;
+          catNum.textContent = catIndex + 1;
+          gauge = 0;
+          drawGauge();
+          applyCat(HARD_ORDER[catIndex]);
+          setMsg("つぎの ねこ！");
+          lastAction = Date.now();
+          return;
+        }
+        finishGame();
+      }
+      function onUpVisualOnly() {
+        stroking = false;
+        $("catNormal").classList.remove("purring");
+        $("tailGroup").classList.remove("tail-wag");
+      }
+      function starsFor(m, time, sur) {
+        if (m === "hard") {
+          if (time <= 120 && sur <= 3) return 3;
+          if (time <= 240 && sur <= 8) return 2;
+          return 1;
+        }
+        if (time <= 90 && sur === 0) return 3;
+        if (time <= 180 && sur <= 3) return 2;
+        return 1;
+      }
+      function finishGame() {
+        finished = true;
+        elapsed = startTime ? Math.round((Date.now() - startTime) / 1000) : 0;
+        $("catNormal").classList.add("hidden");
+        $("catBelly").classList.remove("hidden");
+        setMsg("やったね！");
+        fanfare();
+        confetti();
+        var rec = { time: elapsed, surprises: surprises };
+        var prev = loadBest(mode);
+        var updated = isBetter(rec, prev);
+        if (updated) saveBest(mode, rec);
+        showBests();
+        var st = starsFor(mode, elapsed, surprises);
+        var starHtml = "";
+        for (var i = 1; i <= 3; i++) starHtml += i <= st ? "★" : '<span class="off">★</span>';
+        $("stars").innerHTML = starHtml;
+        $("resTime").textContent = elapsed;
+        $("resSurprise").textContent = surprises;
+        $("resNewBest").classList.toggle("hidden", !updated);
+        setTimeout(function () { $("resultScreen").classList.remove("hidden"); }, reducedMotion ? 200 : 950);
+      }
+
+      // ===== ゲーム かいし =====
+      function startGame(m) {
+        ensureAudio();
+        mode = m;
+        playing = true;
+        finished = false;
+        catIndex = 0;
+        gauge = 0;
+        surprises = 0;
+        startTime = null;
+        elapsed = 0;
+        tailTime = 0;
+        startleUntil = 0;
+        surpriseNum.textContent = "0";
+        timeNum.textContent = "0";
+        catNum.textContent = "1";
+        catStat.classList.toggle("hidden", m !== "hard");
+        surpriseStat.classList.toggle("hidden", m !== "hard");
+        applyCat(m === "hard" ? HARD_ORDER[0] : "mike");
+        drawGauge();
+        setMsg(m === "hard" ? "ねこは 3ひき" : "ゆっくり なでてね");
+        lastAction = Date.now();
+        $("startScreen").classList.add("hidden");
+        $("resultScreen").classList.add("hidden");
+        board.focus();
+      }
+      $("btnNormal").addEventListener("click", function () { startGame("normal"); });
+      $("btnHard").addEventListener("click", function () { startGame("hard"); });
+      $("btnAgain").addEventListener("click", function () { startGame(mode); });
+      $("btnTitle").addEventListener("click", function () {
+        playing = false; finished = false;
+        $("resultScreen").classList.add("hidden");
+        $("startScreen").classList.remove("hidden");
+        catStat.classList.add("hidden");
+        surpriseStat.classList.add("hidden");
+        applyCat("mike");
+        gauge = 0; drawGauge();
+        timeNum.textContent = "0";
+        setMsg("");
+        showBests();
+      });
+
+      // ===== ループ（じかん・ヒント・ごろごろ ていし） =====
+      var lastMoveStamp = 0;
+      board.addEventListener("pointermove", function () { lastMoveStamp = Date.now(); });
+      setInterval(function () {
+        var now = Date.now();
+        if (playing && !finished) {
+          if (startTime !== null) {
+            timeNum.textContent = Math.round((now - startTime) / 1000);
+          }
+          if (now - lastAction > 7000) $("hintArrow").classList.add("show");
+          // ゆびを とめたら ごろごろも とまる
+          if (stroking && now - lastMoveStamp > 300) {
+            stopPurr();
+            $("catNormal").classList.remove("purring");
+          }
+        }
+      }, 200);
+
+      showBests();
+      drawGauge();
+    })();
+    </script>
+  </body>
+</html>
