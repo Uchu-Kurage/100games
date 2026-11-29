@@ -19,6 +19,7 @@
         --accent-dark: #c94e30;
         --gold: #ffc21f;
         --btn-sub: #fff6e0;
+        --water: #4aa3e8;
         --shadow: rgba(63, 94, 44, 0.18);
         --overlay: rgba(38, 54, 28, 0.45);
       }
@@ -50,7 +51,7 @@
       button { font-family: inherit; cursor: pointer; }
       button:focus-visible { outline: 3px solid var(--gold); outline-offset: 2px; }
 
-      /* ---------- じょうぶん（スタート画面） ---------- */
+      /* ---------- スタート画面 ---------- */
       #startScreen { text-align: center; padding-top: 10px; }
       #startScreen h1 {
         font-size: 40px; margin: 6px 0 2px; letter-spacing: 0.04em; font-weight: 800;
@@ -102,14 +103,15 @@
           radial-gradient(circle at 62% 86%, rgba(0,0,0,0.06) 0 6px, transparent 7px),
           linear-gradient(180deg, var(--grass) 0%, var(--grass-dark) 100%);
         border-radius: 22px;
-        padding: 16px 10px 20px;
+        padding: 16px 10px 14px;
         box-shadow: inset 0 0 0 3px rgba(0,0,0,0.05), 0 10px 22px var(--shadow);
         display: flex; flex-wrap: wrap; justify-content: center; align-content: flex-start;
-        gap: 6px 2px;
+        gap: 10px 2px;
       }
       .plant {
         position: relative; border: none; background: transparent; padding: 2px;
         border-radius: 18px; line-height: 0;
+        touch-action: none; user-select: none; -webkit-user-select: none; -webkit-touch-callout: none;
       }
       .plant.n5 { width: 31%; }
       .plant.n8 { width: 23.5%; }
@@ -122,6 +124,35 @@
         0%, 100% { box-shadow: 0 0 0 3px rgba(255,194,31,0.55), 0 0 10px 2px rgba(255,194,31,0.35); }
         50% { box-shadow: 0 0 0 4px var(--gold), 0 0 22px 8px rgba(255,194,31,0.65); }
       }
+
+      /* みずゲージ（いろのついた たい が「ちょうどいい」りょう） */
+      .gauge {
+        position: relative; display: block; height: 13px; margin: 5px 5px 3px;
+        background: rgba(255,255,255,0.6); border-radius: 999px; overflow: hidden;
+        box-shadow: inset 0 0 0 2px rgba(0,0,0,0.10);
+      }
+      @media (prefers-color-scheme: dark) { .gauge { background: rgba(0,0,0,0.35); } }
+      .gauge .band {
+        position: absolute; top: 0; bottom: 0;
+        background: var(--gold);
+        box-shadow: inset 0 0 0 2px rgba(160,110,0,0.45);
+      }
+      .gauge .fill {
+        position: absolute; left: 0; top: 0; bottom: 0; width: 0%;
+        background: var(--water); opacity: 0.85; border-radius: 999px;
+      }
+      .gauge.inband .fill { background: #43a047; }
+      .gauge.over .fill { background: var(--accent); }
+      .plant.bloomed .gauge { visibility: hidden; }
+
+      /* みずたまり（いきすぎたとき） */
+      .puddle {
+        position: absolute; left: 50%; bottom: 20px; width: 74%; height: 16px;
+        transform: translateX(-50%); border-radius: 50%;
+        background: radial-gradient(ellipse at center, rgba(120,190,245,0.95) 0%, rgba(74,163,232,0.75) 60%, rgba(74,163,232,0) 100%);
+        opacity: 0; transition: opacity 0.3s ease; pointer-events: none;
+      }
+      .plant.draining .puddle { opacity: 1; }
 
       /* みずやりの えんしゅつ */
       .fx { position: absolute; inset: 0; pointer-events: none; opacity: 0; }
@@ -137,7 +168,7 @@
         width: 6px; height: 10px; border-radius: 50%;
         background: #4aa3e8; opacity: 0;
       }
-      .fx.on .drop { animation: fall 0.55s ease-in forwards; }
+      .fx.on .drop { animation: fall 0.55s ease-in infinite; }
       .fx .drop.d2 { left: calc(50% - 16px); animation-delay: 0.09s !important; }
       .fx .drop.d3 { left: calc(50% - 20px); animation-delay: 0.18s !important; top: 26px; }
       .fx .drop.d4 { left: calc(50% - 12px); animation-delay: 0.26s !important; }
@@ -209,7 +240,7 @@
       <section id="startScreen">
         <h1>にわの みずやり</h1>
         <div class="start-flowers" id="startFlowers" aria-hidden="true"></div>
-        <p class="howto">めを おすと みずが かかるよ。<br />はなが さくまで そだてよう。</p>
+        <p class="howto">めを おしつづけると みずが でるよ。<br />いろの ついた ところで とめると はなが さくよ。</p>
         <button type="button" class="mode-btn" id="modeNormal">
           <span class="mode-name">ふつう</span>
           <span class="mode-best" id="bestNormal">きろく： まだ ない</span>
@@ -238,6 +269,7 @@
           <p class="cheer">やったね！</p>
           <div id="resultStars" aria-label="ほし"></div>
           <p class="result-line"><span id="resultTime">0</span> <small>びょう</small></p>
+          <p class="result-line"><small>ぴったり</small> <span id="resultPrec">0</span><small>％</small></p>
           <p class="result-line"><small>むだ</small> <span id="resultWaste">0</span> <small>かい</small></p>
           <p id="newRecord"></p>
           <div class="result-btns">
@@ -252,13 +284,14 @@
       <!-- 保護者の方へ -->
       <section id="parents">
         <h2>保護者の方へ</h2>
-        <p>この遊びは、庭や植木鉢の植物に水をやる日常の動作を題材にしています。芽を押すとじょうろから水がかかり、土の色が濃く湿って、芽が葉になり、やがて花が咲きます。「水をやる→育つ→咲く」という短い因果の流れを、目で見える変化で体験できるようにしました。</p>
+        <p>この遊びは、庭や植木鉢の植物に水をやる日常の動作を題材にしています。株を押し続けている間だけじょうろから水が出て、水の量を表すゲージがたまっていきます。各株には「ちょうどいい量」の帯があり、帯の中で手を離すと花が咲きます。足りなければ継ぎ足しができ、行き過ぎると水たまりができますが、少し待つと水が引いて、また挑戦できます。</p>
         <ul>
-          <li><strong>世話をする心</strong>：生き物に水をあげて育てる体験を通して、身近な植物を大切にする気持ちを育みます。</li>
-          <li><strong>成長の観察</strong>：芽・葉・つぼみ・花と少しずつ姿が変わる様子に気づき、変化を見守る楽しさを味わえます。</li>
-          <li><strong>因果の理解</strong>：自分の行動（水をやること）が結果（花が咲くこと）につながることを、繰り返し確かめられます。</li>
+          <li><strong>量の加減</strong>：押し続ける長さで水の量が変わるので、「どれくらい注げばちょうどいいか」を指先の感覚と目で覚えていきます。</li>
+          <li><strong>見て止める判断</strong>：帯の位置と幅は株ごとに少しずつ違います。たまっていく量を見ながら、止めるタイミングを自分で判断します。</li>
+          <li><strong>失敗から学ぶ</strong>：水が多すぎても罰はありません。水たまりが引くのを待つ間に「次は少し早めに止めよう」と振り返る経験ができます。</li>
+          <li><strong>世話をする心</strong>：水をあげて育てる体験を通して、身近な植物を大切にする気持ちを育みます。</li>
         </ul>
-        <p>制限時間はなく、咲き終わった花を押しても罰はありません。「むずかしい」では株数が増え、3回の水やりで咲く花も混ざります。かかった時間と「むだな水やり」の回数で星ランクが決まり、モード別のベスト記録が残るので、大人の方も一緒に記録へ挑戦できます。</p>
+        <p>制限時間はなく、「ふつう」は帯が広く、行き過ぎても花が咲くやさしい設定です。「むずかしい」は帯が狭くなり、かかった時間と水たまりの回数に加えて、帯の中心にどれだけ近く止められたか（ぴったり度）も星ランクに入ります。モード別のベスト記録が残るので、大人の方も一緒に記録へ挑戦できます。</p>
       </section>
     </main>
 
@@ -266,28 +299,35 @@
       'use strict';
 
       /* =========================================================
+         あそびかた: 株を押し続けている間だけ水が出てゲージがたまる。
+         ゲージの色のついた帯の中で離すと花が咲く。足りなければ継ぎ足し可。
+         行き過ぎると水たまりができて「むだ」として数えるが、
+         少し待つと水が引いて再挑戦できる（罰ではない）。
+
          星ランクの基準（ここに明記）
-         ふつう    : 星3 = 45秒以内 かつ むだ2回以内
-                     星2 = 90秒以内 かつ むだ6回以内、それ以外は星1
-         むずかしい: 星3 = 90秒以内 かつ むだ4回以内
-                     星2 = 180秒以内 かつ むだ10回以内、それ以外は星1
-         「むだ」= 咲き終わった植物へのタップ回数
+         ふつう    : 星3 = 45秒以内 / 星2 = 90秒以内、それ以外は星1
+                     （帯は広く、行き過ぎても花は咲き、「むだ」は数えない）
+         むずかしい: 星3 = 90秒以内 かつ むだ4回以内 かつ ぴったり度の平均0.50以上
+                     星2 = 180秒以内 かつ むだ10回以内 かつ ぴったり度の平均0.25以上
+                     それ以外は星1
+         ぴったり度 = 帯の中心にどれだけ近く止められたか（1 = 中心ぴったり、0 = 帯のはし）
+         「むだ」= むずかしいで帯を超えて水たまりができた回数
          ベスト記録 = 最速タイム（同タイムなら むだ が少ない方）
          ========================================================= */
       var MODES = {
         normal: {
-          label: 'ふつう', count: 5,
-          needsPool: [2, 2, 2, 2, 2],
-          star3: { t: 45, w: 2 }, star2: { t: 90, w: 6 },
+          label: 'ふつう', count: 5, bandWidth: 36,
+          star3: { t: 45 }, star2: { t: 90 },
           key: 'niwa-mizuyari-best-v1-normal'
         },
         hard: {
-          label: 'むずかしい', count: 8,
-          needsPool: [2, 3, 2, 3, 2, 3, 2, 3],
-          star3: { t: 90, w: 4 }, star2: { t: 180, w: 10 },
+          label: 'むずかしい', count: 8, bandWidth: 16,
+          star3: { t: 90, w: 4, prec: 0.50 }, star2: { t: 180, w: 10, prec: 0.25 },
           key: 'niwa-mizuyari-best-v1-hard'
         }
       };
+      var FILL_RATE = 42;   /* 1秒で たまる量（100で いっぱい） */
+      var DRAIN_RATE = 55;  /* 水たまりが 引く速さ */
 
       /* 花の種類（色と形）。植物ごとに割り当てる */
       var FLOWERS = [
@@ -411,30 +451,45 @@
         o.connect(g); g.connect(master);
         o.start(t); o.stop(t + dur + 0.05);
       }
-      function waterSound() {
-        if (!actx) return;
-        var dur = 0.55, len = Math.floor(actx.sampleRate * dur);
-        var buf = actx.createBuffer(1, len, actx.sampleRate);
-        var d = buf.getChannelData(0), i;
-        for (i = 0; i < len; i++) d[i] = Math.random() * 2 - 1;
-        var src = actx.createBufferSource(); src.buffer = buf;
+      /* 注いでいる間の水の音（ループ） */
+      var waterSrc = null, waterGain = null, noiseBuf = null;
+      function startWaterSound() {
+        if (!actx || waterSrc) return;
+        if (!noiseBuf) {
+          var len = Math.floor(actx.sampleRate * 1);
+          noiseBuf = actx.createBuffer(1, len, actx.sampleRate);
+          var d = noiseBuf.getChannelData(0), i;
+          for (i = 0; i < len; i++) d[i] = Math.random() * 2 - 1;
+        }
+        var src = actx.createBufferSource(); src.buffer = noiseBuf; src.loop = true;
         var f = actx.createBiquadFilter(); f.type = 'bandpass'; f.Q.value = 0.7;
         f.frequency.setValueAtTime(1500, actx.currentTime);
-        f.frequency.linearRampToValueAtTime(2300, actx.currentTime + dur);
+        f.frequency.linearRampToValueAtTime(2300, actx.currentTime + 2.2);
         var g = actx.createGain();
         g.gain.setValueAtTime(0.0001, actx.currentTime);
-        g.gain.exponentialRampToValueAtTime(0.11, actx.currentTime + 0.07);
-        g.gain.exponentialRampToValueAtTime(0.0001, actx.currentTime + dur);
+        g.gain.exponentialRampToValueAtTime(0.11, actx.currentTime + 0.08);
         src.connect(f); f.connect(g); g.connect(master);
-        src.start(); src.stop(actx.currentTime + dur);
+        src.start();
+        waterSrc = src; waterGain = g;
       }
-      function growSound() { tone(392, 0, 0.1, 'sine', 0.1); tone(587.33, 0.07, 0.14, 'sine', 0.1); }
+      function stopWaterSound() {
+        if (!waterSrc || !actx) { waterSrc = null; waterGain = null; return; }
+        var src = waterSrc, g = waterGain;
+        waterSrc = null; waterGain = null;
+        try {
+          g.gain.cancelScheduledValues(actx.currentTime);
+          g.gain.setValueAtTime(Math.max(g.gain.value, 0.0001), actx.currentTime);
+          g.gain.exponentialRampToValueAtTime(0.0001, actx.currentTime + 0.09);
+          src.stop(actx.currentTime + 0.12);
+        } catch (e) { /* すでに止まっている */ }
+      }
+      function underSound() { tone(440, 0, 0.08, 'sine', 0.06); }
+      function overSound() { tone(262, 0, 0.14, 'sine', 0.08); tone(175, 0.1, 0.2, 'sine', 0.08); }
       function bloomSound(n) {
         var f = BLOOM_SCALE[Math.min(n, BLOOM_SCALE.length - 1)];
         tone(f, 0, 0.22, 'triangle', 0.16);
         tone(f * 1.5, 0.09, 0.3, 'triangle', 0.13);
       }
-      function wastedSound() { tone(196, 0, 0.09, 'sine', 0.05); }
       function fanfare() {
         var notes = [523.25, 659.25, 783.99, 1046.5];
         var i;
@@ -462,10 +517,15 @@
         for (i = 0; i < 3; i++) s += (i < n ? '★' : '☆');
         return s;
       }
-      function starsFor(modeKey, secs, waste) {
+      function starsFor(modeKey, secs, waste, prec) {
         var m = MODES[modeKey];
-        if (secs <= m.star3.t && waste <= m.star3.w) return 3;
-        if (secs <= m.star2.t && waste <= m.star2.w) return 2;
+        if (modeKey === 'normal') {
+          if (secs <= m.star3.t) return 3;
+          if (secs <= m.star2.t) return 2;
+          return 1;
+        }
+        if (secs <= m.star3.t && waste <= m.star3.w && prec >= m.star3.prec) return 3;
+        if (secs <= m.star2.t && waste <= m.star2.w && prec >= m.star2.prec) return 2;
         return 1;
       }
       function refreshBestLabels() {
@@ -479,9 +539,10 @@
       /* ---------------- ゲームの状態 ---------------- */
       var state = 'start'; // 'start' | 'playing' | 'result'
       var modeKey = 'normal';
-      var plants = []; // {flower, needs, watered, bloomed, btn, artWrap}
+      var plants = []; // {flower, level, bandLo, bandHi, center, prec, bloomed, draining, btn, artWrap, gaugeFill, gaugeEl, fxEl, _stage, _wet}
       var bloomedCount = 0, wasteCount = 0;
       var startTime = null, hintTimer = null, praiseTimer = null;
+      var holding = null, rafId = null, lastTs = null;
       var reducedMotion = window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches;
 
       var $ = function (id) { return document.getElementById(id); };
@@ -495,22 +556,38 @@
         }
         return a;
       }
+      function clamp(v, lo, hi) { return Math.max(lo, Math.min(hi, v)); }
 
-      /* 見た目の段階: 水やり回数 → 0め 1はっぱ (2つぼみ) 3はな */
+      /* 見た目の段階: 量 0→め / 帯より手前→はっぱ / 帯に届いた→つぼみ / 咲いた→はな */
       function stageOf(p) {
         if (p.bloomed) return 3;
-        if (p.needs === 3 && p.watered === 2) return 2;
-        return p.watered; // 0→め, 1→はっぱ
+        if (p.level <= 0) return 0;
+        if (p.level < p.bandLo) return 1;
+        return 2;
       }
       function renderPlant(p, pop) {
         var st = stageOf(p);
-        p.artWrap.innerHTML = plantSVG(p.flower, st, p.watered > 0);
+        var wet = p.level > 0;
+        if (pop || st !== p._stage || wet !== p._wet) {
+          p.artWrap.innerHTML = plantSVG(p.flower, st, wet);
+          p._stage = st; p._wet = wet;
+        }
         if (pop && !reducedMotion) {
           p.artWrap.classList.remove('pop');
           void p.artWrap.offsetWidth;
           p.artWrap.classList.add('pop');
         }
-        p.btn.setAttribute('aria-label', (p.index + 1) + 'ばんめ ' + STAGE_NAMES[st] + (p.bloomed ? ' さいた' : ' みずを やる'));
+        p.btn.setAttribute('aria-label', (p.index + 1) + 'ばんめ ' + STAGE_NAMES[st] + (p.bloomed ? ' さいた' : ' おしつづけて みずを やる'));
+      }
+      function updateGauge(p) {
+        p.gaugeFill.style.width = p.level + '%';
+        var inband = p.level >= p.bandLo && p.level <= p.bandHi;
+        p.gaugeEl.classList.toggle('inband', inband);
+        p.gaugeEl.classList.toggle('over', p.level > p.bandHi);
+      }
+      function updatePlantVisual(p) {
+        updateGauge(p);
+        renderPlant(p, false);
       }
 
       function updateCount(popIt) {
@@ -547,8 +624,108 @@
         }, 7000);
       }
 
+      /* ---------------- 長押しで注ぐ ---------------- */
+      function ensureLoop() {
+        if (!rafId) { lastTs = null; rafId = requestAnimationFrame(tick); }
+      }
+      function tick(ts) {
+        rafId = null;
+        if (state !== 'playing') { lastTs = null; return; }
+        if (!lastTs) lastTs = ts;
+        var dt = Math.min(0.05, (ts - lastTs) / 1000);
+        lastTs = ts;
+        var busy = false, i, p;
+        if (holding) {
+          holding.level = Math.min(100, holding.level + FILL_RATE * dt);
+          updatePlantVisual(holding);
+          if (holding.level >= 100) { endHold(); }
+          else busy = true;
+        }
+        for (i = 0; i < plants.length; i++) {
+          p = plants[i];
+          if (p.draining) {
+            busy = true;
+            p.level = Math.max(0, p.level - DRAIN_RATE * dt);
+            updatePlantVisual(p);
+            if (p.level <= 0) {
+              p.draining = false;
+              p.btn.classList.remove('draining');
+              updatePlantVisual(p);
+            }
+          }
+        }
+        if (busy) rafId = requestAnimationFrame(tick);
+        else lastTs = null;
+      }
+
+      function beginHold(p) {
+        if (state !== 'playing' || holding || p.bloomed || p.draining) return;
+        ensureAudio();
+        resetHintTimer();
+        if (!startTime) startTime = Date.now();
+        holding = p;
+        p.fxEl.classList.add('on');
+        startWaterSound();
+        ensureLoop();
+      }
+      function endHold() {
+        if (!holding) return;
+        var p = holding;
+        holding = null;
+        p.fxEl.classList.remove('on');
+        stopWaterSound();
+        resetHintTimer();
+        evaluate(p);
+      }
+      function cancelHold() {
+        if (!holding) return;
+        holding.fxEl.classList.remove('on');
+        holding = null;
+        stopWaterSound();
+      }
+
+      function evaluate(p) {
+        if (p.level >= p.bandLo && p.level <= p.bandHi) {
+          bloomPlant(p);
+        } else if (p.level < p.bandLo) {
+          /* 足りない: そのまま継ぎ足せる。小さな音だけ */
+          underSound();
+          updatePlantVisual(p);
+        } else {
+          /* 行き過ぎ */
+          if (modeKey === 'normal') {
+            /* ふつうは優しく: 行き過ぎても咲く。「むだ」には数えない */
+            bloomPlant(p);
+          } else {
+            wasteCount++;
+            overSound();
+            p.draining = true;
+            p.btn.classList.add('draining');
+            ensureLoop();
+          }
+        }
+      }
+
+      function bloomPlant(p) {
+        p.bloomed = true;
+        var half = (p.bandHi - p.bandLo) / 2;
+        p.prec = half > 0 ? clamp(1 - Math.abs(p.level - p.center) / half, 0, 1) : 1;
+        p.btn.classList.add('bloomed');
+        renderPlant(p, true);
+        updateGauge(p);
+        bloomSound(bloomedCount);
+        bloomedCount++;
+        updateCount(true);
+        showPraise(PRAISES[Math.floor(Math.random() * PRAISES.length)]);
+        if (bloomedCount >= plants.length) {
+          setTimeout(finishGame, 650);
+        }
+      }
+
       function startGame(mk) {
         ensureAudio();
+        cancelHold();
+        if (rafId) { cancelAnimationFrame(rafId); rafId = null; }
         modeKey = mk;
         var m = MODES[mk];
         state = 'playing';
@@ -561,7 +738,6 @@
         updateCount(false);
 
         var flowers = shuffle(FLOWERS.slice());
-        var needs = shuffle(m.needsPool.slice());
         plants = [];
         gardenEl.innerHTML = '';
         var i;
@@ -574,56 +750,67 @@
             artWrap.className = 'art-grow';
             btn.appendChild(artWrap);
             btn.insertAdjacentHTML('beforeend', FX_HTML);
+            var puddle = document.createElement('span');
+            puddle.className = 'puddle';
+            puddle.setAttribute('aria-hidden', 'true');
+            btn.appendChild(puddle);
+            var gauge = document.createElement('span');
+            gauge.className = 'gauge';
+            gauge.setAttribute('aria-hidden', 'true');
+            var band = document.createElement('span');
+            band.className = 'band';
+            var fill = document.createElement('span');
+            fill.className = 'fill';
+            gauge.appendChild(band);
+            gauge.appendChild(fill);
+            btn.appendChild(gauge);
+
+            /* 帯は株ごとに位置と幅が少しずつ違う */
+            var wobble = (Math.random() * 6 - 3);
+            var width = Math.max(10, m.bandWidth + wobble);
+            var center = 52 + Math.random() * 30;
+            var lo = clamp(center - width / 2, 6, 94);
+            var hi = clamp(center + width / 2, lo + 8, 97);
+            band.style.left = lo + '%';
+            band.style.width = (hi - lo) + '%';
+
             var p = {
               index: idx, flower: flowers[idx % flowers.length],
-              needs: needs[idx], watered: 0, bloomed: false,
-              btn: btn, artWrap: artWrap
+              level: 0, bandLo: lo, bandHi: hi, center: (lo + hi) / 2, prec: 0,
+              bloomed: false, draining: false,
+              btn: btn, artWrap: artWrap,
+              gaugeEl: gauge, gaugeFill: fill,
+              fxEl: btn.querySelector('.fx'),
+              _stage: -1, _wet: null
             };
-            btn.addEventListener('click', function () { waterPlant(p); });
+            btn.addEventListener('pointerdown', function (e) {
+              e.preventDefault();
+              try { btn.setPointerCapture(e.pointerId); } catch (err) { /* 環境により無い */ }
+              beginHold(p);
+            });
+            btn.addEventListener('pointerup', function () { if (holding === p) endHold(); });
+            btn.addEventListener('pointercancel', function () { if (holding === p) endHold(); });
+            btn.addEventListener('keydown', function (e) {
+              if (e.key === ' ' || e.key === 'Enter') {
+                if (e.repeat) { e.preventDefault(); return; }
+                e.preventDefault();
+                beginHold(p);
+              }
+            });
+            btn.addEventListener('keyup', function (e) {
+              if (e.key === ' ' || e.key === 'Enter') {
+                e.preventDefault();
+                if (holding === p) endHold();
+              }
+            });
             plants.push(p);
             gardenEl.appendChild(btn);
             renderPlant(p, false);
+            updateGauge(p);
           })(i);
         }
         resetHintTimer();
         window.scrollTo(0, 0);
-      }
-
-      function waterPlant(p) {
-        if (state !== 'playing') return;
-        ensureAudio();
-        resetHintTimer();
-        if (!startTime) startTime = Date.now();
-
-        if (p.bloomed) {
-          /* 咲き終わった株: 罰なし、小さな音だけ。「むだ」として数える */
-          wasteCount++;
-          wastedSound();
-          return;
-        }
-        p.watered++;
-        waterSound();
-        var fx = p.btn.querySelector('.fx');
-        if (fx) {
-          fx.classList.remove('on');
-          void fx.offsetWidth;
-          fx.classList.add('on');
-          setTimeout(function () { fx.classList.remove('on'); }, 700);
-        }
-        if (p.watered >= p.needs) {
-          p.bloomed = true;
-          renderPlant(p, true);
-          bloomSound(bloomedCount);
-          bloomedCount++;
-          updateCount(true);
-          showPraise(PRAISES[Math.floor(Math.random() * PRAISES.length)]);
-          if (bloomedCount >= plants.length) {
-            setTimeout(finishGame, 650);
-          }
-        } else {
-          renderPlant(p, true);
-          setTimeout(growSound, 180);
-        }
       }
 
       function finishGame() {
@@ -631,18 +818,23 @@
         state = 'result';
         if (hintTimer) clearTimeout(hintTimer);
         clearHint();
+        cancelHold();
         var secs = Math.max(1, Math.round((Date.now() - (startTime || Date.now())) / 1000));
-        var stars = starsFor(modeKey, secs, wasteCount);
+        var precSum = 0, i;
+        for (i = 0; i < plants.length; i++) precSum += plants[i].prec;
+        var precAvg = plants.length ? precSum / plants.length : 0;
+        var stars = starsFor(modeKey, secs, wasteCount, precAvg);
         var key = MODES[modeKey].key;
         var prev = loadBest(key);
         var isNew = !prev || secs < prev.time || (secs === prev.time && wasteCount < prev.waste);
-        if (isNew) saveBest(key, { time: secs, waste: wasteCount, stars: stars });
+        if (isNew) saveBest(key, { time: secs, waste: wasteCount, stars: stars, prec: Math.round(precAvg * 100) });
 
-        var starHtml = '', i;
+        var starHtml = '';
         for (i = 0; i < 3; i++) starHtml += (i < stars ? '★' : '<span class="off">★</span>');
         $('resultStars').innerHTML = starHtml;
         $('resultStars').setAttribute('aria-label', 'ほし ' + stars + 'つ');
         $('resultTime').textContent = secs;
+        $('resultPrec').textContent = Math.round(precAvg * 100);
         $('resultWaste').textContent = wasteCount;
         $('newRecord').textContent = isNew ? 'きろく こうしん！' : '';
         $('resultOverlay').classList.add('show');
@@ -674,6 +866,8 @@
 
       function showStart() {
         state = 'start';
+        cancelHold();
+        if (rafId) { cancelAnimationFrame(rafId); rafId = null; }
         if (hintTimer) clearTimeout(hintTimer);
         $('playScreen').classList.add('hidden');
         $('resultOverlay').classList.remove('show');
@@ -688,6 +882,7 @@
       $('backBtn').addEventListener('click', function () { ensureAudio(); showStart(); });
       $('againBtn').addEventListener('click', function () { startGame(modeKey); });
       $('homeBtn').addEventListener('click', function () { showStart(); });
+      gardenEl.addEventListener('contextmenu', function (e) { e.preventDefault(); });
 
       /* スタート画面の飾りの花 */
       (function () {
@@ -700,6 +895,5 @@
 
       refreshBestLabels();
     </script>
-    <script src="../../shared/back.js" defer></script>
-</body>
+  </body>
 </html>

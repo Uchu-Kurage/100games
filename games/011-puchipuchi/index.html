@@ -159,9 +159,11 @@
 
       <section class="for-parents">
         <h2>保護者の方へ</h2>
-        <p>「ぷちぷち」は、緩衝材（エアクッション）の粒を指でつぶしていく遊びです。押した場所がすぐに「ぷちっ」と鳴ってしぼみ、つぶした跡がシートに残るので、自分のしたことが目と耳ではっきり分かります。1枚つぶし切るとお祝いがあり、何枚かつぶすと道具（ローラー）が大きくなります。</p>
+        <p>「ぷちぷち」は、緩衝材（エアクッション）の粒を指でつぶしていく遊びです。押した場所がすぐに「ぷちっ」と鳴ってしぼみ、つぶした跡がシートに残るので、自分のしたことが目と耳ではっきり分かります。粒には3種類あり、タップでつぶれる粒、押し続けると膨らんでからつぶれる大きな粒、短い間だけキラキラ光る粒があります。1枚つぶし切るとお祝いがあり、何枚かつぶすと道具（ローラー）が大きくなります。</p>
         <ul>
           <li><strong>手と指のコントロール</strong>：1つずつねらって押す、なぞってまとめてつぶす、の両方で遊べます。</li>
+          <li><strong>押し分ける力</strong>：ふつうの粒はタップ、大きな粒は押し続ける、と粒に合わせて指の動きを変える経験になります。途中で離すと大きな粒は元に戻るので、「押し続ける」感覚を自分のペースで試せます。</li>
+          <li><strong>見極める力</strong>：キラキラ光る粒は短い間だけ現れます。見つけてつぶすと高い音とキラキラが出ますが、逃しても損はなく、次のキラキラを待つことができます。「60びょう」では、大きな粒やキラキラ粒の方が高い得点になります。</li>
           <li><strong>やり切る経験</strong>：つぶした割合が大きな数字で表示されるので「あと少し」が分かり、最後までつぶし切る達成感につながります。</li>
           <li><strong>成長の実感</strong>：道具が大きくなるたびに、前より速く・たくさんつぶせることを体感できます。</li>
           <li><strong>罰なし設計</strong>：失敗はありません。制限時間のない「じゆう」が基本で、「60びょう」はお子さんが望む場合の任意の挑戦です。</li>
@@ -237,11 +239,13 @@
       var completed = false;
       var combo = 0, lastPopAt = 0;
       var particles = [], rings = [];
+      var floaters = [];
+      var sparkTimer = 2.4;   // つぎに キラキラ粒が あらわれるまでの びょう
       var lastActiveAt = performance.now();
       var shine = 0;                   // シート完成時のきらめき
       var slide = 0;                   // 新しいシートが入ってくる演出（1→0）
       var tNow = 0;
-      var attack = { running: false, endsAt: 0, count: 0, sheets: 0 };
+      var attack = { running: false, endsAt: 0, count: 0, sheets: 0, score: 0 };
       var ptr = { x: -999, y: -999, down: false, inside: false, lx: 0, ly: 0 };
 
       function loadBest() {
@@ -309,6 +313,12 @@
         tone("triangle", 1318.51, t, 0.1, 0.18);
         tone("triangle", 1760, t + 0.07, 0.1, 0.25);
       }
+      function sparkleSound() {
+        if (!actx) return;
+        var t = actx.currentTime;
+        tone("sine", 1567.98, t, 0.05, 0.18);
+        tone("sine", 2093, t + 0.07, 0.05, 0.22);
+      }
       function fanfare() {
         if (!actx) return;
         var t0 = actx.currentTime;
@@ -343,34 +353,77 @@
           for (var i = 0; i < cols; i++) {
             var wr = [];
             for (var k = 0; k < 7; k++) wr.push(0.72 + Math.random() * 0.3);
+            // 粒の種類：kind 0=ふつうの粒、1=おおきな粒（約12%、長押しでつぶれる）
+            // キラキラ粒は固定ではなく、spark フラグでときどき1つだけ光る
+            var big = Math.random() < 0.12;
             bubbles.push({
-              x: ox + i * dx + (j % 2) * dx / 2, y: oy + j * dy, r: r * (0.97 + Math.random() * 0.06),
-              row: j, state: 0, t: 0, star: Math.random() < 0.06, wr: wr, rot: Math.random() * Math.PI
+              x: ox + i * dx + (j % 2) * dx / 2, y: oy + j * dy, r: r * (big ? 1.38 : 0.97 + Math.random() * 0.06),
+              row: j, state: 0, t: 0, kind: big ? 1 : 0, charge: 0, spark: false, sparkPopped: false,
+              wr: wr, rot: Math.random() * Math.PI
             });
           }
         }
         total = bubbles.length; popped = 0;
         completed = false; sheetStart = null; shine = 0;
+        sparkTimer = 2.2; floaters = [];
         slide = reduceMotion ? 0 : 1;
         combo = 0;
         updateHud();
       }
 
       /* ============ つぶす ============ */
-      function popAt(x, y) {
+      function toolHit(b, x, y) {
         var tool = TOOLS[toolIdx];
+        if (tool.half === 0) return Math.hypot(b.x - x, b.y - y) <= b.r * 1.0;
+        return Math.abs(b.x - x) <= tool.r * tool.half + b.r * 0.35 && Math.abs(b.y - y) <= b.r * 0.95;
+      }
+      function popAt(x, y) {
         var hit = 0;
         for (var i = 0; i < bubbles.length; i++) {
           var b = bubbles[i];
-          if (b.state !== 0) continue;
-          var ok;
-          if (tool.half === 0) ok = Math.hypot(b.x - x, b.y - y) <= b.r * 1.0;
-          else ok = Math.abs(b.x - x) <= tool.r * tool.half + b.r * 0.35 && Math.abs(b.y - y) <= b.r * 0.95;
-          if (!ok) continue;
+          if (b.state !== 0 || b.kind === 1) continue;   // おおきな粒は長押し専用（updateCharge で処理）
+          if (!toolHit(b, x, y)) continue;
           popBubble(b);
           hit++;
         }
         return hit;
+      }
+      // おおきな粒：押し続けると charge がたまって膨らみ、満タンでつぶれる。途中で離すと戻る
+      var HOLD_SEC = 0.55;
+      function updateCharge(dt) {
+        for (var i = 0; i < bubbles.length; i++) {
+          var b = bubbles[i];
+          if (b.kind !== 1 || b.state !== 0) continue;
+          if (ptr.down && !completed && toolHit(b, ptr.x, ptr.y)) {
+            b.charge += dt / HOLD_SEC;
+            markActive();
+            if (b.charge >= 1) { b.charge = 0; popBubble(b); }
+          } else if (b.charge > 0) {
+            b.charge = Math.max(0, b.charge - dt / 0.22);
+          }
+        }
+      }
+      // キラキラ粒：ときどき1つだけ光る。消える前につぶすと高得点。逃しても損はない
+      function updateSpark(dt) {
+        var now = performance.now(), active = null, i, b;
+        for (i = 0; i < bubbles.length; i++) if (bubbles[i].spark) { active = bubbles[i]; break; }
+        if (active) {
+          if (active.state !== 0 || now > active.sparkUntil) {
+            active.spark = false;
+            sparkTimer = mode === "attack" ? 1.6 + Math.random() * 1.6 : 2.6 + Math.random() * 2.2;
+          }
+          return;
+        }
+        if (completed) return;
+        sparkTimer -= dt;
+        if (sparkTimer > 0) return;
+        var cand = [];
+        for (i = 0; i < bubbles.length; i++) { b = bubbles[i]; if (b.kind === 0 && b.state === 0) cand.push(b); }
+        if (!cand.length) { sparkTimer = 1.0; return; }
+        b = cand[Math.floor(Math.random() * cand.length)];
+        b.spark = true;
+        b.sparkUntil = now + (mode === "attack" ? 2800 : 4200);
+        sparkleSound();
       }
       function popBubble(b) {
         var now = performance.now();
@@ -380,13 +433,29 @@
         popped++;
         combo++;
         if (!sheetStart) sheetStart = now;
-        if (mode === "attack") { if (!attack.running) startAttack(); attack.count++; }
-        popSound(Math.floor(combo / 3), b.star);
-        rings.push({ x: b.x, y: b.y, r: b.r * 0.6, t: 0, star: b.star });
+        var special = b.kind === 1 || b.spark;
+        if (b.spark) {
+          b.spark = false; b.sparkPopped = true;
+          sparkTimer = mode === "attack" ? 1.6 + Math.random() * 1.6 : 2.6 + Math.random() * 2.2;
+        }
+        if (mode === "attack") {
+          if (!attack.running) startAttack();
+          attack.count++;
+          // 得点：ふつうの粒1てん、おおきな粒3てん、キラキラ粒5てん。10れんさごとに+5てんの連鎖ボーナス
+          var pts = b.kind === 1 ? 3 : (b.sparkPopped ? 5 : 1);
+          attack.score += pts;
+          if (pts > 1) floaters.push({ x: b.x, y: b.y - b.r, t: 0, text: "+" + pts, color: b.kind === 1 ? "#2f86d6" : "#e8960f" });
+          if (combo % 10 === 0) {
+            attack.score += 5;
+            floaters.push({ x: b.x, y: b.y - b.r - 20, t: 0, text: "れんさ +5", color: "#d64f7a" });
+          }
+        }
+        popSound(Math.floor(combo / 3), special);
+        rings.push({ x: b.x, y: b.y, r: b.r * 0.6, t: 0, star: special });
         if (!reduceMotion) {
-          for (var k = 0; k < (b.star ? 9 : 3); k++) {
-            var a = Math.random() * Math.PI * 2, sp = 40 + Math.random() * (b.star ? 160 : 70);
-            particles.push({ x: b.x, y: b.y, vx: Math.cos(a) * sp, vy: Math.sin(a) * sp, t: 0, life: 0.35 + Math.random() * 0.3, star: b.star });
+          for (var k = 0; k < (special ? 9 : 3); k++) {
+            var a = Math.random() * Math.PI * 2, sp = 40 + Math.random() * (special ? 160 : 70);
+            particles.push({ x: b.x, y: b.y, vx: Math.cos(a) * sp, vy: Math.sin(a) * sp, t: 0, life: 0.35 + Math.random() * 0.3, star: special });
           }
         }
         var row = rows[b.row];
@@ -478,9 +547,9 @@
         if (mode === "attack") {
           if (attack.running) {
             var left = Math.max(0, Math.ceil((attack.endsAt - Date.now()) / 1000));
-            subLine.innerHTML = "のこり <span class='big'>" + left + " びょう</span>　<span class='big'>" + attack.count + "</span> こ";
+            subLine.innerHTML = "のこり <span class='big'>" + left + " びょう</span>　<span class='big'>" + attack.score + "</span> てん";
           } else {
-            subLine.innerHTML = best.attack[key] ? "おすと はじまるよ　ベスト <span class='big'>" + best.attack[key] + "</span> こ" : "おすと はじまるよ";
+            subLine.innerHTML = best.attack[key] ? "おすと はじまるよ　ベスト <span class='big'>" + best.attack[key] + "</span> てん" : "おすと はじまるよ";
           }
         } else if (sheetStart && !completed) {
           subLine.innerHTML = "<span class='big'>" + fmt((performance.now() - sheetStart) / 1000) + " びょう</span>" +
@@ -518,8 +587,10 @@
         var key = TOOLS[toolIdx].id;
         var isBest = false;
         if (!best.fastest[key] || secs < best.fastest[key]) { best.fastest[key] = Math.round(secs * 10) / 10; isBest = true; saveBest(); }
-        // 目安：1つぶあたりの秒数（道具ごと）
-        var per = [0.32, 0.16, 0.09][toolIdx];
+        // 星ランク基準（じゆう）：全部つぶすまでの時間で判定する
+        // 星3＝1つぶあたり per 秒以内、星2＝その1.7倍以内、星1＝それ以上
+        // ※おおきな粒は長押し（0.55秒）が要るぶん、per は改修前より少し長めにしてある
+        var per = [0.38, 0.22, 0.15][toolIdx];
         var stars = secs <= total * per ? 3 : secs <= total * per * 1.7 ? 2 : 1;
         setTimeout(function () {
           cheerText.textContent = "ぜんぶ つぶした！";
@@ -547,7 +618,7 @@
       /* ============ 60びょう ============ */
       var attackTimer = null;
       function startAttack() {
-        attack.running = true; attack.endsAt = Date.now() + 60000; attack.count = 0; attack.sheets = 0;
+        attack.running = true; attack.endsAt = Date.now() + 60000; attack.count = 0; attack.sheets = 0; attack.score = 0;
         clearInterval(attackTimer);
         attackTimer = setInterval(function () { if (Date.now() >= attack.endsAt) endAttack(); }, 200);
       }
@@ -556,22 +627,24 @@
         stopAttack();
         completed = true; ptr.down = false;
         var key = TOOLS[toolIdx].id;
-        var score = attack.count;
+        var score = attack.score;
         var isBest = false;
         if (!best.attack[key] || score > best.attack[key]) { best.attack[key] = score; saveBest(); isBest = true; }
-        var base = [110, 220, 380][toolIdx];
-        var stars = score >= base * 1.6 ? 3 : score >= base ? 2 : 1;
+        // 星ランク基準（60びょう）：得点で判定する。[星2, 星3] の境目（道具ごと）
+        // 得点は ふつうの粒1てん・おおきな粒3てん・キラキラ粒5てん・10れんさごとに+5てん
+        var starLine = [[170, 280], [330, 540], [560, 900]][toolIdx];
+        var stars = score >= starLine[1] ? 3 : score >= starLine[0] ? 2 : 1;
         fanfare(); burstConfetti(reduceMotion ? 40 : 120);
         cheerText.textContent = "おつかれさま！";
         starRow.innerHTML = starsHtml(stars);
-        detailText.innerHTML = "<span class='big'>" + score + " こ</span> つぶした（" + attack.sheets + " まい）<br>" +
-          (isBest ? "いちばん おおい きろく！" : "ベスト <span class='big'>" + best.attack[key] + " こ</span>");
+        detailText.innerHTML = "<span class='big'>" + score + " てん</span>（" + attack.count + " こ つぶした・" + attack.sheets + " まい）<br>" +
+          (isBest ? "いちばん おおい きろく！" : "ベスト <span class='big'>" + best.attack[key] + " てん</span>");
         unlockText.textContent = "";
         renderTools();
         nextBtn.textContent = "もういちど";
         overlay.classList.add("show");
         nextBtn.focus();
-        say(score + " こ つぶした");
+        say(score + " てん。 " + attack.count + " こ つぶした");
       }
 
       function setMode(m) {
@@ -604,7 +677,11 @@
         ctx.fillStyle = g;
         ctx.beginPath(); ctx.arc(b.x, b.y, r, 0, Math.PI * 2); ctx.fill();
         ctx.strokeStyle = "rgba(90,140,190,0.55)"; ctx.lineWidth = 1.4; ctx.stroke();
-        if (b.star) {
+        if (b.kind === 1) {
+          ctx.strokeStyle = "rgba(47,134,214,0.5)"; ctx.lineWidth = 2;
+          ctx.beginPath(); ctx.arc(b.x, b.y, r * 0.62, 0, Math.PI * 2); ctx.stroke();
+        }
+        if (b.spark) {
           ctx.fillStyle = "rgba(255,196,40,0.9)";
           starPath(b.x, b.y + r * 0.05, r * 0.36, r * 0.15); ctx.fill();
         }
@@ -631,7 +708,7 @@
         ctx.moveTo(b.x - r * 0.4 * Math.cos(b.rot), b.y - r * 0.4 * Math.sin(b.rot));
         ctx.lineTo(b.x + r * 0.3 * Math.cos(b.rot + 0.5), b.y + r * 0.3 * Math.sin(b.rot + 0.5));
         ctx.stroke();
-        if (b.star) {
+        if (b.sparkPopped) {
           ctx.fillStyle = "rgba(255,196,40,0.55)";
           starPath(b.x, b.y, r * 0.3, r * 0.12); ctx.fill();
         }
@@ -681,9 +758,16 @@
             drawBubble(b, 1 + 0.18 * Math.sin(k * Math.PI) - 0.25 * k, 0);
             continue;
           }
-          var hover = 0;
-          if (ptr.inside && TOOLS[toolIdx].half === 0 && Math.hypot(b.x - ptr.x, b.y - ptr.y) < b.r) hover = 1;
-          drawBubble(b, 1 - hover * 0.06, hintA);
+          var sc = 1;
+          if (b.kind === 1) sc = 1 + b.charge * 0.38;   // 長押しで膨らんでいく
+          else if (ptr.inside && TOOLS[toolIdx].half === 0 && Math.hypot(b.x - ptr.x, b.y - ptr.y) < b.r) sc = 0.94;
+          var gl = hintA;
+          if (b.spark) gl = 0.32 + 0.2 * Math.sin(tNow * 9);
+          drawBubble(b, sc, gl);
+          if (b.kind === 1 && b.charge > 0) {
+            ctx.strokeStyle = "rgba(245,166,35,0.95)"; ctx.lineWidth = 4;
+            ctx.beginPath(); ctx.arc(b.x, b.y, b.r * sc + 5, -Math.PI / 2, -Math.PI / 2 + b.charge * Math.PI * 2); ctx.stroke();
+          }
         }
         // 行がそろった光
         rows.forEach(function (row, j) {
@@ -726,6 +810,18 @@
           else { ctx.beginPath(); ctx.arc(p.x, p.y, 2.2, 0, Math.PI * 2); ctx.fill(); }
         }
         ctx.globalAlpha = 1;
+        // 得点の浮き文字（60びょう）
+        for (i = floaters.length - 1; i >= 0; i--) {
+          var f = floaters[i];
+          f.t += dt;
+          if (f.t > 0.9) { floaters.splice(i, 1); continue; }
+          ctx.globalAlpha = 1 - f.t / 0.9;
+          ctx.fillStyle = f.color;
+          ctx.font = "800 25px 'Hiragino Maru Gothic ProN', 'Hiragino Sans', sans-serif";
+          ctx.textAlign = "center";
+          ctx.fillText(f.text, f.x, f.y - f.t * 34);
+        }
+        ctx.globalAlpha = 1;
 
         // 道具の表示（ローラー）
         var tool = TOOLS[toolIdx];
@@ -750,6 +846,8 @@
         var dt = Math.min((now - last) / 1000, 0.05);
         last = now; tNow += dt;
         if (slide > 0) slide = Math.max(0, slide - dt * 3.2);
+        updateCharge(dt);
+        updateSpark(dt);
         render(dt);
         requestAnimationFrame(frame);
       }

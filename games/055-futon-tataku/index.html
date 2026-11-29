@@ -234,6 +234,17 @@
         from { filter: drop-shadow(0 0 2px rgba(242, 183, 5, 0.4)); }
         to { filter: drop-shadow(0 0 14px rgba(242, 183, 5, 1)); }
       }
+      #dustBall { transition: opacity 0.35s ease-out; }
+      #dustBall.fading { opacity: 0; }
+      .dustball {
+        transform-box: fill-box;
+        transform-origin: center;
+        animation: ballPulse 0.75s ease-in-out infinite alternate;
+      }
+      @keyframes ballPulse {
+        from { transform: scale(1); }
+        to { transform: scale(1.12); }
+      }
 
       .under-row {
         display: flex;
@@ -323,6 +334,7 @@
 
       @media (prefers-reduced-motion: reduce) {
         .beater.hint { animation: none; filter: drop-shadow(0 0 12px rgba(242, 183, 5, 1)); }
+        .dustball { animation: none; }
         .beater.swing { animation: none; }
         .puff { animation-duration: 0.3s; }
         .bar-fill { transition: none; }
@@ -396,8 +408,19 @@
                <g class="squashG">
                 <!-- back panel (over the rail) -->
                 <rect id="futonBack" x="66" y="30" width="188" height="66" rx="16" fill="#e8ddc9" />
-                <!-- front panel -->
-                <rect id="futonBody" x="58" y="86" width="204" height="128" rx="20" fill="#e8ddc9" />
+                <!-- front panel: 3x3 zones, each shaded by its own remaining dust -->
+                <clipPath id="futonClip"><rect x="58" y="86" width="204" height="128" rx="20" /></clipPath>
+                <g clip-path="url(#futonClip)">
+                  <rect class="zoneRect" x="58" y="86" width="69" height="44" fill="#e8ddc9" />
+                  <rect class="zoneRect" x="126" y="86" width="69" height="44" fill="#e8ddc9" />
+                  <rect class="zoneRect" x="194" y="86" width="69" height="44" fill="#e8ddc9" />
+                  <rect class="zoneRect" x="58" y="128" width="69" height="44" fill="#e8ddc9" />
+                  <rect class="zoneRect" x="126" y="128" width="69" height="44" fill="#e8ddc9" />
+                  <rect class="zoneRect" x="194" y="128" width="69" height="44" fill="#e8ddc9" />
+                  <rect class="zoneRect" x="58" y="170" width="69" height="44" fill="#e8ddc9" />
+                  <rect class="zoneRect" x="126" y="170" width="69" height="44" fill="#e8ddc9" />
+                  <rect class="zoneRect" x="194" y="170" width="69" height="44" fill="#e8ddc9" />
+                </g>
                 <!-- quilt stitch lines -->
                 <g stroke="#ffffff" stroke-width="3" stroke-dasharray="7 6" opacity="0.65" fill="none">
                   <path d="M58 118 H262" />
@@ -409,6 +432,19 @@
                 </g>
                 <rect x="58" y="86" width="204" height="128" rx="20" fill="none" stroke="#b9a888" stroke-width="3" id="futonEdge" />
                </g>
+              </g>
+              <!-- big dust ball (bonus): appears now and then on a dusty zone -->
+              <g id="dustBall" hidden>
+                <g id="dustBallMove">
+                  <g class="dustball">
+                    <circle cx="0" cy="2" r="24" fill="#b3a284" opacity="0.92" />
+                    <circle cx="-11" cy="-4" r="14" fill="#c6b797" opacity="0.95" />
+                    <circle cx="11" cy="-6" r="12" fill="#bcae8f" opacity="0.95" />
+                    <circle cx="1" cy="-11" r="10" fill="#cfc2a4" />
+                    <circle cx="-5" cy="6" r="7" fill="#97876a" opacity="0.7" />
+                    <circle cx="8" cy="4" r="5" fill="#97876a" opacity="0.6" />
+                  </g>
+                </g>
               </g>
             </svg>
           </button>
@@ -451,8 +487,8 @@
 
       <section class="parents" aria-label="保護者の方へ">
         <h2>保護者の方へ（教育的観点）</h2>
-        <p>布団たたきは、干した布団をたたいてホコリを出し、ふっくらさせる昔ながらの家事です。このゲームでは、同じ布団をたたき続けることでホコリが少しずつ減り、布団が膨らんでいく「変化」を観察できます。たたくたびに目に見える反応が返ってくるので、反復の気持ちよさと、自分の行動が結果を変える感覚を味わえます。</p>
-        <p>「むずかしい」では布団の場所によってホコリの残り方が違い、端のほうは出にくくなっています。どこをたたくと効率がよいかを考えながら進めることで、観察と工夫の力が育ちます。実際の布団干しの日に「一緒にたたいてみようか」と声をかけると、家事への参加のきっかけにもなります。</p>
+        <p>布団たたきは、干した布団をたたいてホコリを出し、ふっくらさせる昔ながらの家事です。このゲームでは、布団の場所ごとにホコリの残り具合が色の濃さで見えるようになっています。くすんだ場所ほどホコリが多く残っていて、たたくとその場所からホコリが飛んで色が明るくなります。きれいな場所をたたいても少ししか進まないので、「どこにホコリが残っているか」を観察して、たたく順番を考えることが遊びの中心です。</p>
+        <p>ときどき布団のどこかに大きなホコリ玉が現れます。消える前に3回たたくと一気にホコリが取れるボーナスで、逃しても損はないので、見つける・見極める楽しさだけが残ります。「むずかしい」では布団が3枚になり、隅のほうほどホコリがたっぷり残っています。実際の布団干しの日に「一緒にたたいてみようか」と声をかけると、家事への参加のきっかけにもなります。</p>
       </section>
     </main>
 
@@ -460,12 +496,28 @@
       (function () {
         "use strict";
 
+        // ===== dust model (both modes) =====
+        // The futon front is a 3x3 grid of zones; each zone holds dust (HP) and is
+        // shaded by how much dust remains: dull = dusty, bright = clean.
+        //   ZONE_HP = [3,2,3, 2,2,2, 3,2,3] (corners hold the most), 20 per futon.
+        // ふつう = 1 futon (standard 20 effective taps), むずかしい = 3 futons (standard 60).
+        // Tapping a zone with dust removes 1 from that zone.
+        // Tapping an already-clean zone still adds CLEAN_TAP_PROGRESS (0.25), so a
+        // child can never get stuck, but aiming at dusty zones is about 4x faster:
+        // where to tap next is the core decision of the game.
+        // Big dust ball: appears now and then on a random dusty zone and fades
+        // after BALL_LIFETIME_MS. BALL_HITS_NEEDED taps on it before it fades
+        // bursts it: every zone loses 1 dust at once. Missing it costs nothing.
+        //
         // ===== star criteria =====
         // ふつう: 星3 = 45びょう いない / 星2 = 90びょう いない / それ以外は星1
         // むずかしい: めやすの たたく かず = 60かい（3まい ぶんの さいしょう）
         //   星3 = 120びょう いない かつ たたく かず 72かい いない（めやすの 1.2 ばい）
         //   星2 = 240びょう いない かつ たたく かず 108かい いない（めやすの 1.8 ばい）
         var HARD_STANDARD_TAPS = 60;
+        var CLEAN_TAP_PROGRESS = 0.25;
+        var BALL_HITS_NEEDED = 3;
+        var BALL_LIFETIME_MS = 4500;
         var BEST_KEYS = {
           normal: "futon-tataku-best-v1-normal",
           hard: "futon-tataku-best-v1-hard"
@@ -486,7 +538,9 @@
         var tapNum = document.getElementById("tapNum");
         var futonBtn = document.getElementById("futonBtn");
         var futonGroup = document.getElementById("futonGroup");
-        var futonBody = document.getElementById("futonBody");
+        var zoneRects = futonBtn.querySelectorAll(".zoneRect");
+        var dustBall = document.getElementById("dustBall");
+        var dustBallMove = document.getElementById("dustBallMove");
         var futonBack = document.getElementById("futonBack");
         var beater = document.getElementById("beater");
         var board = document.getElementById("board");
@@ -603,28 +657,31 @@
         var hintTimerId = null;
         var elapsedSec = 0;
 
-        // normal: global progress 0..1 (each tap adds a bit)
-        var normalProgress = 0;
-        // hard: per-futon 3x3 zones. corners hold more dust, center least.
-        var HARD_ZONE_HP = [3, 2, 3, 2, 2, 2, 3, 2, 3]; // sum = 20 per futon, x3 = 60 standard
-        var zones = null;
+        // per-futon 3x3 zones (both modes). corners hold more dust, center least.
+        var ZONE_HP = [3, 2, 3, 2, 2, 2, 3, 2, 3]; // sum = 20 per futon (hard: x3 futons = 60 standard)
+        var zones = ZONE_HP.slice();
+        var bonusProgress = 0; // progress earned by tapping already-clean zones (0.25 per tap)
+        // big dust ball state
+        var ballActive = false;
+        var ballX = 0, ballY = 0, ballHits = 0;
+        var ballSpawnTimer = null, ballExpireTimer = null, ballFadeTimer = null;
+        var BALL_R = 30; // tap hit radius in scene coords (visual radius is 24)
         var futonIndex = 0; // 0-based
         var futonTotal = 1;
 
         function futonProgress() {
-          if (mode === "normal") { return normalProgress; }
           var total = 0, remain = 0;
-          for (var i = 0; i < zones.length; i++) { total += HARD_ZONE_HP[i]; remain += zones[i]; }
-          return total === 0 ? 1 : 1 - remain / total;
+          for (var i = 0; i < zones.length; i++) { total += ZONE_HP[i]; remain += zones[i]; }
+          var p = (total - remain + bonusProgress) / total;
+          return p >= 1 ? 1 : p;
         }
         function overallProgress() {
           if (mode === "normal") { return futonProgress(); }
           return (futonIndex + futonProgress()) / futonTotal;
         }
         function dustRatioHere(col, row) {
-          if (mode === "normal") { return 1 - normalProgress; }
           var idx = row * 3 + col;
-          return zones[idx] / HARD_ZONE_HP[idx];
+          return zones[idx] / ZONE_HP[idx];
         }
 
         function lerp(a, b, t) { return Math.round(a + (b - a) * t); }
@@ -642,9 +699,10 @@
           pctNum.textContent = String(pct);
           pctFill.style.width = pct + "%";
           pctBar.setAttribute("aria-valuenow", String(pct));
-          var col = futonColor(futonProgress());
-          futonBody.setAttribute("fill", col);
-          futonBack.setAttribute("fill", col);
+          futonBack.setAttribute("fill", futonColor(futonProgress()));
+          for (var zi = 0; zi < zoneRects.length; zi++) {
+            zoneRects[zi].setAttribute("fill", futonColor(1 - zones[zi] / ZONE_HP[zi]));
+          }
           // futon puffs up as it gets cleaner: grows a little fuller around its center
           var fp = futonProgress();
           var sx = 1 + fp * 0.04;
@@ -714,6 +772,79 @@
           }
         }
 
+        // ===== big dust ball =====
+        var ZONE_CENTERS_X = [92, 160, 228];
+        var ZONE_CENTERS_Y = [107, 150, 193];
+        function updateBallScale() {
+          var s = 1 - ballHits * 0.16;
+          dustBallMove.setAttribute("transform",
+            "translate(" + ballX + " " + ballY + ") scale(" + s + ")");
+        }
+        function scheduleBall(minDelay, span) {
+          if (ballSpawnTimer) { clearTimeout(ballSpawnTimer); ballSpawnTimer = null; }
+          if (!playing) { return; }
+          ballSpawnTimer = setTimeout(spawnBall, minDelay + Math.random() * span);
+        }
+        function spawnBall() {
+          ballSpawnTimer = null;
+          if (!playing || ballActive) { return; }
+          var candidates = [];
+          for (var i = 0; i < zones.length; i++) { if (zones[i] > 0) { candidates.push(i); } }
+          if (!candidates.length) { return; }
+          var idx = candidates[Math.floor(Math.random() * candidates.length)];
+          ballX = ZONE_CENTERS_X[idx % 3];
+          ballY = ZONE_CENTERS_Y[Math.floor(idx / 3)];
+          ballHits = 0;
+          ballActive = true;
+          if (ballFadeTimer) { clearTimeout(ballFadeTimer); ballFadeTimer = null; }
+          dustBall.classList.remove("fading");
+          dustBall.hidden = false;
+          updateBallScale();
+          if (ballExpireTimer) { clearTimeout(ballExpireTimer); }
+          ballExpireTimer = setTimeout(expireBall, BALL_LIFETIME_MS);
+        }
+        function hideBall() {
+          ballActive = false;
+          if (ballExpireTimer) { clearTimeout(ballExpireTimer); ballExpireTimer = null; }
+          dustBall.hidden = true;
+          dustBall.classList.remove("fading");
+        }
+        function expireBall() {
+          // fades away on its own; missing it costs nothing
+          ballExpireTimer = null;
+          if (!ballActive) { return; }
+          ballActive = false;
+          dustBall.classList.add("fading");
+          if (ballFadeTimer) { clearTimeout(ballFadeTimer); }
+          ballFadeTimer = setTimeout(function () {
+            ballFadeTimer = null;
+            dustBall.hidden = true;
+            dustBall.classList.remove("fading");
+          }, 380);
+          scheduleBall(8000, 6000);
+        }
+        function burstBall() {
+          // every zone loses 1 dust at once: a big chunk of progress
+          for (var i = 0; i < zones.length; i++) {
+            if (zones[i] > 0) { zones[i] -= 1; }
+          }
+          var rect = board.getBoundingClientRect();
+          var cx = rect.left + ballX / 320 * rect.width;
+          var cy = rect.top + ballY / 248 * rect.height;
+          spawnPuffs(cx, cy, 1);
+          spawnPuffs(cx - 18, cy + 8, 0.9);
+          spawnPuffs(cx + 18, cy + 6, 0.9);
+          playPoof(1);
+          playBright();
+          hideBall();
+          scheduleBall(8000, 6000);
+        }
+        function clearBall() {
+          if (ballSpawnTimer) { clearTimeout(ballSpawnTimer); ballSpawnTimer = null; }
+          if (ballFadeTimer) { clearTimeout(ballFadeTimer); ballFadeTimer = null; }
+          hideBall();
+        }
+
         // ===== flow =====
         function startGame(selectedMode) {
           ensureAudio();
@@ -723,9 +854,11 @@
           taps = 0;
           elapsedSec = 0;
           startTime = null;
-          normalProgress = 0;
-          zones = HARD_ZONE_HP.slice();
+          bonusProgress = 0;
+          zones = ZONE_HP.slice();
           playing = true;
+          clearBall();
+          scheduleBall(5000, 6000);
           statusMsg.textContent = "";
           startView.hidden = true;
           resultView.hidden = true;
@@ -744,7 +877,10 @@
           if (mode === "hard" && futonIndex < futonTotal - 1) {
             playBright();
             futonIndex++;
-            zones = HARD_ZONE_HP.slice();
+            zones = ZONE_HP.slice();
+            bonusProgress = 0;
+            clearBall();
+            scheduleBall(5000, 6000);
             statusMsg.textContent = "できた！ つぎの ふとん";
             render();
             return;
@@ -766,6 +902,7 @@
         function finishGame() {
           playing = false;
           stopTimer();
+          clearBall();
           if (hintTimerId) { clearTimeout(hintTimerId); hintTimerId = null; }
           beater.classList.remove("hint");
           updateTime();
@@ -804,6 +941,7 @@
         function quitToStart() {
           playing = false;
           stopTimer();
+          clearBall();
           if (hintTimerId) { clearTimeout(hintTimerId); hintTimerId = null; }
           beater.classList.remove("hint");
           gameView.hidden = true;
@@ -839,13 +977,30 @@
           var fy = ((clientY - rect.top) / rect.height) * 248;
           var col = Math.min(2, Math.max(0, Math.floor((fx - 58) / 204 * 3)));
           var row = Math.min(2, Math.max(0, Math.floor((fy - 86) / 128 * 3)));
+          var idx = row * 3 + col;
           var dust = dustRatioHere(col, row);
+          var burstMsg = false;
 
-          if (mode === "normal") {
-            normalProgress = Math.min(1, normalProgress + 0.05);
+          // a tap on the big dust ball (while it is shown) counts toward bursting it
+          var onBall = false;
+          if (ballActive) {
+            var bdx = fx - ballX, bdy = fy - ballY;
+            if (bdx * bdx + bdy * bdy <= BALL_R * BALL_R) { onBall = true; }
+          }
+          if (onBall) {
+            dust = 1;
+            ballHits++;
+            updateBallScale();
+            if (ballHits >= BALL_HITS_NEEDED) {
+              burstBall();
+              burstMsg = true;
+            }
+          } else if (zones[idx] > 0) {
+            zones[idx] -= 1;
           } else {
-            var idx = row * 3 + col;
-            if (zones[idx] > 0) { zones[idx] = Math.max(0, zones[idx] - 1); }
+            // already clean here: still a little progress so no tap is wasted,
+            // but aiming at dusty zones is about 4x faster
+            bonusProgress += CLEAN_TAP_PROGRESS;
           }
 
           playPoof(dust);
@@ -858,7 +1013,8 @@
           beater.classList.add("swing");
           setTimeout(function () { futonBtn.classList.remove("squash"); }, 90);
 
-          if (statusMsg.textContent && futonProgress() < 1) { statusMsg.textContent = ""; }
+          if (burstMsg) { statusMsg.textContent = "たくさん とれた！"; }
+          else if (statusMsg.textContent && futonProgress() < 1) { statusMsg.textContent = ""; }
           render();
           resetHint();
 

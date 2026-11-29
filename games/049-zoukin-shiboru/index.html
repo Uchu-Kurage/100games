@@ -91,8 +91,51 @@
         flex: 1;
         display: flex;
         flex-direction: column;
-        gap: 7px;
+        gap: 5px;
         min-width: 0;
+      }
+      /* ===== れんぞく（ストリーク）表示 ===== */
+      .streak-row {
+        display: flex;
+        align-items: center;
+        gap: 8px;
+        min-height: 40px;
+      }
+      .streak-label {
+        font-size: 14px;
+        font-weight: 800;
+        color: var(--ink-soft);
+        white-space: nowrap;
+      }
+      .streak-num {
+        font-size: 38px;
+        font-weight: 800;
+        line-height: 1;
+        color: var(--ink-soft);
+        font-variant-numeric: tabular-nums;
+      }
+      .streak-num.warm { color: var(--accent-strong); }
+      .streak-num.hot { color: var(--gold); }
+      .streak-num.pop { animation: streakPop 0.18s ease; }
+      @keyframes streakPop {
+        0% { transform: scale(1); }
+        45% { transform: scale(1.28); }
+        100% { transform: scale(1); }
+      }
+      .mult-badge {
+        font-size: 14px;
+        font-weight: 800;
+        color: var(--ink-soft);
+        background: rgba(127, 170, 195, 0.2);
+        border-radius: 999px;
+        padding: 2px 9px;
+        font-variant-numeric: tabular-nums;
+        white-space: nowrap;
+      }
+      .mult-badge.hot {
+        color: var(--ink);
+        background: var(--gold-soft);
+        box-shadow: inset 0 0 0 2px var(--gold);
       }
       .bar-row { display: flex; align-items: center; gap: 10px; }
       .bar-track {
@@ -151,6 +194,25 @@
         will-change: transform;
       }
       .cloth-twist svg { display: block; width: 100%; height: auto; pointer-events: none; }
+      /* ===== しぼりどき（終盤のキラッと光る瞬間） ===== */
+      .sparkle { opacity: 0; }
+      .cloth-zone.shibori .cloth-twist {
+        filter: drop-shadow(0 0 16px var(--gold));
+        animation: shiboriPulse 0.45s ease-in-out infinite alternate;
+      }
+      @keyframes shiboriPulse {
+        from { filter: drop-shadow(0 0 8px var(--gold)); }
+        to { filter: drop-shadow(0 0 20px var(--gold)); }
+      }
+      .cloth-zone.shibori .sparkle {
+        opacity: 1;
+        animation: sparkleTwinkle 0.4s ease-in-out infinite alternate;
+      }
+      @keyframes sparkleTwinkle {
+        from { transform: scale(0.75) rotate(0deg); }
+        to { transform: scale(1.2) rotate(20deg); }
+      }
+      .sparkle { transform-box: fill-box; transform-origin: center; }
       .half {
         position: absolute;
         top: 0;
@@ -332,6 +394,9 @@
         .bar-fill { transition: none; }
         .cloth-twist { transition: none; }
         .drop { animation-duration: 0.01s; }
+        .streak-num.pop { animation: none; }
+        .cloth-zone.shibori .cloth-twist { animation: none; }
+        .cloth-zone.shibori .sparkle { animation: none; }
       }
     </style>
   </head>
@@ -343,6 +408,11 @@
           <span class="pct-num" id="pctNum">0</span><span class="pct-sign">%</span>
         </div>
         <div class="top-right">
+          <div class="streak-row">
+            <span class="streak-label">れんぞく</span>
+            <span class="streak-num" id="streakNum">0</span>
+            <span class="mult-badge" id="multNum">×1.0</span>
+          </div>
           <div class="bar-row">
             <div class="bar-track"><div class="bar-fill" id="barFill"></div></div>
             <span class="dots" id="clothDots" aria-label="ぞうきんの まいすう"></span>
@@ -375,7 +445,7 @@
       <!-- 盤面 -->
       <main class="board" id="board" hidden>
         <div class="scene">
-          <div class="cloth-zone">
+          <div class="cloth-zone" id="clothZone">
             <div class="cloth-twist" id="clothTwist">
               <svg viewBox="0 0 300 190" aria-hidden="true">
                 <g>
@@ -386,6 +456,9 @@
                   <line x1="150" y1="16" x2="150" y2="164" stroke="rgba(10,30,50,0.16)" stroke-width="4" />
                   <path d="M60 40 q10 50 0 100" stroke="rgba(255,255,255,0.20)" stroke-width="6" fill="none" stroke-linecap="round" />
                   <path d="M240 40 q-10 50 0 100" stroke="rgba(255,255,255,0.20)" stroke-width="6" fill="none" stroke-linecap="round" />
+                  <g transform="translate(38 34)"><path class="sparkle" fill="#f2b705" d="M0 -13 L3.2 -3.2 L13 0 L3.2 3.2 L0 13 L-3.2 3.2 L-13 0 L-3.2 -3.2 Z" /></g>
+                  <g transform="translate(264 52)"><path class="sparkle" fill="#f2b705" d="M0 -10 L2.5 -2.5 L10 0 L2.5 2.5 L0 10 L-2.5 2.5 L-10 0 L-2.5 -2.5 Z" /></g>
+                  <g transform="translate(246 148)"><path class="sparkle" fill="#f2b705" d="M0 -11 L2.8 -2.8 L11 0 L2.8 2.8 L0 11 L-2.8 2.8 L-11 0 L-2.8 -2.8 Z" /></g>
                 </g>
               </svg>
             </div>
@@ -410,9 +483,9 @@
       <!-- 保護者向け -->
       <section class="for-parents">
         <h2>保護者の方へ（教育的観点）</h2>
-        <p>左右の手を交互に使う「両手の協応」を育てる遊びです。同じ側を続けて叩くより、交互に叩いた方がたくさん水が出る仕組みにしてあるので、自然と交互の動きに気づけます。</p>
-        <p>絞るたびに落ちる水の量が少しずつ減り、雑巾の色も乾いた色に変わっていきます。「だんだん少なくなる」という量の変化を、目で見て観察できます。バケツに水がたまっていく様子も、絞った成果として残ります。</p>
-        <p>雑巾を濡らす→絞る→拭くという掃除の手順のうち「絞る」を切り取った、お手伝いの練習にもなる遊びです。難しいモードでは、速さと少ないタップ数（効率の良さ）で星が決まります。</p>
+        <p>左右の手を交互に使う「両手の協応」とリズムを育てる遊びです。交互に叩き続けると「れんぞく」の数が増えていき、1回で出る水の量が最大2倍まで増えて、絞る音も少しずつ高くなります。同じ側を続けて押すとれんぞくが途切れてしまうので、ただ速く連打するのではなく、リズムを保ち続ける工夫が自然と求められます。</p>
+        <p>仕上げの段階では、残りの水が少なくなると雑巾がキラッと光る「しぼりどき」が周期的に訪れます。その瞬間に叩くと大きな一絞りになります。外しても損はないので、焦って叩かず、光る瞬間をじっと見極めて待つ「タイミングの判断」と抑制が育ちます。</p>
+        <p>絞るたびに落ちる水の量が少しずつ減り、雑巾の色も乾いた色に変わっていきます。「だんだん少なくなる」という量の変化を、目で見て観察できます。バケツに水がたまっていく様子も、絞った成果として残ります。雑巾を濡らす→絞る→拭くという掃除の手順のうち「絞る」を切り取った、お手伝いの練習にもなる遊びです。難しいモードでは、速さと少ないタップ数（れんぞくを保つ効率の良さ）で星が決まります。</p>
       </section>
     </div>
 
@@ -439,10 +512,26 @@
       "use strict";
 
       /* ============================================================
+         遊びの核（テコ入れ後）
+         ・れんぞく（ストリーク）倍率:
+           左右交互に続けてタップすると「れんぞく」が1ずつ増え、
+           交互タップで出る水の量が 1回ごとに +0.1倍ずつ増える。
+           れんぞく11回で最大2.0倍（上限）。同じ側を押すと
+           れんぞくは0に戻り、倍率も1.0倍に戻る。
+           倍率が上がるほど絞る音の音程も上がる。
+         ・しぼりどき（仕上げの見極め）:
+           進みが80%以上（残りの水が2割以下）になると、雑巾が
+           キラッと光る瞬間が周期的に訪れる（光る0.9秒 → 消える
+           1.9秒 → また光る…）。光っている間にタップすると
+           通常の量に +15% の大きな一絞りになる。外しても損は
+           なく、通常のタップでも進むので入口層は詰まらない。
+
          星ランクの基準（大人層）
-         目安タップ数 = 交互タップだけで絞り切った場合の回数
+         目安タップ数 = 倍率なしの交互タップだけで絞り切った場合
            ふつう: 2枚 × 10回 = 20回
            むずかしい: 4枚 × 10回 = 40回
+           （れんぞくを保てば倍率でこれより少ないタップで終わる。
+             逆に同じ側の連打や れんぞくの途切れが多いと増える）
          星3 = タイム以内 かつ タップが目安の1.2倍以内
          星2 = タイム以内 かつ タップが目安の1.8倍以内
          それ以外は星1
@@ -450,8 +539,14 @@
          むずかしい: 星3=90秒以内 / 星2=180秒以内
          ベスト = 最速タイム（同タイムならタップが少ない方）
          ============================================================ */
-      var GAIN_ALT = 10;   // 交互タップで出る量（%）
+      var GAIN_ALT = 10;   // 交互タップで出る量（%、倍率1.0のとき）
       var GAIN_SAME = 4;   // 同じ側の連続タップで出る量（%）
+      var STREAK_STEP = 0.1;    // れんぞく1回ごとの倍率の伸び
+      var STREAK_MAX_MULT = 2.0; // 倍率の上限
+      var SHIBORI_START = 80;    // しぼりどきが始まる進み（%）。残り2割
+      var SHIBORI_ON_MS = 900;   // 光っている時間
+      var SHIBORI_OFF_MS = 1900; // 次に光るまでの間隔
+      var SHIBORI_BONUS = 15;    // しぼりどきにタップしたときの追加量（%）
       var MODES = {
         normal: { cloths: 2, target: 20, star3Time: 60,  star2Time: 120, key: "zoukin-shiboru-best-v1-normal" },
         hard:   { cloths: 4, target: 40, star3Time: 90,  star2Time: 180, key: "zoukin-shiboru-best-v1-hard" }
@@ -461,7 +556,9 @@
       var els = {
         pctNum: $("pctNum"), barFill: $("barFill"), clothDots: $("clothDots"),
         timeNum: $("timeNum"), tapNum: $("tapNum"),
+        streakNum: $("streakNum"), multNum: $("multNum"),
         startPanel: $("startPanel"), board: $("board"), boardMsg: $("boardMsg"),
+        clothZone: $("clothZone"),
         clothTwist: $("clothTwist"), clothBody: $("clothBody"), wetPatch: $("wetPatch"),
         halfLeft: $("halfLeft"), halfRight: $("halfRight"),
         dropsLayer: $("dropsLayer"), bucketWater: $("bucketWater"),
@@ -523,9 +620,11 @@
         osc.connect(g); g.connect(masterGain);
         osc.start(t0); osc.stop(t0 + dur + 0.05);
       }
-      function squeezeSound() {
+      function squeezeSound(mult) {
         if (!audioCtx) return;
-        // ギュッ：ノイズを帯域フィルタで絞る音
+        // ギュッ：ノイズを帯域フィルタで絞る音。倍率が高いほど音程も上がる
+        var m = mult || 1;
+        var f0 = 620 + 340 * m; // 倍率1.0→960Hz、2.0→1300Hz
         var dur = 0.16;
         var len = Math.floor(audioCtx.sampleRate * dur);
         var buf = audioCtx.createBuffer(1, len, audioCtx.sampleRate);
@@ -534,8 +633,8 @@
         var src = audioCtx.createBufferSource(); src.buffer = buf;
         var bp = audioCtx.createBiquadFilter(); bp.type = "bandpass"; bp.Q.value = 1.4;
         var t0 = audioCtx.currentTime;
-        bp.frequency.setValueAtTime(950, t0);
-        bp.frequency.exponentialRampToValueAtTime(280, t0 + dur);
+        bp.frequency.setValueAtTime(f0, t0);
+        bp.frequency.exponentialRampToValueAtTime(f0 * 0.3, t0 + dur);
         var g = audioCtx.createGain();
         g.gain.setValueAtTime(0.5, t0);
         g.gain.exponentialRampToValueAtTime(0.001, t0 + dur);
@@ -549,6 +648,11 @@
           tone(1500 + Math.random() * 600, 640, 0.1, "sine", 0.16, i * 0.055);
         }
       }
+      function shiboriSound() {
+        // しぼりどきの大絞り：キラッと跳ねる2音
+        tone(1568, 1568, 0.12, "triangle", 0.2, 0);
+        tone(2093, 2093, 0.2, "triangle", 0.2, 0.07);
+      }
       function completeSound() {
         tone(880, 880, 0.14, "triangle", 0.22, 0);
         tone(1318, 1318, 0.22, "triangle", 0.22, 0.11);
@@ -561,7 +665,7 @@
 
       /* ---------- ゲーム状態 ---------- */
       var state = null;
-      var timerId = null, hintId = null, twistTimeout = null;
+      var timerId = null, hintId = null, twistTimeout = null, shiboriTimer = null;
 
       function starCount(mode, timeSec, taps) {
         var m = MODES[mode];
@@ -578,11 +682,15 @@
           progress: 0,
           lastSide: null,
           taps: 0,
+          streak: 0,
           startedAt: null,
           finished: false,
           locked: false,
-          totalWrung: 0
+          totalWrung: 0,
+          shiboriOn: false,
+          shiboriCycle: false
         };
+        stopShiboriCycle();
         els.startPanel.hidden = true;
         els.resultBackdrop.hidden = true;
         els.board.hidden = false;
@@ -590,6 +698,7 @@
         renderDots();
         renderProgress();
         renderMeta();
+        renderStreak(false);
         updateClothColor();
         updateBucket();
         clearHint();
@@ -645,6 +754,64 @@
         els.tapNum.textContent = String(state.taps);
         els.timeNum.textContent = String(elapsedSec());
       }
+      /* ---------- れんぞく（ストリーク）と倍率 ---------- */
+      function currentMult() {
+        if (!state || state.streak <= 1) return 1;
+        return Math.min(STREAK_MAX_MULT, 1 + (state.streak - 1) * STREAK_STEP);
+      }
+      function renderStreak(animate) {
+        var s = state ? state.streak : 0;
+        var mult = currentMult();
+        els.streakNum.textContent = String(s);
+        els.streakNum.classList.toggle("warm", s >= 2 && mult < 1.5);
+        els.streakNum.classList.toggle("hot", mult >= 1.5);
+        els.multNum.textContent = "×" + mult.toFixed(1);
+        els.multNum.classList.toggle("hot", mult > 1);
+        if (animate && s >= 2 && !reduceMotion) {
+          els.streakNum.classList.remove("pop");
+          void els.streakNum.offsetWidth;
+          els.streakNum.classList.add("pop");
+        }
+      }
+
+      /* ---------- しぼりどき（光る周期） ---------- */
+      function setShibori(on) {
+        if (state) state.shiboriOn = on;
+        els.clothZone.classList.toggle("shibori", !!on);
+      }
+      function stopShiboriCycle() {
+        if (shiboriTimer) { window.clearTimeout(shiboriTimer); shiboriTimer = null; }
+        if (state) { state.shiboriCycle = false; state.shiboriOn = false; }
+        els.clothZone.classList.remove("shibori");
+      }
+      function shiboriStep() {
+        if (!state || !state.shiboriCycle) return;
+        if (state.finished || state.locked || state.progress < SHIBORI_START || state.progress >= 100) {
+          stopShiboriCycle();
+          return;
+        }
+        setShibori(true);
+        shiboriTimer = window.setTimeout(function () {
+          setShibori(false);
+          if (!state || !state.shiboriCycle) return;
+          if (state.finished || state.locked || state.progress < SHIBORI_START) { stopShiboriCycle(); return; }
+          shiboriTimer = window.setTimeout(shiboriStep, SHIBORI_OFF_MS);
+        }, SHIBORI_ON_MS);
+      }
+      function startShiboriCycle() {
+        if (!state || state.shiboriCycle) return;
+        if (state.finished || state.locked || state.progress < SHIBORI_START) return;
+        state.shiboriCycle = true;
+        shiboriStep();
+      }
+      function consumeShibori() {
+        // 大絞りを使ったらその回の光は消え、次の周期へ
+        if (shiboriTimer) { window.clearTimeout(shiboriTimer); shiboriTimer = null; }
+        setShibori(false);
+        if (state && state.shiboriCycle && !state.finished && !state.locked && state.progress < 100) {
+          shiboriTimer = window.setTimeout(shiboriStep, SHIBORI_OFF_MS);
+        }
+      }
       function mixColor(a, b, t) {
         var pa = [parseInt(a.slice(1, 3), 16), parseInt(a.slice(3, 5), 16), parseInt(a.slice(5, 7), 16)];
         var pb = [parseInt(b.slice(1, 3), 16), parseInt(b.slice(3, 5), 16), parseInt(b.slice(5, 7), 16)];
@@ -683,10 +850,11 @@
         }
       }
 
-      function twistCloth(side) {
+      function twistCloth(side, big) {
         if (reduceMotion) return;
         var dir = side === "L" ? -1 : 1;
-        els.clothTwist.style.transform = "rotate(" + (dir * 5) + "deg) scaleX(0.84) scaleY(1.04)";
+        var squeeze = big ? 0.74 : 0.84;
+        els.clothTwist.style.transform = "rotate(" + (dir * (big ? 8 : 5)) + "deg) scaleX(" + squeeze + ") scaleY(1.04)";
         if (twistTimeout) window.clearTimeout(twistTimeout);
         twistTimeout = window.setTimeout(function () {
           els.clothTwist.style.transform = "";
@@ -701,37 +869,50 @@
         clearHint();
 
         var alt = state.lastSide !== side;
-        var gain = alt ? GAIN_ALT : GAIN_SAME;
+        // れんぞく：交互なら+1、同じ側なら0に戻る
+        if (alt) state.streak += 1; else state.streak = 0;
+        var mult = currentMult();
         state.lastSide = side;
         state.taps += 1;
+
+        // しぼりどき：光っている間のタップは大きな一絞り
+        var big = state.shiboriOn && state.progress >= SHIBORI_START;
+        var gain = alt ? GAIN_ALT * mult : GAIN_SAME;
+        if (big) gain += SHIBORI_BONUS;
 
         var before = state.progress;
         state.progress = Math.min(100, state.progress + gain);
         var gained = state.progress - before;
         state.totalWrung += gained;
 
-        // 水の量：残りが多いほどたくさん落ちる。交互の方が多い
-        var remainFrac = (100 - before) / 100;
-        var drops = Math.max(1, Math.round((2 + remainFrac * 9) * (alt ? 1 : 0.45)));
+        // 水の量：実際に絞れた量に比例（倍率・大絞りがそのまま見える）
+        var drops = Math.max(1, Math.min(12, Math.round(gained * 0.8)));
         spawnDrops(drops);
-        squeezeSound();
+        squeezeSound(mult);
         waterSound(drops);
-        twistCloth(side);
+        if (big) shiboriSound();
+        twistCloth(side, big);
 
         renderProgress();
         renderMeta();
+        renderStreak(alt);
         updateClothColor();
         updateBucket();
         armHint();
 
+        if (big) consumeShibori();
+
         if (state.progress >= 100) {
           clothComplete();
+        } else {
+          startShiboriCycle();
         }
       }
 
       function clothComplete() {
         state.locked = true;
         clearHint();
+        stopShiboriCycle();
         completeSound();
         els.boardMsg.textContent = "しぼれた！";
         window.setTimeout(function () {
@@ -743,9 +924,11 @@
           }
           state.progress = 0;
           state.lastSide = null;
+          state.streak = 0;
           state.locked = false;
           renderDots();
           renderProgress();
+          renderStreak(false);
           updateClothColor();
           armHint();
         }, 850);
@@ -755,6 +938,7 @@
         state.finished = true;
         stopTimer();
         clearHint();
+        stopShiboriCycle();
         var timeSec = elapsedSec();
         var stars = starCount(state.mode, timeSec, state.taps);
 
@@ -794,6 +978,7 @@
       function backToStart() {
         stopTimer();
         clearHint();
+        stopShiboriCycle();
         state = null;
         els.board.hidden = true;
         els.resultBackdrop.hidden = true;
@@ -802,6 +987,10 @@
         els.barFill.style.width = "0%";
         els.timeNum.textContent = "0";
         els.tapNum.textContent = "0";
+        els.streakNum.textContent = "0";
+        els.streakNum.classList.remove("warm", "hot", "pop");
+        els.multNum.textContent = "×1.0";
+        els.multNum.classList.remove("hot");
         els.clothDots.innerHTML = "";
         refreshBestLabels();
       }
