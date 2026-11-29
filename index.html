@@ -185,18 +185,35 @@
       text-decoration: none;
     }
     @media (min-width: 720px) { .roadmap { grid-template-columns: repeat(20, 1fr); } }
+    /* 完成したマスにはゲームのアイコン（games/<id>/icon.svg）をのせ、番号は右下に小さく出す */
     a.cell {
-      border: none;
-      background: var(--button);
+      position: relative;
+      overflow: hidden;
+      padding: 2px;
+      border: 2px solid var(--button);
+      background: var(--bg-deep);
       color: var(--on-accent);
       font-weight: 700;
-      transition: transform var(--dur-fast) var(--ease-out);
+      transition: transform var(--dur-fast) var(--ease-out), box-shadow var(--dur-fast) var(--ease-out);
     }
-    a.cell:hover { transform: scale(1.1); }
+    a.cell img { width: 100%; height: 100%; object-fit: contain; display: block; }
+    a.cell .n {
+      position: absolute;
+      right: 0;
+      bottom: 0;
+      padding: 0 3px;
+      border-top-left-radius: 4px;
+      background: var(--button);
+      font-size: clamp(7px, 1vw, 10px);
+      line-height: 1.3;
+    }
+    a.cell.no-icon { background: var(--button); }
+    a.cell.no-icon .n { position: static; background: none; font-size: inherit; }
+    a.cell:hover { transform: scale(1.18); box-shadow: var(--shadow-hover); z-index: 1; }
     .legend { display: flex; gap: var(--space-4); font-size: 0.8rem; color: var(--muted); }
     .legend span { display: inline-flex; align-items: center; gap: 6px; }
     .legend i { width: 14px; height: 14px; border-radius: 4px; display: inline-block; }
-    .legend .done { background: var(--button); }
+    .legend .done { border: 2px solid var(--button); background: var(--bg-deep); }
     .legend .todo { border: 1.5px dashed var(--muted); }
 
     footer { color: var(--muted); font-size: 0.85rem; text-align: center; }
@@ -348,8 +365,15 @@
         const g = byNo.get(no);
         const li = el('li');
         if (g) {
-          const a = el('a', 'cell', String(no));
+          const a = el('a', 'cell');
           a.href = `./games/${g.id}/`;
+          const icon = el('img');
+          icon.src = `./games/${g.id}/icon.svg`;
+          icon.alt = '';
+          icon.loading = 'lazy';
+          icon.decoding = 'async';
+          icon.addEventListener('error', () => { icon.remove(); a.classList.add('no-icon'); }); // アイコンがないときは番号だけ
+          a.append(icon, el('span', 'n', String(no)));
           a.title = `${pad(no)} ${g.title}`;
           a.setAttribute('aria-label', `${pad(no)} ${g.title}`);
           li.append(a);
