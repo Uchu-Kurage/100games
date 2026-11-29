@@ -1,0 +1,360 @@
+<!doctype html>
+<html lang="ja">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+    <meta name="color-scheme" content="light dark" />
+    <link rel="icon" href="data:," />
+    <title>ミニゴルフ</title>
+    <style>
+      button, [role="button"], select, summary, input:not([type="checkbox"], [type="radio"]) { min-height: 2rem; }
+      * { box-sizing: border-box; }
+      :root { --bg: #eef7ea; --panel: #ffffff; --ink: #22331c; --ink-soft: #64785a; --accent: #e0453a; --frame: linear-gradient(160deg,#8cc96a,#4f8f3a); --shadow: 0 6px 24px rgba(34,51,28,.14); --accent-ink: #ffffff; --gold: #f5a623; }
+      @media (prefers-color-scheme: dark) { :root { --bg: #0f170c; --panel: #1b2716; --ink: #e9f5e2; --ink-soft: #a7c09a; --accent: #ff6b5e; --shadow: 0 6px 24px rgba(0,0,0,.45); } }
+      html, body { margin: 0; padding: 0; }
+      body { background: var(--bg); color: var(--ink); font-family: "Hiragino Maru Gothic ProN", "Hiragino Sans", "Noto Sans JP", sans-serif; -webkit-tap-highlight-color: transparent; }
+      .wrap { max-width: 760px; margin: 0 auto; padding: 10px 12px 40px; }
+      .top { height: 130px; display: flex; align-items: center; justify-content: space-between; gap: 10px; padding: 8px 6px 4px; overflow: hidden; }
+      .num-box { min-width: 140px; }
+      .num-label { font-size: 15px; color: var(--ink-soft); font-weight: 700; letter-spacing: .05em; }
+      .num { font-size: 62px; font-weight: 800; line-height: 1; color: var(--accent); font-variant-numeric: tabular-nums; display: inline-block; transform-origin: left bottom; }
+      .num small { font-size: 26px; }
+      .info { text-align: right; }
+      .title { font-size: 24px; font-weight: 800; line-height: 1.2; }
+      .sub-line { font-size: 17px; color: var(--ink-soft); font-weight: 700; margin-top: 6px; font-variant-numeric: tabular-nums; min-height: 24px; }
+      .sub-line .big { color: var(--ink); font-size: 21px; }
+      .frame { background: var(--frame); border-radius: 18px; padding: 10px; box-shadow: var(--shadow); }
+      canvas#game { width: 100%; display: block; border-radius: 10px; touch-action: none; aspect-ratio: 800 / 560; user-select: none; -webkit-user-select: none; }
+      .controls { display: flex; flex-wrap: wrap; gap: 10px; justify-content: center; margin-top: 14px; }
+      .btn { font-family: inherit; font-weight: 800; font-size: 19px; border: none; border-radius: 999px; padding: 12px 22px; min-height: 52px; background: var(--panel); color: var(--ink); box-shadow: var(--shadow); cursor: pointer; }
+      .btn:active { transform: scale(.96); }
+      .btn.primary { background: var(--accent); color: var(--accent-ink); }
+      .btn.mode-on { background: var(--ink); color: var(--bg); }
+      .btn:disabled { opacity: .4; cursor: default; }
+      .overlay { position: fixed; inset: 0; z-index: 60; display: none; align-items: center; justify-content: center; padding: 18px; background: rgba(20, 20, 30, .45); }
+      .overlay.show { display: flex; }
+      .card { background: var(--panel); color: var(--ink); border-radius: 22px; box-shadow: var(--shadow); padding: 24px; text-align: center; max-width: 420px; width: 100%; max-height: calc(100vh - 36px); overflow: auto; }
+      .card .cheer { font-size: 32px; font-weight: 800; }
+      .stars { font-size: 46px; color: var(--gold); letter-spacing: .08em; margin: 6px 0 2px; min-height: 56px; }
+      .stars .off { color: var(--ink-soft); opacity: .35; }
+      .card .detail { font-size: 18px; font-weight: 700; color: var(--ink-soft); line-height: 1.7; font-variant-numeric: tabular-nums; }
+      .card .detail .big { color: var(--ink); font-size: 23px; }
+      .card .unlock { margin-top: 8px; font-size: 19px; font-weight: 800; color: var(--accent); min-height: 2px; }
+      .card .btns { display: flex; flex-wrap: wrap; gap: 10px; justify-content: center; margin-top: 16px; }
+      #confetti { position: fixed; inset: 0; z-index: 55; pointer-events: none; display: none; }
+      .for-parents { margin-top: 44px; background: var(--panel); border-radius: 16px; box-shadow: var(--shadow); padding: 22px 22px 10px; font-family: "Hiragino Sans", "Noto Sans JP", sans-serif; }
+      .for-parents h2 { font-size: 19px; margin: 0 0 10px; }
+      .for-parents p, .for-parents li { font-size: 14.5px; line-height: 1.85; color: var(--ink); }
+      .for-parents ul { padding-left: 20px; margin: 6px 0 12px; }
+      .for-parents .note { color: var(--ink-soft); font-size: 13.5px; }
+      .visually-hidden { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }
+      @media (max-width: 480px) {
+        .top { height: 116px; } .num { font-size: 50px; } .num small { font-size: 20px; }
+        .title { font-size: 19px; } .sub-line { font-size: 14px; } .sub-line .big { font-size: 17px; }
+        .btn { font-size: 16px; padding: 10px 16px; min-height: 48px; }
+      }
+
+      canvas#game { cursor: crosshair; }
+      .card-score { display: flex; gap: 4px; justify-content: center; margin-top: 12px; flex-wrap: wrap; }
+      .card-score div { width: 54px; text-align: center; background: var(--panel); border-radius: 10px; box-shadow: var(--shadow); padding: 4px 0; font-weight: 800; font-variant-numeric: tabular-nums; }
+      .card-score div small { display: block; font-size: 11px; color: var(--ink-soft); }
+      .card-score div.cur { outline: 3px solid var(--accent); }
+      .card-score div.good { color: #2e9e5b; }
+
+    </style>
+  </head>
+  <body>
+    <main class="wrap">
+
+      <div class="top">
+        <div class="num-box">
+          <div class="num-label">うった かず</div>
+          <div class="num"><span id="strokeNum">0</span><small id="parTxt"> / パー2</small></div>
+        </div>
+        <div class="info">
+          <div class="title" id="title">ホール 1</div>
+          <div class="sub-line" id="subLine">ボールから うしろに ひっぱって はなす</div>
+        </div>
+      </div>
+      <div class="frame"><canvas id="game" aria-label="ミニゴルフ。ボールから うしろへ ひっぱって はなすと うてる。カップに いれよう"></canvas></div>
+      <div class="card-score" id="cardScore" aria-label="スコアカード"></div>
+
+      <section class="for-parents">
+        <h2>保護者の方へ</h2>
+
+        <p>「ミニゴルフ」は、画面を押してボールのうしろへ引っぱり、離すと打てるパターゴルフです。引っぱる長さで強さ、向きで方向が決まり、打つ前には転がる道すじが点線で少し見えます。壁に当たるとはね返るので、壁を使ってカップをねらうこともできます。6ホールをまわります。</p>
+        <ul>
+          <li><strong>力の加減と方向</strong>：強すぎるとカップの上を通りすぎてしまうので、ちょうどいい強さを探します。</li>
+          <li><strong>はね返りの予想</strong>：壁に当てる角度で、ボールの行き先が変わることを体験できます。</li>
+          <li><strong>数える</strong>：打った回数と、目安の回数（パー）を比べます。</li>
+          <li><strong>罰なし設計</strong>：何回打っても大丈夫。10回で入らなかったら次のホールへ進めます。池に落ちても打った場所にもどるだけです。</li>
+        </ul>
+        <p class="note">※これらは遊びの設計意図であり、発達への効果を保証するものではありません。お子さんのペースで、無理のない範囲でお楽しみください。星は6ホールの合計がパーよりどれだけ少ないかで決まります。記録はこのブラウザ内に保存されます。</p>
+
+      </section>
+    </main>
+    <div class="overlay" id="overlay" role="dialog" aria-modal="true" aria-labelledby="cheerText">
+      <div class="card">
+        <div class="cheer" id="cheerText">できた！</div>
+        <div class="stars" id="starRow"></div>
+        <div class="detail" id="detailText"></div>
+        <div class="unlock" id="unlockText"></div>
+        <div class="btns">
+          <button class="btn" id="subBtn" type="button" hidden>もういちど</button>
+          <button class="btn primary" id="nextBtn" type="button">つぎへ</button>
+        </div>
+      </div>
+    </div>
+    <canvas id="confetti"></canvas>
+    <div class="visually-hidden" id="live" aria-live="polite"></div>
+    <script>
+    (function () {
+      "use strict";
+      /* ===== 共通：要素・音・紙吹雪・保存 ===== */
+      var overlay = document.getElementById("overlay"), cheerText = document.getElementById("cheerText"), starRow = document.getElementById("starRow"),
+        detailText = document.getElementById("detailText"), unlockText = document.getElementById("unlockText"), nextBtn = document.getElementById("nextBtn"), subBtn = document.getElementById("subBtn");
+      var live = document.getElementById("live");
+      var reduceMotion = window.matchMedia && window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+      var FONT = getComputedStyle(document.body).fontFamily;
+      function loadBest(key, def) { try { var o = JSON.parse(localStorage.getItem(key) || "null"); if (o) { for (var k in def) if (!(k in o)) o[k] = def[k]; return o; } } catch (e) {} return JSON.parse(JSON.stringify(def)); }
+      function saveBest(key, v) { try { localStorage.setItem(key, JSON.stringify(v)); } catch (e) {} }
+      var actx = null;
+      function ensureAudio() { if (!actx) { try { actx = new (window.AudioContext || window.webkitAudioContext)(); } catch (e) { actx = null; } } if (actx && actx.state === "suspended") actx.resume(); }
+      function tone(type, fr, t, vol, dur, f2) {
+        if (!actx) return;
+        var o = actx.createOscillator(), g = actx.createGain();
+        o.type = type; o.frequency.setValueAtTime(fr, t); if (f2) o.frequency.exponentialRampToValueAtTime(f2, t + dur);
+        g.gain.setValueAtTime(0.0001, t); g.gain.exponentialRampToValueAtTime(vol, t + 0.006); g.gain.exponentialRampToValueAtTime(0.0001, t + dur);
+        o.connect(g); g.connect(actx.destination); o.start(t); o.stop(t + dur + 0.02);
+      }
+      function noise(t, dur, vol, freq, type) {
+        if (!actx) return;
+        var len = Math.max(1, Math.floor(actx.sampleRate * dur)), buf = actx.createBuffer(1, len, actx.sampleRate), d = buf.getChannelData(0);
+        for (var i = 0; i < len; i++) d[i] = (Math.random() * 2 - 1) * Math.pow(1 - i / len, 2);
+        var s = actx.createBufferSource(); s.buffer = buf; var f = actx.createBiquadFilter(); f.type = type || "lowpass"; f.frequency.value = freq;
+        var g = actx.createGain(); g.gain.value = vol; s.connect(f); f.connect(g); g.connect(actx.destination); s.start(t);
+      }
+      function now() { return actx ? actx.currentTime : 0; }
+      var PENTA = [523.25, 587.33, 659.25, 783.99, 880, 1046.5, 1174.66, 1318.51, 1567.98, 1760, 2093];
+      function chime(i) { var t = now(); tone("triangle", PENTA[Math.min(i, PENTA.length - 1)], t, 0.16, 0.3); tone("sine", PENTA[Math.min(i, PENTA.length - 1)] * 2, t + 0.04, 0.05, 0.25); }
+      function buzz() { var t = now(); tone("sine", 300, t, 0.1, 0.18, 220); }
+      function fanfare() { var t0 = now(); [523.25, 659.25, 783.99, 1046.5].forEach(function (f, i) { tone("triangle", f, t0 + i * 0.1, 0.24, 0.45); }); tone("triangle", 1318.51, t0 + 0.45, 0.2, 0.9); }
+      function starsHtml(n) { var s = ""; for (var i = 0; i < 3; i++) s += i < n ? "★" : "<span class='off'>★</span>"; return s; }
+      function say(t) { live.textContent = ""; setTimeout(function () { live.textContent = t; }, 50); }
+      function showResult(o) {
+        cheerText.textContent = o.cheer; starRow.innerHTML = o.stars ? starsHtml(o.stars) : ""; detailText.innerHTML = o.detail || ""; unlockText.textContent = o.unlock || "";
+        nextBtn.textContent = o.next || "つぎへ"; subBtn.hidden = !o.sub; if (o.sub) subBtn.textContent = o.sub;
+        overlay.classList.add("show"); nextBtn.focus(); say(o.say || o.cheer);
+      }
+      function hideResult() { overlay.classList.remove("show"); }
+      var confettiCv = document.getElementById("confetti"), cctx = confettiCv.getContext("2d"), confettiPieces = [], confettiRaf = null;
+      function burstConfetti(n) {
+        if (reduceMotion) n = Math.min(n, 40);
+        confettiCv.width = window.innerWidth; confettiCv.height = window.innerHeight; confettiCv.style.display = "block";
+        var colors = ["#ff6b6b", "#ffa94d", "#ffd94d", "#69db7c", "#4dabf7", "#ff9ec7"];
+        for (var i = 0; i < n; i++) confettiPieces.push({ x: Math.random() * confettiCv.width, y: -20 - Math.random() * confettiCv.height * 0.3, w: 6 + Math.random() * 7, h: 8 + Math.random() * 8, vy: 2 + Math.random() * 3.2, vx: -1.4 + Math.random() * 2.8, rot: Math.random() * 3, vr: -0.12 + Math.random() * 0.24, color: colors[i % colors.length] });
+        if (!confettiRaf) confettiTick();
+      }
+      function confettiTick() {
+        cctx.clearRect(0, 0, confettiCv.width, confettiCv.height);
+        confettiPieces = confettiPieces.filter(function (p) { return p.y < confettiCv.height + 30; });
+        confettiPieces.forEach(function (p) { p.x += p.vx; p.y += p.vy; p.rot += p.vr; cctx.save(); cctx.translate(p.x, p.y); cctx.rotate(p.rot); cctx.fillStyle = p.color; cctx.fillRect(-p.w / 2, -p.h / 2, p.w, p.h); cctx.restore(); });
+        if (confettiPieces.length) confettiRaf = requestAnimationFrame(confettiTick); else { confettiRaf = null; confettiCv.style.display = "none"; }
+      }
+      // canvas（あれば）：ゲーム内座標 800x560
+      var W = 800, H = 560, cv = document.getElementById("game"), ctx = cv ? cv.getContext("2d") : null, scale = 1;
+      function resize() { if (!cv) return; var dpr = Math.min(window.devicePixelRatio || 1, 2); scale = ((cv.clientWidth || W) * dpr) / W; var pw = Math.round(W * scale), ph = Math.round(H * scale); if (cv.width !== pw) { cv.width = pw; cv.height = ph; } }
+      if (cv) { if ("ResizeObserver" in window) new ResizeObserver(resize).observe(cv); else window.addEventListener("resize", resize); resize(); }
+      function toG(e) { var r = cv.getBoundingClientRect(); return { x: (e.clientX - r.left) / r.width * W, y: (e.clientY - r.top) / r.height * H }; }
+      function roundRect(x, y, w, h, r) { ctx.beginPath(); ctx.moveTo(x + r, y); ctx.arcTo(x + w, y, x + w, y + h, r); ctx.arcTo(x + w, y + h, x, y + h, r); ctx.arcTo(x, y + h, x, y, r); ctx.arcTo(x, y, x + w, y, r); ctx.closePath(); }
+      function floatText(list, x, y, text, col) { list.push({ x: x, y: y, text: text, col: col || "#e0457b", t: 0 }); }
+      function drawFloaters(list, dt) {
+        for (var i = list.length - 1; i >= 0; i--) { var f = list[i]; f.t += dt; if (f.t > 1.1) { list.splice(i, 1); continue; }
+          ctx.globalAlpha = Math.max(0, 1 - f.t); ctx.font = "800 26px " + FONT; ctx.textAlign = "center"; ctx.lineWidth = 5; ctx.strokeStyle = "#fff"; ctx.strokeText(f.text, f.x, f.y - f.t * 30); ctx.fillStyle = f.col; ctx.fillText(f.text, f.x, f.y - f.t * 30); }
+        ctx.globalAlpha = 1;
+      }
+      document.addEventListener("pointerdown", ensureAudio, { capture: true });
+      /* ===== ゲーム本体 ===== */
+
+      var BEST_KEY = "mini-golf-best-v1";
+      var OUT = { x: 30, y: 30, w: 740, h: 500 };
+      var HOLES = [
+        { par: 2, start: [120, 280], cup: [680, 280], walls: [], sand: [], water: [] },
+        { par: 3, start: [110, 280], cup: [690, 280], walls: [[380, 110, 40, 340]], sand: [], water: [] },
+        { par: 3, start: [110, 450], cup: [690, 110], walls: [[250, 30, 34, 330], [500, 200, 34, 330]], sand: [], water: [] },
+        { par: 2, start: [110, 280], cup: [690, 280], walls: [[390, 30, 40, 130], [390, 400, 40, 130]], sand: [[300, 200, 210, 160]], water: [] },
+        { par: 3, start: [110, 280], cup: [680, 280], walls: [[600, 200, 140, 18], [600, 342, 140, 18], [722, 200, 18, 160], [370, 240, 40, 80]], sand: [], water: [[200, 60, 150, 110], [200, 390, 150, 110]] },
+        { par: 3, start: [110, 280], cup: [690, 280], walls: [], sand: [[560, 60, 120, 120], [560, 380, 120, 120]], water: [], mill: { x: 400, y: 280, len: 190, w: 16, sp: 1.3 } }
+      ];
+      var strokeNum = document.getElementById("strokeNum"), parTxt = document.getElementById("parTxt"), titleEl = document.getElementById("title"), subLine = document.getElementById("subLine"), cardScore = document.getElementById("cardScore");
+      var best = loadBest(BEST_KEY, { total: 0, holes: {} });
+      var hi = 0, ball, aim = null, strokes = 0, card = [], sinking = 0, lastPos = null, parts = [], floaters = [], tNow = 0, millA = 0, holeDone = false;
+
+      function setupHole(i) {
+        hi = i; var H0 = HOLES[i];
+        ball = { x: H0.start[0], y: H0.start[1], vx: 0, vy: 0, moving: false, r: 11 };
+        strokes = 0; sinking = 0; holeDone = false; aim = null; lastPos = { x: ball.x, y: ball.y };
+        titleEl.textContent = "ホール " + (i + 1) + " / 6"; parTxt.textContent = " / パー" + H0.par; strokeNum.textContent = "0";
+        subLine.textContent = "ボールから うしろに ひっぱって はなす";
+        renderCard();
+      }
+      function renderCard() {
+        cardScore.innerHTML = "";
+        HOLES.forEach(function (h, i) { var d = document.createElement("div"); if (i === hi && card.length === i) d.className = "cur"; var s = card[i]; if (s !== undefined && s <= h.par) d.className = "good"; d.innerHTML = "<small>" + (i + 1) + "（" + h.par + "）</small>" + (s !== undefined ? s : "−"); cardScore.appendChild(d); });
+      }
+      function start() { card = []; hideResult(); setupHole(0); }
+
+      /* ===== 物理 ===== */
+      function inRect(x, y, r) { return x > r[0] && x < r[0] + r[2] && y > r[1] && y < r[1] + r[3]; }
+      function collideRect(b, r) {
+        var cx = Math.max(r[0], Math.min(b.x, r[0] + r[2])), cy = Math.max(r[1], Math.min(b.y, r[1] + r[3]));
+        var dx = b.x - cx, dy = b.y - cy, d = Math.hypot(dx, dy);
+        if (d < b.r && d > 0) { var nx = dx / d, ny = dy / d, vn = b.vx * nx + b.vy * ny; if (vn < 0) { b.vx -= 1.85 * vn * nx; b.vy -= 1.85 * vn * ny; bounce(Math.abs(vn)); } b.x = cx + nx * b.r; b.y = cy + ny * b.r; return true; }
+        if (d === 0) { b.vx = -b.vx; b.vy = -b.vy; }
+        return false;
+      }
+      function collideSeg(b, x1, y1, x2, y2, w, mvx, mvy) {
+        var dx = x2 - x1, dy = y2 - y1, l2 = dx * dx + dy * dy, t = Math.max(0, Math.min(1, ((b.x - x1) * dx + (b.y - y1) * dy) / l2));
+        var px = x1 + dx * t, py = y1 + dy * t, ex = b.x - px, ey = b.y - py, d = Math.hypot(ex, ey);
+        if (d < b.r + w / 2 && d > 0) { var nx = ex / d, ny = ey / d, rvx = b.vx - mvx, rvy = b.vy - mvy, vn = rvx * nx + rvy * ny; if (vn < 0) { b.vx -= 1.85 * vn * nx; b.vy -= 1.85 * vn * ny; bounce(Math.abs(vn)); } b.x = px + nx * (b.r + w / 2); b.y = py + ny * (b.r + w / 2); }
+      }
+      var lastBounce = 0;
+      function bounce(v) { if (v < 40 || tNow - lastBounce < 0.05) return; lastBounce = tNow; var t = now(); tone("triangle", 700 + Math.min(v, 600) * 0.6, t, Math.min(0.15, v / 3000), 0.06); }
+      function physStep(b, dt, H0, sim) {
+        var inSand = H0.sand.some(function (r) { return inRect(b.x, b.y, r); });
+        var sp = Math.hypot(b.vx, b.vy);
+        var dec = inSand ? Math.exp(-4.2 * dt) : Math.exp(-0.9 * dt);
+        b.vx *= dec; b.vy *= dec;
+        sp = Math.hypot(b.vx, b.vy);
+        if (sp > 0) { var k = Math.max(0, sp - 40 * dt) / sp; b.vx *= k; b.vy *= k; }
+        b.x += b.vx * dt; b.y += b.vy * dt;
+        // 外わく
+        if (b.x < OUT.x + b.r) { b.x = OUT.x + b.r; if (b.vx < 0) { if (!sim) bounce(-b.vx); b.vx = -b.vx * 0.85; } }
+        if (b.x > OUT.x + OUT.w - b.r) { b.x = OUT.x + OUT.w - b.r; if (b.vx > 0) { if (!sim) bounce(b.vx); b.vx = -b.vx * 0.85; } }
+        if (b.y < OUT.y + b.r) { b.y = OUT.y + b.r; if (b.vy < 0) { if (!sim) bounce(-b.vy); b.vy = -b.vy * 0.85; } }
+        if (b.y > OUT.y + OUT.h - b.r) { b.y = OUT.y + OUT.h - b.r; if (b.vy > 0) { if (!sim) bounce(b.vy); b.vy = -b.vy * 0.85; } }
+        H0.walls.forEach(function (r) { sim ? simRect(b, r) : collideRect(b, r); });
+        if (H0.mill) { var m = H0.mill, a = sim ? b.ma : millA, c = Math.cos(a), s = Math.sin(a), om = m.sp;
+          var x1 = m.x - c * m.len / 2, y1 = m.y - s * m.len / 2, x2 = m.x + c * m.len / 2, y2 = m.y + s * m.len / 2;
+          var tx = b.x - m.x, ty = b.y - m.y;
+          if (sim) { var save = bounce; bounce = function () {}; collideSeg(b, x1, y1, x2, y2, m.w, -om * ty, om * tx); bounce = save; } else collideSeg(b, x1, y1, x2, y2, m.w, -om * ty, om * tx);
+        }
+      }
+      function simRect(b, r) { var save = bounce; bounce = function () {}; collideRect(b, r); bounce = save; }
+
+      /* ===== 入力：ひっぱって打つ ===== */
+      cv.addEventListener("pointerdown", function (e) {
+        e.preventDefault();
+        if (ball.moving || sinking || holeDone || overlay.classList.contains("show")) return;
+        try { cv.setPointerCapture(e.pointerId); } catch (err) {}
+        var p = toG(e); aim = { x0: p.x, y0: p.y, x: p.x, y: p.y };
+      });
+      cv.addEventListener("pointermove", function (e) { if (!aim) return; var p = toG(e); aim.x = p.x; aim.y = p.y; });
+      function spd(pw) { return 50 + pw * 950; }
+      function shotVec() { var dx = aim.x0 - aim.x, dy = aim.y0 - aim.y, l = Math.hypot(dx, dy), pw = Math.min(1, l / 200); return { dx: l ? dx / l : 0, dy: l ? dy / l : 0, pw: pw }; }
+      cv.addEventListener("pointerup", function () {
+        if (!aim) return; var s = shotVec(); aim = null;
+        if (s.pw < 0.03) return;
+        lastPos = { x: ball.x, y: ball.y };
+        ball.vx = s.dx * spd(s.pw); ball.vy = s.dy * spd(s.pw); ball.moving = true;
+        strokes++; strokeNum.textContent = String(strokes);
+        var t = now(); tone("sine", 300 + s.pw * 300, t, 0.2, 0.08, 150); noise(t, 0.05, 0.25, 1800);
+      });
+      cv.addEventListener("pointercancel", function () { aim = null; });
+
+      function sink() {
+        sinking = 1; ball.moving = false; holeDone = true;
+        var H0 = HOLES[hi], d = strokes - H0.par;
+        var t = now(); tone("sine", 600, t, 0.2, 0.12, 300); tone("triangle", 1046.5, t + 0.15, 0.18, 0.3); tone("triangle", 1568, t + 0.28, 0.16, 0.4);
+        var word = strokes === 1 ? "ホールインワン！" : d <= -1 ? "バーディ！" : d === 0 ? "パー！" : "カップイン！";
+        floatText(floaters, H0.cup[0], H0.cup[1] - 30, word, strokes === 1 ? "#e0a100" : "#e0453a");
+        burstConfetti(strokes === 1 ? 120 : 40);
+        card[hi] = strokes; renderCard();
+        subLine.textContent = word + "（" + strokes + "かい）";
+        setTimeout(function () { if (hi < HOLES.length - 1) setupHole(hi + 1); else finish(); }, 1600);
+      }
+      function giveUp() {
+        holeDone = true; card[hi] = 10; renderCard(); subLine.textContent = "つぎの ホールへ いこう";
+        floatText(floaters, ball.x, ball.y - 30, "つぎへ いこう", "#64785a");
+        setTimeout(function () { if (hi < HOLES.length - 1) setupHole(hi + 1); else finish(); }, 1300);
+      }
+      function finish() {
+        var tot = card.reduce(function (a, b) { return a + b; }, 0), par = HOLES.reduce(function (a, h) { return a + h.par; }, 0);
+        var isBest = !best.total || tot < best.total; if (isBest) best.total = tot; saveBest(BEST_KEY, best);
+        var stars = tot <= par - 2 ? 3 : tot <= par + 3 ? 2 : 1;
+        fanfare(); burstConfetti(120);
+        showResult({ cheer: "6ホール まわった！", stars: stars, detail: "ごうけい <span class='big'>" + tot + "</span> かい（パー " + par + "）<br>" + (isBest ? "いちばん すくない きろく！" : "いちばん すくない <span class='big'>" + best.total + "</span>"), next: "もういちど まわる" });
+      }
+      nextBtn.addEventListener("click", start);
+
+      function step(dt) {
+        var H0 = HOLES[hi];
+        if (H0.mill) millA += H0.mill.sp * dt;
+        if (ball.moving) {
+          var n = 6;
+          for (var i = 0; i < n; i++) {
+            physStep(ball, dt / n, H0, false);
+            var dc = Math.hypot(ball.x - H0.cup[0], ball.y - H0.cup[1]), sp = Math.hypot(ball.vx, ball.vy);
+            if (dc < 14 && sp < 420) { ball.x = H0.cup[0]; ball.y = H0.cup[1]; sink(); return; }
+            if (dc < 16 && sp >= 420) { ball.vx += (H0.cup[0] - ball.x) * 2; ball.vy += (H0.cup[1] - ball.y) * 2; }
+            if (H0.water.some(function (r) { return inRect(ball.x, ball.y, r); })) {
+              ball.x = lastPos.x; ball.y = lastPos.y; ball.vx = 0; ball.vy = 0; ball.moving = false;
+              var t = now(); noise(t, 0.3, 0.3, 900); floatText(floaters, ball.x, ball.y - 30, "ぽちゃん！ もどるよ", "#3a8de0");
+              for (var k = 0; k < 8; k++) parts.push({ x: ball.x, y: ball.y, vx: (Math.random() - 0.5) * 150, vy: -Math.random() * 150, t: 0, col: "#8fd0f5" });
+              if (strokes >= 10) giveUp();
+              return;
+            }
+          }
+          if (Math.hypot(ball.vx, ball.vy) < 6) { ball.vx = 0; ball.vy = 0; ball.moving = false; if (strokes >= 10) giveUp(); else subLine.textContent = strokes >= 6 ? "あと すこし！ ゆっくり うってみよう" : "もういちど うとう"; }
+        }
+        if (sinking > 0) sinking = Math.max(0, sinking - dt * 3);
+        for (var j = parts.length - 1; j >= 0; j--) { var q = parts[j]; q.t += dt; if (q.t > 0.6) { parts.splice(j, 1); continue; } q.x += q.vx * dt; q.y += q.vy * dt; q.vy += 300 * dt; }
+      }
+      function render(dt) {
+        var H0 = HOLES[hi];
+        ctx.setTransform(scale, 0, 0, scale, 0, 0);
+        ctx.fillStyle = "#3f7d2f"; ctx.fillRect(0, 0, W, H);
+        ctx.fillStyle = "#6cbf4a"; roundRect(OUT.x, OUT.y, OUT.w, OUT.h, 18); ctx.fill();
+        ctx.fillStyle = "rgba(255,255,255,.06)"; for (var s = 0; s < 14; s++) ctx.fillRect(OUT.x + s * 54, OUT.y, 27, OUT.h);
+        H0.water.forEach(function (r) { ctx.fillStyle = "#5fb0e6"; roundRect(r[0], r[1], r[2], r[3], 20); ctx.fill(); ctx.strokeStyle = "rgba(255,255,255,.5)"; ctx.lineWidth = 2; ctx.beginPath(); ctx.moveTo(r[0] + 20, r[1] + r[3] / 2 + Math.sin(tNow * 2) * 4); ctx.quadraticCurveTo(r[0] + r[2] / 2, r[1] + r[3] / 2 - 8, r[0] + r[2] - 20, r[1] + r[3] / 2); ctx.stroke(); });
+        H0.sand.forEach(function (r) { ctx.fillStyle = "#ecd8a0"; roundRect(r[0], r[1], r[2], r[3], 26); ctx.fill(); ctx.fillStyle = "rgba(180,150,90,.4)"; for (var d = 0; d < 20; d++) ctx.fillRect(r[0] + (d * 37) % r[2], r[1] + (d * 23) % r[3], 3, 3); });
+        ctx.strokeStyle = "#7a5532"; ctx.lineWidth = 10; roundRect(OUT.x, OUT.y, OUT.w, OUT.h, 18); ctx.stroke();
+        H0.walls.forEach(function (r) { ctx.fillStyle = "#8a6238"; ctx.fillRect(r[0], r[1], r[2], r[3]); ctx.fillStyle = "#a97c50"; ctx.fillRect(r[0], r[1], r[2], 5); });
+        if (H0.mill) { var m = H0.mill, c = Math.cos(millA), sn = Math.sin(millA); ctx.strokeStyle = "#d94b3d"; ctx.lineWidth = m.w; ctx.lineCap = "round"; ctx.beginPath(); ctx.moveTo(m.x - c * m.len / 2, m.y - sn * m.len / 2); ctx.lineTo(m.x + c * m.len / 2, m.y + sn * m.len / 2); ctx.stroke(); ctx.fillStyle = "#fff"; ctx.beginPath(); ctx.arc(m.x, m.y, 12, 0, Math.PI * 2); ctx.fill(); }
+        // カップと旗
+        var cx = H0.cup[0], cy = H0.cup[1];
+        ctx.fillStyle = "#1d2a14"; ctx.beginPath(); ctx.arc(cx, cy, 16, 0, Math.PI * 2); ctx.fill();
+        ctx.strokeStyle = "#ddd"; ctx.lineWidth = 3; ctx.beginPath(); ctx.moveTo(cx, cy); ctx.lineTo(cx, cy - 70); ctx.stroke();
+        ctx.fillStyle = "#e0453a"; ctx.beginPath(); ctx.moveTo(cx, cy - 70); ctx.lineTo(cx + 36 + Math.sin(tNow * 4) * 3, cy - 60); ctx.lineTo(cx, cy - 50); ctx.fill();
+        // ねらいと予想線
+        if (aim && !ball.moving) {
+          var sv = shotVec();
+          if (sv.pw > 0.03) {
+            var sim = { x: ball.x, y: ball.y, vx: sv.dx * spd(sv.pw), vy: sv.dy * spd(sv.pw), r: ball.r, ma: millA };
+            ctx.fillStyle = "rgba(255,255,255,.85)";
+            for (var k = 0; k < 26; k++) { for (var z = 0; z < 4; z++) physStep(sim, 0.006, H0, true); ctx.globalAlpha = 1 - k / 28; ctx.beginPath(); ctx.arc(sim.x, sim.y, 3.5, 0, Math.PI * 2); ctx.fill(); }
+            ctx.globalAlpha = 1;
+            ctx.strokeStyle = sv.pw > 0.85 ? "#e0453a" : "#ffd34d"; ctx.lineWidth = 6; ctx.lineCap = "round";
+            ctx.beginPath(); ctx.moveTo(ball.x, ball.y); ctx.lineTo(ball.x - sv.dx * sv.pw * 90, ball.y - sv.dy * sv.pw * 90); ctx.stroke();
+            ctx.fillStyle = "rgba(255,255,255,.92)"; roundRect(ball.x - 40, ball.y + 24, 80, 14, 7); ctx.fill();
+            ctx.fillStyle = sv.pw > 0.85 ? "#e0453a" : "#2e9e5b"; roundRect(ball.x - 38, ball.y + 26, 76 * sv.pw, 10, 5); ctx.fill();
+          }
+        }
+        // ボール
+        var bs = sinking > 0 ? sinking : holeDone ? 0 : 1;
+        if (bs > 0) { ctx.fillStyle = "rgba(0,0,0,.2)"; ctx.beginPath(); ctx.ellipse(ball.x + 3, ball.y + 5, ball.r * bs, ball.r * 0.7 * bs, 0, 0, Math.PI * 2); ctx.fill(); ctx.fillStyle = "#fff"; ctx.beginPath(); ctx.arc(ball.x, ball.y, ball.r * bs, 0, Math.PI * 2); ctx.fill(); ctx.strokeStyle = "rgba(0,0,0,.2)"; ctx.lineWidth = 1.5; ctx.stroke(); }
+        if (!ball.moving && !aim && !holeDone && strokes === 0) { var pu = 0.5 + 0.5 * Math.sin(tNow * 4); ctx.strokeStyle = "rgba(255,255,255," + (0.4 + 0.5 * pu) + ")"; ctx.lineWidth = 3; ctx.beginPath(); ctx.arc(ball.x, ball.y, 22 + pu * 6, 0, Math.PI * 2); ctx.stroke(); }
+        parts.forEach(function (q) { ctx.globalAlpha = 1 - q.t / 0.6; ctx.fillStyle = q.col; ctx.beginPath(); ctx.arc(q.x, q.y, 3, 0, Math.PI * 2); ctx.fill(); });
+        ctx.globalAlpha = 1;
+        drawFloaters(floaters, dt);
+      }
+      var last = performance.now();
+      function frame(t) { var dt = Math.min((t - last) / 1000, 0.05); last = t; tNow += dt; step(dt); render(dt); requestAnimationFrame(frame); }
+      window.__golf = function () { return { hi: hi, ball: { x: ball.x, y: ball.y, moving: ball.moving }, cup: HOLES[hi].cup, holeDone: holeDone }; };
+      start(); requestAnimationFrame(frame);
+
+    })();
+    </script>
+    <script src="../../shared/back.js" defer></script>
+  </body>
+</html>

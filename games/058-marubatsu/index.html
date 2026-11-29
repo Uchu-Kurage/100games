@@ -1,0 +1,322 @@
+<!doctype html>
+<html lang="ja">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+    <meta name="color-scheme" content="light dark" />
+    <link rel="icon" href="data:," />
+    <title>まるばつ</title>
+    <style>
+      button, [role="button"], select, summary, input:not([type="checkbox"], [type="radio"]) { min-height: 2rem; }
+      * { box-sizing: border-box; }
+      :root { --bg: #f6f1ea; --panel: #ffffff; --ink: #30261c; --ink-soft: #7c6b58; --accent: #e0453a; --frame: linear-gradient(160deg,#e3cfa8,#b8925a); --shadow: 0 6px 24px rgba(48,38,28,.14); --accent-ink: #ffffff; --gold: #f5a623; }
+      @media (prefers-color-scheme: dark) { :root { --bg: #16120d; --panel: #251f18; --ink: #f5ece0; --ink-soft: #c3b29b; --accent: #ff6b5e; --shadow: 0 6px 24px rgba(0,0,0,.45); } }
+      html, body { margin: 0; padding: 0; }
+      body { background: var(--bg); color: var(--ink); font-family: "Hiragino Maru Gothic ProN", "Hiragino Sans", "Noto Sans JP", sans-serif; -webkit-tap-highlight-color: transparent; }
+      .wrap { max-width: 760px; margin: 0 auto; padding: 10px 12px 40px; }
+      .top { height: 130px; display: flex; align-items: center; justify-content: space-between; gap: 10px; padding: 8px 6px 4px; overflow: hidden; }
+      .num-box { min-width: 140px; }
+      .num-label { font-size: 15px; color: var(--ink-soft); font-weight: 700; letter-spacing: .05em; }
+      .num { font-size: 62px; font-weight: 800; line-height: 1; color: var(--accent); font-variant-numeric: tabular-nums; display: inline-block; transform-origin: left bottom; }
+      .num small { font-size: 26px; }
+      .info { text-align: right; }
+      .title { font-size: 24px; font-weight: 800; line-height: 1.2; }
+      .sub-line { font-size: 17px; color: var(--ink-soft); font-weight: 700; margin-top: 6px; font-variant-numeric: tabular-nums; min-height: 24px; }
+      .sub-line .big { color: var(--ink); font-size: 21px; }
+      .frame { background: var(--frame); border-radius: 18px; padding: 10px; box-shadow: var(--shadow); }
+      canvas#game { width: 100%; display: block; border-radius: 10px; touch-action: none; aspect-ratio: 800 / 560; user-select: none; -webkit-user-select: none; }
+      .controls { display: flex; flex-wrap: wrap; gap: 10px; justify-content: center; margin-top: 14px; }
+      .btn { font-family: inherit; font-weight: 800; font-size: 19px; border: none; border-radius: 999px; padding: 12px 22px; min-height: 52px; background: var(--panel); color: var(--ink); box-shadow: var(--shadow); cursor: pointer; }
+      .btn:active { transform: scale(.96); }
+      .btn.primary { background: var(--accent); color: var(--accent-ink); }
+      .btn.mode-on { background: var(--ink); color: var(--bg); }
+      .btn:disabled { opacity: .4; cursor: default; }
+      .overlay { position: fixed; inset: 0; z-index: 60; display: none; align-items: center; justify-content: center; padding: 18px; background: rgba(20, 20, 30, .45); }
+      .overlay.show { display: flex; }
+      .card { background: var(--panel); color: var(--ink); border-radius: 22px; box-shadow: var(--shadow); padding: 24px; text-align: center; max-width: 420px; width: 100%; max-height: calc(100vh - 36px); overflow: auto; }
+      .card .cheer { font-size: 32px; font-weight: 800; }
+      .stars { font-size: 46px; color: var(--gold); letter-spacing: .08em; margin: 6px 0 2px; min-height: 56px; }
+      .stars .off { color: var(--ink-soft); opacity: .35; }
+      .card .detail { font-size: 18px; font-weight: 700; color: var(--ink-soft); line-height: 1.7; font-variant-numeric: tabular-nums; }
+      .card .detail .big { color: var(--ink); font-size: 23px; }
+      .card .unlock { margin-top: 8px; font-size: 19px; font-weight: 800; color: var(--accent); min-height: 2px; }
+      .card .btns { display: flex; flex-wrap: wrap; gap: 10px; justify-content: center; margin-top: 16px; }
+      #confetti { position: fixed; inset: 0; z-index: 55; pointer-events: none; display: none; }
+      .for-parents { margin-top: 44px; background: var(--panel); border-radius: 16px; box-shadow: var(--shadow); padding: 22px 22px 10px; font-family: "Hiragino Sans", "Noto Sans JP", sans-serif; }
+      .for-parents h2 { font-size: 19px; margin: 0 0 10px; }
+      .for-parents p, .for-parents li { font-size: 14.5px; line-height: 1.85; color: var(--ink); }
+      .for-parents ul { padding-left: 20px; margin: 6px 0 12px; }
+      .for-parents .note { color: var(--ink-soft); font-size: 13.5px; }
+      .visually-hidden { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }
+      @media (max-width: 480px) {
+        .top { height: 116px; } .num { font-size: 50px; } .num small { font-size: 20px; }
+        .title { font-size: 19px; } .sub-line { font-size: 14px; } .sub-line .big { font-size: 17px; }
+        .btn { font-size: 16px; padding: 10px 16px; min-height: 48px; }
+      }
+
+      .arena { display: grid; grid-template-columns: 1fr auto 1fr; gap: 10px; align-items: center; }
+      .side { text-align: center; font-weight: 800; }
+      .side svg { width: 84px; height: 84px; display: block; margin: 0 auto; }
+      .side .pts { font-size: 40px; line-height: 1; font-variant-numeric: tabular-nums; }
+      .side .lb { font-size: 15px; color: var(--ink-soft); }
+      .side.turn svg { animation: bob .8s ease-in-out infinite; }
+      @keyframes bob { 50% { transform: translateY(-6px); } }
+      .boardw { background: var(--frame); border-radius: 18px; padding: 12px; box-shadow: var(--shadow); }
+      .grid { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; width: min(78vw, 330px); }
+      .cell { aspect-ratio: 1; border: none; border-radius: 14px; background: #fffaf2; cursor: pointer; display: flex; align-items: center; justify-content: center; padding: 0; box-shadow: inset 0 -4px 0 rgba(0,0,0,.08); }
+      .cell:disabled { cursor: default; }
+      .cell svg { width: 76%; height: 76%; }
+      .cell svg .draw { stroke-dasharray: 300; stroke-dashoffset: 300; animation: draw .35s ease-out forwards; }
+      @keyframes draw { to { stroke-dashoffset: 0; } }
+      .cell.win { background: #fff1b8; }
+      .cell.hint { outline: 4px dashed #f5a623; outline-offset: -6px; }
+      .msg { text-align: center; font-weight: 800; font-size: 22px; min-height: 34px; margin-top: 12px; }
+      .series { display: flex; gap: 6px; justify-content: center; margin-top: 6px; }
+      .series span { width: 26px; height: 26px; border-radius: 50%; background: var(--ink-soft); opacity: .2; display: flex; align-items: center; justify-content: center; font-size: 14px; font-weight: 800; color: #fff; }
+      .series span.w { background: #e0453a; opacity: 1; } .series span.l { background: #3a8de0; opacity: 1; } .series span.d { background: #9a8b78; opacity: 1; }
+      @media (max-width: 560px) {
+        .arena { grid-template-columns: 1fr 1fr; gap: 8px; }
+        .boardw { grid-column: 1 / -1; order: 3; justify-self: center; }
+        #youSide { order: 1; } #cpuSide { order: 2; }
+        .side { display: flex; align-items: center; justify-content: center; gap: 8px; }
+        .side svg { width: 44px; height: 44px; margin: 0; } .side .pts { font-size: 30px; }
+        .grid { width: min(84vw, 330px); }
+      }
+      @media (prefers-reduced-motion: reduce) { .side.turn svg, .cell svg .draw { animation: none; stroke-dashoffset: 0; } }
+
+    </style>
+  </head>
+  <body>
+    <main class="wrap">
+
+      <div class="top">
+        <div class="num-box">
+          <div class="num-label">かち</div>
+          <div class="num"><span id="winNum">0</span><small> かい</small></div>
+        </div>
+        <div class="info">
+          <div class="title" id="title">くまと まるばつ</div>
+          <div class="sub-line" id="subLine">3つ ならべたら かち！</div>
+        </div>
+      </div>
+      <div class="arena">
+        <div class="side" id="youSide"><svg viewBox="0 0 84 84" aria-hidden="true"><circle cx="42" cy="42" r="30" fill="none" stroke="#e0453a" stroke-width="10"/></svg><div class="pts" id="youPts">0</div><div class="lb">あなた ○</div></div>
+        <div class="boardw"><div class="grid" id="grid" role="grid" aria-label="まるばつの ばん"></div></div>
+        <div class="side" id="cpuSide"><svg viewBox="0 0 84 84" aria-hidden="true"><circle cx="20" cy="22" r="11" fill="#8a5a33"/><circle cx="64" cy="22" r="11" fill="#8a5a33"/><circle cx="42" cy="46" r="30" fill="#a8743f"/><ellipse cx="42" cy="56" rx="12" ry="9" fill="#e6c49a"/><circle cx="31" cy="40" r="4" fill="#222"/><circle cx="53" cy="40" r="4" fill="#222"/><ellipse cx="42" cy="52" rx="4" ry="3" fill="#222"/></svg><div class="pts" id="cpuPts">0</div><div class="lb">くま ×</div></div>
+      </div>
+      <div class="msg" id="msg" aria-live="polite"></div>
+      <div class="series" id="series" aria-hidden="true"></div>
+      <div class="controls">
+        <button class="btn mode-on" id="lv1" type="button">よわい くま</button>
+        <button class="btn" id="lv2" type="button">ふつうの くま</button>
+        <button class="btn" id="lv3" type="button">つよい くま</button>
+      </div>
+
+      <section class="for-parents">
+        <h2>保護者の方へ</h2>
+
+        <p>「まるばつ」は、コンピューターのくまと交代で ○ と × を置き、たて・よこ・ななめのどれかに3つ先にならべたほうが勝ちの「三目ならべ」です。5回勝負で、先に置く番は1回ずつ交代します。</p>
+        <ul>
+          <li><strong>先を読む</strong>：「ここに置くと3つそろう」「ここをふさがないと負ける」を考える、はじめての思考ゲームとして遊べます。</li>
+          <li><strong>交代とルール</strong>：順番を守って交代で置く、勝ち負けを受けとめる練習になります。</li>
+          <li><strong>強さを選べる</strong>：「よわい くま」はときどきうっかりします。「つよい くま」は負けないので、引き分けにできたら上手です。</li>
+          <li><strong>罰なし設計</strong>：負けても次の回にすぐ進みます。制限時間はありません。</li>
+        </ul>
+        <p class="note">※これらは遊びの設計意図であり、発達への効果を保証するものではありません。お子さんのペースで、無理のない範囲でお楽しみください。しばらく置かないと、置くとよい場所が点線で光ります。星は5回勝負の結果で決まります（つよい くまは引き分けも高く評価）。記録はこのブラウザ内に保存されます。</p>
+
+      </section>
+    </main>
+    <div class="overlay" id="overlay" role="dialog" aria-modal="true" aria-labelledby="cheerText">
+      <div class="card">
+        <div class="cheer" id="cheerText">できた！</div>
+        <div class="stars" id="starRow"></div>
+        <div class="detail" id="detailText"></div>
+        <div class="unlock" id="unlockText"></div>
+        <div class="btns">
+          <button class="btn" id="subBtn" type="button" hidden>もういちど</button>
+          <button class="btn primary" id="nextBtn" type="button">つぎへ</button>
+        </div>
+      </div>
+    </div>
+    <canvas id="confetti"></canvas>
+    <div class="visually-hidden" id="live" aria-live="polite"></div>
+    <script>
+    (function () {
+      "use strict";
+      /* ===== 共通：要素・音・紙吹雪・保存 ===== */
+      var overlay = document.getElementById("overlay"), cheerText = document.getElementById("cheerText"), starRow = document.getElementById("starRow"),
+        detailText = document.getElementById("detailText"), unlockText = document.getElementById("unlockText"), nextBtn = document.getElementById("nextBtn"), subBtn = document.getElementById("subBtn");
+      var live = document.getElementById("live");
+      var reduceMotion = window.matchMedia && window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+      var FONT = getComputedStyle(document.body).fontFamily;
+      function loadBest(key, def) { try { var o = JSON.parse(localStorage.getItem(key) || "null"); if (o) { for (var k in def) if (!(k in o)) o[k] = def[k]; return o; } } catch (e) {} return JSON.parse(JSON.stringify(def)); }
+      function saveBest(key, v) { try { localStorage.setItem(key, JSON.stringify(v)); } catch (e) {} }
+      var actx = null;
+      function ensureAudio() { if (!actx) { try { actx = new (window.AudioContext || window.webkitAudioContext)(); } catch (e) { actx = null; } } if (actx && actx.state === "suspended") actx.resume(); }
+      function tone(type, fr, t, vol, dur, f2) {
+        if (!actx) return;
+        var o = actx.createOscillator(), g = actx.createGain();
+        o.type = type; o.frequency.setValueAtTime(fr, t); if (f2) o.frequency.exponentialRampToValueAtTime(f2, t + dur);
+        g.gain.setValueAtTime(0.0001, t); g.gain.exponentialRampToValueAtTime(vol, t + 0.006); g.gain.exponentialRampToValueAtTime(0.0001, t + dur);
+        o.connect(g); g.connect(actx.destination); o.start(t); o.stop(t + dur + 0.02);
+      }
+      function noise(t, dur, vol, freq, type) {
+        if (!actx) return;
+        var len = Math.max(1, Math.floor(actx.sampleRate * dur)), buf = actx.createBuffer(1, len, actx.sampleRate), d = buf.getChannelData(0);
+        for (var i = 0; i < len; i++) d[i] = (Math.random() * 2 - 1) * Math.pow(1 - i / len, 2);
+        var s = actx.createBufferSource(); s.buffer = buf; var f = actx.createBiquadFilter(); f.type = type || "lowpass"; f.frequency.value = freq;
+        var g = actx.createGain(); g.gain.value = vol; s.connect(f); f.connect(g); g.connect(actx.destination); s.start(t);
+      }
+      function now() { return actx ? actx.currentTime : 0; }
+      var PENTA = [523.25, 587.33, 659.25, 783.99, 880, 1046.5, 1174.66, 1318.51, 1567.98, 1760, 2093];
+      function chime(i) { var t = now(); tone("triangle", PENTA[Math.min(i, PENTA.length - 1)], t, 0.16, 0.3); tone("sine", PENTA[Math.min(i, PENTA.length - 1)] * 2, t + 0.04, 0.05, 0.25); }
+      function buzz() { var t = now(); tone("sine", 300, t, 0.1, 0.18, 220); }
+      function fanfare() { var t0 = now(); [523.25, 659.25, 783.99, 1046.5].forEach(function (f, i) { tone("triangle", f, t0 + i * 0.1, 0.24, 0.45); }); tone("triangle", 1318.51, t0 + 0.45, 0.2, 0.9); }
+      function starsHtml(n) { var s = ""; for (var i = 0; i < 3; i++) s += i < n ? "★" : "<span class='off'>★</span>"; return s; }
+      function say(t) { live.textContent = ""; setTimeout(function () { live.textContent = t; }, 50); }
+      function showResult(o) {
+        cheerText.textContent = o.cheer; starRow.innerHTML = o.stars ? starsHtml(o.stars) : ""; detailText.innerHTML = o.detail || ""; unlockText.textContent = o.unlock || "";
+        nextBtn.textContent = o.next || "つぎへ"; subBtn.hidden = !o.sub; if (o.sub) subBtn.textContent = o.sub;
+        overlay.classList.add("show"); nextBtn.focus(); say(o.say || o.cheer);
+      }
+      function hideResult() { overlay.classList.remove("show"); }
+      var confettiCv = document.getElementById("confetti"), cctx = confettiCv.getContext("2d"), confettiPieces = [], confettiRaf = null;
+      function burstConfetti(n) {
+        if (reduceMotion) n = Math.min(n, 40);
+        confettiCv.width = window.innerWidth; confettiCv.height = window.innerHeight; confettiCv.style.display = "block";
+        var colors = ["#ff6b6b", "#ffa94d", "#ffd94d", "#69db7c", "#4dabf7", "#ff9ec7"];
+        for (var i = 0; i < n; i++) confettiPieces.push({ x: Math.random() * confettiCv.width, y: -20 - Math.random() * confettiCv.height * 0.3, w: 6 + Math.random() * 7, h: 8 + Math.random() * 8, vy: 2 + Math.random() * 3.2, vx: -1.4 + Math.random() * 2.8, rot: Math.random() * 3, vr: -0.12 + Math.random() * 0.24, color: colors[i % colors.length] });
+        if (!confettiRaf) confettiTick();
+      }
+      function confettiTick() {
+        cctx.clearRect(0, 0, confettiCv.width, confettiCv.height);
+        confettiPieces = confettiPieces.filter(function (p) { return p.y < confettiCv.height + 30; });
+        confettiPieces.forEach(function (p) { p.x += p.vx; p.y += p.vy; p.rot += p.vr; cctx.save(); cctx.translate(p.x, p.y); cctx.rotate(p.rot); cctx.fillStyle = p.color; cctx.fillRect(-p.w / 2, -p.h / 2, p.w, p.h); cctx.restore(); });
+        if (confettiPieces.length) confettiRaf = requestAnimationFrame(confettiTick); else { confettiRaf = null; confettiCv.style.display = "none"; }
+      }
+      // canvas（あれば）：ゲーム内座標 800x560
+      var W = 800, H = 560, cv = document.getElementById("game"), ctx = cv ? cv.getContext("2d") : null, scale = 1;
+      function resize() { if (!cv) return; var dpr = Math.min(window.devicePixelRatio || 1, 2); scale = ((cv.clientWidth || W) * dpr) / W; var pw = Math.round(W * scale), ph = Math.round(H * scale); if (cv.width !== pw) { cv.width = pw; cv.height = ph; } }
+      if (cv) { if ("ResizeObserver" in window) new ResizeObserver(resize).observe(cv); else window.addEventListener("resize", resize); resize(); }
+      function toG(e) { var r = cv.getBoundingClientRect(); return { x: (e.clientX - r.left) / r.width * W, y: (e.clientY - r.top) / r.height * H }; }
+      function roundRect(x, y, w, h, r) { ctx.beginPath(); ctx.moveTo(x + r, y); ctx.arcTo(x + w, y, x + w, y + h, r); ctx.arcTo(x + w, y + h, x, y + h, r); ctx.arcTo(x, y + h, x, y, r); ctx.arcTo(x, y, x + w, y, r); ctx.closePath(); }
+      function floatText(list, x, y, text, col) { list.push({ x: x, y: y, text: text, col: col || "#e0457b", t: 0 }); }
+      function drawFloaters(list, dt) {
+        for (var i = list.length - 1; i >= 0; i--) { var f = list[i]; f.t += dt; if (f.t > 1.1) { list.splice(i, 1); continue; }
+          ctx.globalAlpha = Math.max(0, 1 - f.t); ctx.font = "800 26px " + FONT; ctx.textAlign = "center"; ctx.lineWidth = 5; ctx.strokeStyle = "#fff"; ctx.strokeText(f.text, f.x, f.y - f.t * 30); ctx.fillStyle = f.col; ctx.fillText(f.text, f.x, f.y - f.t * 30); }
+        ctx.globalAlpha = 1;
+      }
+      document.addEventListener("pointerdown", ensureAudio, { capture: true });
+      /* ===== ゲーム本体 ===== */
+
+      var BEST_KEY = "marubatsu-best-v1";
+      var LINES = [[0, 1, 2], [3, 4, 5], [6, 7, 8], [0, 3, 6], [1, 4, 7], [2, 5, 8], [0, 4, 8], [2, 4, 6]];
+      var O_SVG = '<svg viewBox="0 0 100 100" aria-hidden="true"><circle class="draw" cx="50" cy="50" r="34" fill="none" stroke="#e0453a" stroke-width="12" stroke-linecap="round"/></svg>';
+      var X_SVG = '<svg viewBox="0 0 100 100" aria-hidden="true"><path class="draw" d="M22 22 L78 78" stroke="#3a8de0" stroke-width="12" stroke-linecap="round"/><path class="draw" d="M78 22 L22 78" stroke="#3a8de0" stroke-width="12" stroke-linecap="round" style="animation-delay:.18s"/></svg>';
+      var el = function (id) { return document.getElementById(id); };
+      var winNum = el("winNum"), titleEl = el("title"), subLine = el("subLine"), grid = el("grid"), msg = el("msg"), series = el("series"), youPts = el("youPts"), cpuPts = el("cpuPts"), youSide = el("youSide"), cpuSide = el("cpuSide");
+      var lvBtns = [el("lv1"), el("lv2"), el("lv3")];
+      var best = loadBest(BEST_KEY, { levels: {}, wins: 0 });
+      var lv = 0, b = [], turn = "o", game = 0, results = [], busy = false, lastAct = performance.now(), cells = [];
+
+      for (var i = 0; i < 9; i++) { var c = document.createElement("button"); c.type = "button"; c.className = "cell"; c.dataset.i = i; c.setAttribute("aria-label", (Math.floor(i / 3) + 1) + "ぎょう " + (i % 3 + 1) + "れつ あいている"); c.addEventListener("click", (function (k) { return function () { play(k); }; })(i)); grid.appendChild(c); cells.push(c); }
+      function setLevel(i) { lv = i; lvBtns.forEach(function (bt, k) { bt.classList.toggle("mode-on", k === i); }); game = 0; results = []; hideResult(); newGame(); }
+      lvBtns.forEach(function (bt, i) { bt.addEventListener("click", function () { setLevel(i); }); });
+      function winner(bd) { for (var k = 0; k < LINES.length; k++) { var L = LINES[k]; if (bd[L[0]] && bd[L[0]] === bd[L[1]] && bd[L[1]] === bd[L[2]]) return { w: bd[L[0]], line: L }; } return bd.every(function (x) { return x; }) ? { w: "draw" } : null; }
+      function renderSeries() {
+        series.innerHTML = "";
+        for (var k = 0; k < 5; k++) { var s = document.createElement("span"); var r = results[k]; if (r) { s.className = r === "o" ? "w" : r === "x" ? "l" : "d"; s.textContent = r === "o" ? "○" : r === "x" ? "×" : "−"; } series.appendChild(s); }
+        youPts.textContent = results.filter(function (r) { return r === "o"; }).length;
+        cpuPts.textContent = results.filter(function (r) { return r === "x"; }).length;
+      }
+      function newGame() {
+        b = ["", "", "", "", "", "", "", "", ""]; busy = false;
+        cells.forEach(function (c) { c.innerHTML = ""; c.disabled = false; c.classList.remove("win", "hint"); });
+        turn = game % 2 === 0 ? "o" : "x";
+        titleEl.textContent = (game + 1) + "かいめ / 5かい";
+        renderSeries();
+        if (turn === "x") { msg.textContent = "くまの ばん…"; cpuTurn(); } else { msg.textContent = "あなたの ばん。すきな ところに ○"; }
+        sideTurn(); lastAct = performance.now();
+      }
+      function sideTurn() { youSide.classList.toggle("turn", turn === "o" && !busy); cpuSide.classList.toggle("turn", turn === "x"); }
+      function place(k, who) {
+        b[k] = who; cells[k].innerHTML = who === "o" ? O_SVG : X_SVG; cells[k].disabled = true;
+        cells[k].setAttribute("aria-label", (Math.floor(k / 3) + 1) + "ぎょう " + (k % 3 + 1) + "れつ " + (who === "o" ? "まる" : "ばつ"));
+        var t = now(); tone("triangle", who === "o" ? 660 : 440, t, 0.14, 0.15); noise(t, 0.04, 0.12, 2000, "highpass");
+      }
+      function play(k) {
+        if (busy || turn !== "o" || b[k]) return;
+        ensureAudio(); lastAct = performance.now();
+        cells.forEach(function (c) { c.classList.remove("hint"); });
+        place(k, "o");
+        if (end()) return;
+        turn = "x"; msg.textContent = "くまの ばん…"; sideTurn(); cpuTurn();
+      }
+      function cpuTurn() {
+        busy = true; sideTurn();
+        setTimeout(function () {
+          var k = choose();
+          place(k, "x"); busy = false;
+          if (end()) return;
+          turn = "o"; msg.textContent = "あなたの ばん"; sideTurn(); lastAct = performance.now();
+        }, 650 + Math.random() * 350);
+      }
+      function empties(bd) { var e = []; for (var k = 0; k < 9; k++) if (!bd[k]) e.push(k); return e; }
+      function findLine(bd, who) { var e = empties(bd); for (var k = 0; k < e.length; k++) { var t = bd.slice(); t[e[k]] = who; var w = winner(t); if (w && w.w === who) return e[k]; } return -1; }
+      function minimax(bd, who) {
+        var w = winner(bd); if (w) return w.w === "x" ? 10 : w.w === "o" ? -10 : 0;
+        var e = empties(bd), bestS = who === "x" ? -99 : 99;
+        for (var k = 0; k < e.length; k++) { bd[e[k]] = who; var s = minimax(bd, who === "x" ? "o" : "x"); bd[e[k]] = ""; s = s > 0 ? s - 1 : s < 0 ? s + 1 : 0; if (who === "x" ? s > bestS : s < bestS) bestS = s; }
+        return bestS;
+      }
+      function choose() {
+        var e = empties(b);
+        if (lv === 2) {
+          var bestK = e[0], bestS = -99; e.sort(function () { return Math.random() - 0.5; });
+          e.forEach(function (k) { b[k] = "x"; var s = minimax(b, "o"); b[k] = ""; if (s > bestS) { bestS = s; bestK = k; } });
+          return bestK;
+        }
+        var win = findLine(b, "x"), block = findLine(b, "o");
+        if (lv === 1) { if (win >= 0) return win; if (block >= 0) return block; if (!b[4]) return 4; }
+        if (lv === 0) { if (win >= 0 && Math.random() < 0.6) return win; if (block >= 0 && Math.random() < 0.45) return block; }
+        return e[Math.floor(Math.random() * e.length)];
+      }
+      function end() {
+        var w = winner(b); if (!w) return false;
+        busy = true; cells.forEach(function (c) { c.disabled = true; });
+        if (w.line) w.line.forEach(function (k) { cells[k].classList.add("win"); });
+        results.push(w.w); renderSeries();
+        var t = now();
+        if (w.w === "o") { msg.textContent = "やった！ あなたの かち！"; [784, 988, 1175, 1568].forEach(function (f, i) { tone("triangle", f, t + i * 0.08, 0.2, 0.35); }); burstConfetti(50); best.wins++; saveBest(BEST_KEY, best); winNum.textContent = String(best.wins); }
+        else if (w.w === "x") { msg.textContent = "くまの かち。つぎは がんばろう"; tone("sine", 392, t, 0.12, 0.3); tone("sine", 330, t + 0.2, 0.12, 0.4); }
+        else { msg.textContent = "ひきわけ！"; tone("triangle", 660, t, 0.14, 0.3); tone("triangle", 660, t + 0.15, 0.14, 0.3); }
+        youSide.classList.remove("turn"); cpuSide.classList.remove("turn");
+        say(msg.textContent);
+        setTimeout(function () { game++; if (game >= 5) finish(); else newGame(); }, 1700);
+        return true;
+      }
+      function finish() {
+        var W2 = results.filter(function (r) { return r === "o"; }).length, D = results.filter(function (r) { return r === "draw"; }).length, L2 = results.filter(function (r) { return r === "x"; }).length;
+        var score = W2 * 2 + D, stars = lv === 2 ? (D + W2 >= 5 ? 3 : D + W2 >= 3 ? 2 : 1) : (W2 >= 4 ? 3 : W2 >= 3 ? 2 : 1);
+        var r = best.levels[lv] || { stars: 0, score: 0 };
+        var isBest = score > r.score; r.score = Math.max(r.score, score); r.stars = Math.max(r.stars, stars); best.levels[lv] = r; saveBest(BEST_KEY, best);
+        fanfare(); burstConfetti(110);
+        showResult({ cheer: W2 > L2 ? "あなたの かち！" : W2 === L2 ? "いい しょうぶ！" : "くまの かち！", stars: stars, detail: "かち <span class='big'>" + W2 + "</span>　ひきわけ <span class='big'>" + D + "</span>　まけ <span class='big'>" + L2 + "</span>" + (isBest ? "<br>いちばん いい けっか！" : ""), next: lv < 2 ? "つよい くまと" : "もういちど", sub: "おなじ くまと" });
+      }
+      nextBtn.addEventListener("click", function () { setLevel(lv < 2 ? lv + 1 : 2); });
+      subBtn.addEventListener("click", function () { setLevel(lv); });
+      // ヒント：勝てる場所、なければふさぐ場所
+      setInterval(function () {
+        if (busy || turn !== "o" || overlay.classList.contains("show") || performance.now() - lastAct < 7000) return;
+        var k = findLine(b, "o"); if (k < 0) k = findLine(b, "x"); if (k < 0 && !b[4]) k = 4;
+        if (k >= 0) cells[k].classList.add("hint");
+      }, 1000);
+      winNum.textContent = String(best.wins);
+      window.__mb = function () { return { b: b.slice(), turn: turn, busy: busy }; };
+      setLevel(0);
+
+    })();
+    </script>
+    <script src="../../shared/back.js" defer></script>
+  </body>
+</html>
