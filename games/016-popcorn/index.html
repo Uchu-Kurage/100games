@@ -1,0 +1,474 @@
+<!doctype html>
+<html lang="ja">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+    <meta name="color-scheme" content="light dark" />
+    <link rel="icon" href="data:," />
+    <title>ポップコーン</title>
+    <style>
+      button, [role="button"], select, summary, input:not([type="checkbox"], [type="radio"]) { min-height: 2rem; }
+      * { box-sizing: border-box; }
+      :root {
+        --bg: #fff5e6; --panel: #ffffff; --ink: #3d2b1a; --ink-soft: #82664c;
+        --accent: #e5603b; --accent-ink: #ffffff; --gold: #f5a623;
+        --shadow: 0 6px 24px rgba(61, 43, 26, .14);
+      }
+      @media (prefers-color-scheme: dark) {
+        :root { --bg: #1d1610; --panel: #2c2219; --ink: #f8ecdd; --ink-soft: #c9b095; --accent: #ff7d58; --shadow: 0 6px 24px rgba(0,0,0,.45); }
+      }
+      html, body { margin: 0; padding: 0; }
+      body { background: var(--bg); color: var(--ink); font-family: "Hiragino Maru Gothic ProN", "Hiragino Sans", "Noto Sans JP", sans-serif; -webkit-tap-highlight-color: transparent; }
+      .wrap { max-width: 760px; margin: 0 auto; padding: 10px 12px 40px; }
+      .top { height: 130px; display: flex; align-items: center; justify-content: space-between; gap: 10px; padding: 8px 6px 4px; overflow: hidden; }
+      .num-box { min-width: 150px; }
+      .num-label { font-size: 15px; color: var(--ink-soft); font-weight: 700; letter-spacing: .05em; }
+      .num { font-size: 62px; font-weight: 800; line-height: 1; color: var(--accent); font-variant-numeric: tabular-nums; display: inline-block; transform-origin: left bottom; }
+      .num small { font-size: 32px; }
+      .info { text-align: right; }
+      .title { font-size: 26px; font-weight: 800; line-height: 1.2; }
+      .sub-line { font-size: 17px; color: var(--ink-soft); font-weight: 700; margin-top: 6px; font-variant-numeric: tabular-nums; min-height: 24px; }
+      .sub-line .big { color: var(--ink); font-size: 21px; }
+      .frame { background: linear-gradient(160deg, #e0a96b, #b9773f); border-radius: 18px; padding: 10px; box-shadow: var(--shadow); }
+      canvas#game { width: 100%; display: block; border-radius: 10px; touch-action: none; cursor: grab; aspect-ratio: 800 / 560; }
+      .controls { display: flex; flex-wrap: wrap; gap: 10px; justify-content: center; margin-top: 14px; }
+      .btn { font-family: inherit; font-weight: 800; font-size: 19px; border: none; border-radius: 999px; padding: 12px 22px; min-height: 52px; background: var(--panel); color: var(--ink); box-shadow: var(--shadow); cursor: pointer; }
+      .btn:active { transform: scale(.96); }
+      .btn.primary { background: var(--accent); color: var(--accent-ink); }
+      .flavors { display: flex; gap: 8px; justify-content: center; margin-top: 12px; flex-wrap: wrap; }
+      .flv { width: 48px; height: 48px; border-radius: 50%; border: 3px solid var(--panel); box-shadow: var(--shadow); cursor: pointer; padding: 0; }
+      .flv.on { outline: 4px solid var(--accent); }
+      .flv:disabled { opacity: .25; cursor: default; }
+      .overlay { position: fixed; inset: 0; z-index: 60; display: none; align-items: center; justify-content: center; padding: 18px; background: rgba(40, 26, 14, .45); }
+      .overlay.show { display: flex; }
+      .card { background: var(--panel); color: var(--ink); border-radius: 22px; box-shadow: var(--shadow); padding: 24px; text-align: center; max-width: 420px; width: 100%; max-height: calc(100vh - 36px); overflow: auto; }
+      .card .cheer { font-size: 32px; font-weight: 800; }
+      .stars { font-size: 46px; color: var(--gold); letter-spacing: .08em; margin: 6px 0 2px; min-height: 56px; }
+      .stars .off { color: var(--ink-soft); opacity: .35; }
+      .card .detail { font-size: 18px; font-weight: 700; color: var(--ink-soft); line-height: 1.7; font-variant-numeric: tabular-nums; }
+      .card .detail .big { color: var(--ink); font-size: 23px; }
+      .card .unlock { margin-top: 8px; font-size: 19px; font-weight: 800; color: var(--accent); min-height: 4px; }
+      .card .btn { margin-top: 16px; }
+      #confetti { position: fixed; inset: 0; z-index: 55; pointer-events: none; display: none; }
+      .for-parents { margin-top: 44px; background: var(--panel); border-radius: 16px; box-shadow: var(--shadow); padding: 22px 22px 10px; font-family: "Hiragino Sans", "Noto Sans JP", sans-serif; }
+      .for-parents h2 { font-size: 19px; margin: 0 0 10px; }
+      .for-parents p, .for-parents li { font-size: 14.5px; line-height: 1.85; color: var(--ink); }
+      .for-parents ul { padding-left: 20px; margin: 6px 0 12px; }
+      .for-parents .note { color: var(--ink-soft); font-size: 13.5px; }
+      .visually-hidden { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }
+      @media (max-width: 480px) {
+        .top { height: 116px; } .num { font-size: 50px; } .num small { font-size: 26px; }
+        .title { font-size: 20px; } .sub-line { font-size: 14px; } .sub-line .big { font-size: 17px; }
+        .btn { font-size: 16px; padding: 10px 16px; min-height: 48px; }
+      }
+    </style>
+  </head>
+  <body>
+    <main class="wrap">
+      <div class="top">
+        <div class="num-box">
+          <div class="num-label">うつわ</div>
+          <div class="num"><span id="pctNum">0</span><small>%</small></div>
+        </div>
+        <div class="info">
+          <div class="title" id="title">しお あじ</div>
+          <div class="sub-line" id="subLine">なべを よこに ふろう</div>
+        </div>
+      </div>
+      <div class="frame"><canvas id="game" aria-label="ポップコーンの なべと うつわ。なべを よこに ふると ポップコーンが はじける"></canvas></div>
+      <div class="flavors" id="flavors" aria-label="あじを えらぶ"></div>
+      <div class="controls">
+        <button class="btn" id="resetBtn" type="button">はじめから</button>
+      </div>
+      <section class="for-parents">
+        <h2>保護者の方へ</h2>
+        <p>「ポップコーン」は、鍋を左右に振って温め、はじけたポップコーンで器をいっぱいにする遊びです。振るほど鍋が熱くなり、ポンポンはじける数が増えます。器からこぼれたポップコーンは、タップすると器へ飛んでいきます。</p>
+        <ul>
+          <li><strong>原因と結果</strong>：「たくさん振る → 熱くなる → たくさんはじける」というつながりを、音と火の大きさで感じられます。</li>
+          <li><strong>やり切る経験</strong>：器のたまり具合が%で表示され、25%ごとに合図があるので、最後までいっぱいにする達成感につながります。</li>
+          <li><strong>目と手の協応</strong>：こぼれたポップコーンを見つけてタップする動きは、見る・触るの練習になります。</li>
+          <li><strong>罰なし設計</strong>：焦げたり失敗したりはしません。制限時間もありません。</li>
+        </ul>
+        <p class="note">※これらは遊びの設計意図であり、発達への効果を保証するものではありません。お子さんのペースで、無理のない範囲でお楽しみください。器をいっぱいにするたびに新しい味（色）が増えます。星はいっぱいにするまでの時間で決まります。記録はこのブラウザ内に保存されます。保存できない環境では、その回だけの記録として動作します。</p>
+      </section>
+    </main>
+    <div class="overlay" id="overlay" role="dialog" aria-modal="true" aria-labelledby="cheerText">
+      <div class="card">
+        <div class="cheer" id="cheerText">いっぱい！</div>
+        <div class="stars" id="starRow"></div>
+        <div class="detail" id="detailText"></div>
+        <div class="unlock" id="unlockText"></div>
+        <button class="btn primary" id="nextBtn" type="button">もういっかい</button>
+      </div>
+    </div>
+    <canvas id="confetti"></canvas>
+    <div class="visually-hidden" id="live" aria-live="polite"></div>
+    <script>
+    (function () {
+      "use strict";
+      var W = 800, H = 560;
+      var BEST_KEY = "popcorn-best-v1";
+      var FLAVORS = [
+        { name: "しお あじ", body: "#fffaf0", edge: "#f1dfb8", dot: "#fff" },
+        { name: "キャラメル", body: "#e8b066", edge: "#b97a2f", dot: "#f6d39a" },
+        { name: "いちご", body: "#ffc2d6", edge: "#e07aa0", dot: "#ffe3ec" },
+        { name: "メロン", body: "#c8f0a4", edge: "#7cbd52", dot: "#e8ffd6" },
+        { name: "ソーダ", body: "#b8e4ff", edge: "#5fa9db", dot: "#e4f5ff" },
+        { name: "にじいろ", body: "rainbow", edge: "#c08cd8", dot: "#fff" }
+      ];
+      var GOAL = 200;                 // 器いっぱいの数
+      var POT = { x: 230, y: 395, w: 230, h: 92 };
+      var BOWL = { x: 610, y: 360, rx: 135, depth: 120 };
+      var COUNTER_Y = 470;
+      var GRAV = 900;
+
+      var cv = document.getElementById("game"), ctx = cv.getContext("2d");
+      var pctNum = document.getElementById("pctNum"), titleEl = document.getElementById("title"), subLine = document.getElementById("subLine");
+      var flavorsEl = document.getElementById("flavors"), resetBtn = document.getElementById("resetBtn");
+      var overlay = document.getElementById("overlay"), cheerText = document.getElementById("cheerText"), starRow = document.getElementById("starRow");
+      var detailText = document.getElementById("detailText"), unlockText = document.getElementById("unlockText"), nextBtn = document.getElementById("nextBtn");
+      var confettiCv = document.getElementById("confetti"), cctx = confettiCv.getContext("2d"), live = document.getElementById("live");
+      var reduceMotion = window.matchMedia && window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+      var FONT = getComputedStyle(document.body).fontFamily;
+
+      var best = loadBest();
+      var flavor = Math.min(best.unlocked - 1, FLAVORS.length - 1);
+      var heat = 0, potOff = 0, potVel = 0, wob = 0;
+      var kernels = [], flying = [], counter = [], inBowl = [], particles = [], floaters = [];
+      var bowlCount = 0, catches = 0, startAt = null, done = false, lastQuarter = 0;
+      var ptr = { down: false, x: 0, lastX: 0, lastT: 0 };
+      var combo = 0, lastPop = 0, refillT = 0, lastActiveAt = performance.now(), tNow = 0, trauma = 0;
+
+      function loadBest() {
+        try { var o = JSON.parse(localStorage.getItem(BEST_KEY) || "null"); if (o) return { unlocked: o.unlocked || 1, fastest: o.fastest || {}, bowls: o.bowls || 0 }; } catch (e) {}
+        return { unlocked: 1, fastest: {}, bowls: 0 };
+      }
+      function saveBest() { try { localStorage.setItem(BEST_KEY, JSON.stringify(best)); } catch (e) {} }
+
+      /* ===== 音 ===== */
+      var actx = null, sizzleG = null;
+      function ensureAudio() {
+        if (!actx) {
+          try { actx = new (window.AudioContext || window.webkitAudioContext)(); } catch (e) { actx = null; }
+          if (actx) {
+            var len = actx.sampleRate * 2, buf = actx.createBuffer(1, len, actx.sampleRate), d = buf.getChannelData(0);
+            for (var i = 0; i < len; i++) d[i] = (Math.random() * 2 - 1) * (Math.random() < 0.08 ? 1 : 0.25);
+            var src = actx.createBufferSource(); src.buffer = buf; src.loop = true;
+            var hp = actx.createBiquadFilter(); hp.type = "highpass"; hp.frequency.value = 2500;
+            sizzleG = actx.createGain(); sizzleG.gain.value = 0;
+            src.connect(hp); hp.connect(sizzleG); sizzleG.connect(actx.destination); src.start();
+          }
+        }
+        if (actx && actx.state === "suspended") actx.resume();
+      }
+      function tone(type, f, t, vol, dur, f2) {
+        var o = actx.createOscillator(), g = actx.createGain();
+        o.type = type; o.frequency.setValueAtTime(f, t);
+        if (f2) o.frequency.exponentialRampToValueAtTime(f2, t + dur);
+        g.gain.setValueAtTime(0.0001, t); g.gain.exponentialRampToValueAtTime(vol, t + 0.005); g.gain.exponentialRampToValueAtTime(0.0001, t + dur);
+        o.connect(g); g.connect(actx.destination); o.start(t); o.stop(t + dur + 0.02);
+      }
+      var PENTA = [523.25, 587.33, 659.25, 783.99, 880, 1046.5, 1174.66, 1318.51, 1567.98, 1760];
+      var lastPopSnd = 0;
+      function popSound(n) {
+        if (!actx) return;
+        var t = actx.currentTime; if (t - lastPopSnd < 0.03) return; lastPopSnd = t;
+        tone("sine", 700 + Math.random() * 500, t, 0.22, 0.06, 180);
+        tone("triangle", PENTA[n % PENTA.length], t, 0.05, 0.1);
+      }
+      function catchSound() { if (!actx) return; var t = actx.currentTime; tone("sine", 900, t, 0.14, 0.12, 1600); }
+      function quarterSound(q) { if (!actx) return; var t = actx.currentTime; tone("triangle", PENTA[q * 2], t, 0.18, 0.3); tone("triangle", PENTA[q * 2 + 2], t + 0.09, 0.16, 0.35); }
+      function pourSound() { if (!actx) return; var t = actx.currentTime; for (var i = 0; i < 8; i++) tone("sine", 2000 + Math.random() * 1500, t + i * 0.04, 0.04, 0.04); }
+      function fanfare() { if (!actx) return; var t0 = actx.currentTime; [523.25, 659.25, 783.99, 1046.5].forEach(function (f, i) { tone("triangle", f, t0 + i * 0.1, 0.24, 0.45); }); tone("triangle", 1318.51, t0 + 0.45, 0.2, 0.9); }
+
+      /* ===== サイズ ===== */
+      var scale = 1;
+      function resize() { var dpr = Math.min(window.devicePixelRatio || 1, 2); scale = ((cv.clientWidth || W) * dpr) / W; var pw = Math.round(W * scale), ph = Math.round(H * scale); if (cv.width !== pw) { cv.width = pw; cv.height = ph; } }
+      if ("ResizeObserver" in window) new ResizeObserver(resize).observe(cv); else window.addEventListener("resize", resize);
+
+      /* ===== ゲーム ===== */
+      function fillKernels() {
+        kernels = [];
+        for (var i = 0; i < 46; i++) kernels.push({ ox: (Math.random() - 0.5) * (POT.w - 50), oy: -8 - Math.random() * 22, ph: Math.random() * 6 });
+      }
+      function start() {
+        flying = []; counter = []; inBowl = []; particles = []; floaters = [];
+        bowlCount = 0; catches = 0; startAt = null; done = false; lastQuarter = 0; heat = 0; combo = 0;
+        fillKernels();
+        overlay.classList.remove("show");
+        titleEl.textContent = FLAVORS[flavor].name;
+        renderFlavors(); updateHud();
+      }
+      function renderFlavors() {
+        flavorsEl.innerHTML = "";
+        FLAVORS.forEach(function (f, i) {
+          var b = document.createElement("button");
+          b.type = "button"; b.className = "flv" + (i === flavor ? " on" : "");
+          b.disabled = i >= best.unlocked;
+          b.style.background = f.body === "rainbow" ? "conic-gradient(#ff8a8a,#ffd36b,#9be37a,#7cc8ff,#c99bff,#ff8a8a)" : f.body;
+          b.setAttribute("aria-label", f.name + (i >= best.unlocked ? " まだ つかえない" : ""));
+          b.addEventListener("click", function () { if (i < best.unlocked && i !== flavor) { flavor = i; start(); } });
+          flavorsEl.appendChild(b);
+        });
+      }
+      function updateHud() {
+        var p = Math.min(100, Math.floor(bowlCount / GOAL * 100));
+        if (pctNum.textContent !== String(p)) pctNum.textContent = String(p);
+        if (!startAt) subLine.textContent = best.fastest[flavor] ? "いちばん はやい " + Math.round(best.fastest[flavor]) + " びょう" : "なべを よこに ふろう";
+        else if (!done) subLine.innerHTML = "<span class='big'>" + Math.round((performance.now() - startAt) / 1000) + " びょう</span>　キャッチ " + catches;
+      }
+      setInterval(function () { if (!done) updateHud(); }, 300);
+
+      function popOne() {
+        if (!kernels.length) return;
+        var k = kernels.splice(Math.floor(Math.random() * kernels.length), 1)[0];
+        var px = POT.x + potOff + k.ox, py = POT.y - 20;
+        // 器へ向かう放物線（ばらつきあり、こぼれるものも出る）
+        var T = 0.85 + Math.random() * 0.35;
+        var tx = BOWL.x + (Math.random() - 0.5) * BOWL.rx * 2.4;
+        var ty = BOWL.y - 10;
+        var vx = (tx - px) / T, vy = (ty - py - 0.5 * GRAV * T * T) / T;
+        var f = FLAVORS[flavor];
+        flying.push({ x: px, y: py, vx: vx, vy: vy, rot: Math.random() * 6, vr: (Math.random() - 0.5) * 10, s: 0.2, col: f.body === "rainbow" ? "hsl(" + Math.floor(Math.random() * 360) + ",85%,78%)" : f.body, edge: f.edge, seed: Math.random() });
+        var now = performance.now();
+        if (now - lastPop > 600) combo = 0;
+        lastPop = now; combo++;
+        popSound(Math.floor(combo / 4));
+        if (!reduceMotion) for (var i = 0; i < 3; i++) particles.push({ x: px, y: py, vx: (Math.random() - 0.5) * 120, vy: -60 - Math.random() * 80, t: 0, life: 0.4, col: "rgba(255,255,255,.8)", r: 3 });
+        if (!startAt) startAt = now;
+      }
+      function landBowl(p) {
+        bowlCount++;
+        var h = moundHeight();
+        var ang = (Math.random() - 0.5) * 1.6;
+        inBowl.push({ x: BOWL.x + Math.sin(ang) * (BOWL.rx - 20) * Math.random(), y: BOWL.y + 18 - h * (0.6 + Math.random() * 0.4), rot: p.rot, col: p.col, edge: p.edge, seed: p.seed });
+        if (inBowl.length > 220) inBowl.shift();
+        var q = Math.floor(bowlCount / GOAL * 4);
+        if (q > lastQuarter && q < 4) {
+          lastQuarter = q; quarterSound(q);
+          floaters.push({ x: BOWL.x, y: BOWL.y - moundHeight() - 30, text: q * 25 + "%！", t: 0 });
+          if (!reduceMotion && pctNum.animate) pctNum.animate([{ transform: "scale(1.3)" }, { transform: "scale(1)" }], { duration: 240 });
+        }
+        updateHud();
+        if (bowlCount >= GOAL && !done) finish();
+      }
+      function moundHeight() { return Math.min(1, bowlCount / GOAL) * 110; }
+
+      function finish() {
+        done = true;
+        var secs = (performance.now() - startAt) / 1000;
+        var isBest = !best.fastest[flavor] || secs < best.fastest[flavor];
+        if (isBest) best.fastest[flavor] = Math.round(secs * 10) / 10;
+        best.bowls++;
+        var before = best.unlocked;
+        if (flavor === best.unlocked - 1 && best.unlocked < FLAVORS.length) best.unlocked++;
+        saveBest();
+        var stars = secs <= 30 ? 3 : secs <= 55 ? 2 : 1;
+        fanfare(); burstConfetti(reduceMotion ? 40 : 130); trauma = 0.4;
+        setTimeout(function () {
+          cheerText.textContent = "うつわ いっぱい！";
+          starRow.innerHTML = starsHtml(stars);
+          detailText.innerHTML = "<span class='big'>" + Math.round(secs) + " びょう</span>　キャッチ <span class='big'>" + catches + "</span><br>" +
+            (isBest ? "いちばん はやい きろく！" : "いちばん はやい <span class='big'>" + Math.round(best.fastest[flavor]) + " びょう</span>");
+          unlockText.textContent = best.unlocked > before ? "あたらしい あじ「" + FLAVORS[best.unlocked - 1].name + "」！" : "";
+          nextBtn.textContent = best.unlocked > before ? "あたらしい あじで つくる" : "もういっかい";
+          overlay.classList.add("show"); nextBtn.focus();
+          say("うつわ いっぱい。ほし " + stars + " こ");
+        }, 1100);
+      }
+      nextBtn.addEventListener("click", function () { if (nextBtn.textContent.indexOf("あたらしい") === 0) flavor = best.unlocked - 1; start(); });
+      resetBtn.addEventListener("click", function () { ensureAudio(); start(); });
+      function starsHtml(n) { var s = ""; for (var i = 0; i < 3; i++) s += i < n ? "★" : "<span class='off'>★</span>"; return s; }
+      function say(t) { live.textContent = ""; setTimeout(function () { live.textContent = t; }, 50); }
+
+      /* ===== 入力 ===== */
+      function toG(e) { var r = cv.getBoundingClientRect(); return { x: (e.clientX - r.left) / r.width * W, y: (e.clientY - r.top) / r.height * H }; }
+      cv.addEventListener("pointerdown", function (e) {
+        e.preventDefault(); ensureAudio();
+        if (overlay.classList.contains("show")) return;
+        var p = toG(e);
+        lastActiveAt = performance.now();
+        // こぼれたポップコーンをタップ → 器へ
+        var hit = null, bd = 34;
+        counter.concat(flying).forEach(function (c) { var d = Math.hypot(c.x - p.x, c.y - p.y); if (d < bd) { bd = d; hit = c; } });
+        if (hit && (counter.indexOf(hit) >= 0 || hit.x > POT.x + POT.w / 2 + 40)) { sendToBowl(hit); return; }
+        try { cv.setPointerCapture(e.pointerId); } catch (err) {}
+        ptr.down = true; ptr.x = ptr.lastX = p.x; ptr.lastT = performance.now();
+      });
+      cv.addEventListener("pointermove", function (e) {
+        if (!ptr.down) return;
+        var p = toG(e), now = performance.now();
+        var dx = p.x - ptr.lastX, dt = Math.max(1, now - ptr.lastT) / 1000;
+        heat = Math.min(1.25, heat + Math.min(Math.abs(dx), 60) * 0.0032);
+        potVel += dx * 0.9;
+        ptr.lastX = p.x; ptr.lastT = now; lastActiveAt = now;
+      });
+      function up() { ptr.down = false; }
+      cv.addEventListener("pointerup", up); cv.addEventListener("pointercancel", up);
+      function sendToBowl(c) {
+        var i = counter.indexOf(c); if (i >= 0) counter.splice(i, 1);
+        i = flying.indexOf(c); if (i >= 0) flying.splice(i, 1);
+        var T = 0.55, tx = BOWL.x + (Math.random() - 0.5) * BOWL.rx, ty = BOWL.y - 10;
+        c.vx = (tx - c.x) / T; c.vy = (ty - c.y - 0.5 * GRAV * T * T) / T; c.caught = true; c.s = 1;
+        flying.push(c);
+        catches++; catchSound();
+        floaters.push({ x: c.x, y: c.y - 20, text: "キャッチ！", t: 0 });
+      }
+
+      /* ===== 更新 ===== */
+      function step(dt) {
+        // 鍋のゆれ（ばねで中央へ戻る）
+        potVel += -potOff * 60 * dt; potVel *= Math.pow(0.02, dt);
+        potOff = Math.max(-70, Math.min(70, potOff + potVel * dt));
+        heat = Math.max(0, heat - dt * 0.12);
+        if (sizzleG) sizzleG.gain.setTargetAtTime(Math.min(0.12, heat * 0.1), actx.currentTime, 0.1);
+        // はじける
+        if (!done && heat > 0.35 && kernels.length) {
+          var rate = (heat - 0.3) * 13;
+          var n = rate * dt; while (n > 0) { if (Math.random() < Math.min(1, n)) popOne(); n -= 1; }
+        }
+        if (!done && !kernels.length && !refillT) refillT = 0.9;
+        if (refillT > 0) { refillT -= dt; if (refillT <= 0) { refillT = 0; fillKernels(); pourSound(); floaters.push({ x: POT.x, y: POT.y - 80, text: "おかわり！", t: 0 }); } }
+        for (var i = flying.length - 1; i >= 0; i--) {
+          var p = flying[i];
+          p.s = Math.min(1, p.s + dt * 6);
+          p.vy += GRAV * dt; p.x += p.vx * dt; p.y += p.vy * dt; p.rot += p.vr * dt;
+          if (p.vy > 0 && p.y >= BOWL.y - moundHeight() * 0.6 && Math.abs(p.x - BOWL.x) < BOWL.rx - 6 && p.y < BOWL.y + 40) {
+            flying.splice(i, 1); landBowl(p); continue;
+          }
+          if (p.y >= COUNTER_Y - 8) {
+            flying.splice(i, 1);
+            p.y = COUNTER_Y - 8; p.vx = 0; p.vy = 0;
+            if (p.x < 10 || p.x > W - 10) continue;
+            counter.push(p);
+            if (counter.length > 40) counter.shift();
+          }
+        }
+        for (i = particles.length - 1; i >= 0; i--) { var q = particles[i]; q.t += dt; if (q.t > q.life) { particles.splice(i, 1); continue; } q.x += q.vx * dt; q.y += q.vy * dt; q.vy += 200 * dt; }
+        for (i = floaters.length - 1; i >= 0; i--) { floaters[i].t += dt; if (floaters[i].t > 1) floaters.splice(i, 1); }
+        trauma = Math.max(0, trauma - dt * 1.5);
+      }
+
+      /* ===== 描画 ===== */
+      function blob(x, y, s, rot, col, edge, seed) {
+        ctx.save(); ctx.translate(x, y); ctx.rotate(rot); ctx.scale(s, s);
+        var c = col;
+        ctx.fillStyle = c; ctx.strokeStyle = edge; ctx.lineWidth = 1.2;
+        var r = [7, 6, 6.5, 5.5];
+        var o = [[-4, -2], [4, -3], [3, 4], [-4, 4]];
+        for (var i = 0; i < 4; i++) { ctx.beginPath(); ctx.arc(o[i][0] + seed * 2, o[i][1], r[i], 0, Math.PI * 2); ctx.fill(); ctx.stroke(); }
+        ctx.fillStyle = "#e9b949"; ctx.beginPath(); ctx.arc(0, 1, 2, 0, Math.PI * 2); ctx.fill();
+        ctx.restore();
+      }
+      function roundRect(x, y, w, h, r) { ctx.beginPath(); ctx.moveTo(x + r, y); ctx.arcTo(x + w, y, x + w, y + h, r); ctx.arcTo(x + w, y + h, x, y + h, r); ctx.arcTo(x, y + h, x, y, r); ctx.arcTo(x, y, x + w, y, r); ctx.closePath(); }
+      function render() {
+        ctx.setTransform(scale, 0, 0, scale, 0, 0);
+        ctx.save();
+        if (!reduceMotion && trauma > 0) { var sh = trauma * trauma * 8; ctx.translate((Math.random() * 2 - 1) * sh, (Math.random() * 2 - 1) * sh); }
+        // かべ
+        var g = ctx.createLinearGradient(0, 0, 0, COUNTER_Y);
+        g.addColorStop(0, "#fde7c8"); g.addColorStop(1, "#f6d3a6");
+        ctx.fillStyle = g; ctx.fillRect(-10, -10, W + 20, COUNTER_Y + 10);
+        ctx.fillStyle = "rgba(255,255,255,.35)";
+        for (var ty = 20; ty < COUNTER_Y - 20; ty += 60) for (var tx = (ty / 60) % 2 ? 30 : 0; tx < W; tx += 60) ctx.fillRect(tx, ty, 52, 52);
+        // カウンター
+        ctx.fillStyle = "#b9773f"; ctx.fillRect(-10, COUNTER_Y, W + 20, H - COUNTER_Y + 10);
+        ctx.fillStyle = "#d29256"; ctx.fillRect(-10, COUNTER_Y, W + 20, 12);
+        // コンロと火
+        var px = POT.x + potOff;
+        ctx.fillStyle = "#4b4f57"; roundRect(POT.x - 140, COUNTER_Y - 18, 280, 26, 8); ctx.fill();
+        var fl = 0.4 + heat * 0.9;
+        for (var i = -3; i <= 3; i++) {
+          var fx = POT.x + i * 28, fh = (18 + Math.sin(tNow * 20 + i) * 4) * fl;
+          ctx.fillStyle = "rgba(80,150,255,.85)"; ctx.beginPath(); ctx.ellipse(fx, COUNTER_Y - 22 - fh / 2, 7, fh / 2 + 2, 0, 0, Math.PI * 2); ctx.fill();
+          if (heat > 0.5) { ctx.fillStyle = "rgba(255,170,60,.8)"; ctx.beginPath(); ctx.ellipse(fx, COUNTER_Y - 24 - fh * 0.3, 4, fh * 0.35, 0, 0, Math.PI * 2); ctx.fill(); }
+        }
+        // 鍋
+        var tilt = potVel * 0.0008;
+        ctx.save(); ctx.translate(px, POT.y); ctx.rotate(Math.max(-0.15, Math.min(0.15, tilt)));
+        ctx.fillStyle = "#30343b"; roundRect(-POT.w / 2 - 110, -24, 110, 14, 7); ctx.fill();   // 取っ手
+        var pg = ctx.createLinearGradient(0, -POT.h / 2, 0, POT.h / 2);
+        pg.addColorStop(0, "#9aa3ad"); pg.addColorStop(1, "#5c636c");
+        ctx.fillStyle = pg;
+        ctx.beginPath(); ctx.moveTo(-POT.w / 2, -30); ctx.lineTo(POT.w / 2, -30); ctx.lineTo(POT.w / 2 - 14, POT.h / 2); ctx.lineTo(-POT.w / 2 + 14, POT.h / 2); ctx.closePath(); ctx.fill();
+        ctx.fillStyle = "#c3cad2"; ctx.beginPath(); ctx.ellipse(0, -30, POT.w / 2, 12, 0, 0, Math.PI * 2); ctx.fill();
+        ctx.fillStyle = "#2b2f35"; ctx.beginPath(); ctx.ellipse(0, -30, POT.w / 2 - 8, 8, 0, 0, Math.PI * 2); ctx.fill();
+        // 熱さで赤く
+        if (heat > 0.2) { ctx.fillStyle = "rgba(255,80,30," + Math.min(0.35, (heat - 0.2) * 0.4) + ")"; ctx.fillRect(-POT.w / 2 + 14, 10, POT.w - 28, POT.h / 2 - 10); }
+        // 中の粒
+        kernels.forEach(function (k) {
+          var jx = heat > 0.3 ? Math.sin(tNow * 40 + k.ph) * heat * 2 : 0;
+          ctx.fillStyle = "#f2c14e"; ctx.beginPath(); ctx.ellipse(k.ox + jx, -30 + 2 + k.oy * 0.15, 4, 3, k.ph, 0, Math.PI * 2); ctx.fill();
+        });
+        ctx.restore();
+        // 器（うしろ側）
+        ctx.fillStyle = "#c23b3b"; ctx.beginPath(); ctx.ellipse(BOWL.x, BOWL.y, BOWL.rx, 22, 0, 0, Math.PI * 2); ctx.fill();
+        // 山
+        var mh = moundHeight();
+        if (bowlCount > 0) {
+          var f = FLAVORS[flavor];
+          ctx.fillStyle = f.body === "rainbow" ? "#fff2c8" : f.body;
+          ctx.beginPath(); ctx.ellipse(BOWL.x, BOWL.y + 6, BOWL.rx - 12, Math.max(10, mh), 0, Math.PI, 0); ctx.fill();
+          inBowl.forEach(function (b) { blob(b.x, b.y, 1, b.rot, b.col, b.edge, b.seed); });
+        }
+        // 器（前側）
+        ctx.fillStyle = "#e0524f";
+        ctx.beginPath(); ctx.moveTo(BOWL.x - BOWL.rx, BOWL.y); ctx.quadraticCurveTo(BOWL.x - BOWL.rx + 10, BOWL.y + BOWL.depth, BOWL.x, BOWL.y + BOWL.depth - 8); ctx.quadraticCurveTo(BOWL.x + BOWL.rx - 10, BOWL.y + BOWL.depth, BOWL.x + BOWL.rx, BOWL.y); ctx.closePath(); ctx.fill();
+        ctx.fillStyle = "#fff"; for (i = 0; i < 6; i++) { ctx.fillRect(BOWL.x - BOWL.rx + 28 + i * 42, BOWL.y + 6, 18, BOWL.depth - 40); }
+        ctx.strokeStyle = "#a82f2f"; ctx.lineWidth = 3; ctx.beginPath(); ctx.ellipse(BOWL.x, BOWL.y, BOWL.rx, 22, 0, 0, Math.PI); ctx.stroke();
+        // こぼれたもの
+        counter.forEach(function (c) { blob(c.x, c.y, 1, c.rot, c.col, c.edge, c.seed); });
+        if (counter.length && (performance.now() - lastActiveAt) / 1000 > 3) {
+          var c0 = counter[0], pu = 0.5 + 0.5 * Math.sin(tNow * 5);
+          ctx.strokeStyle = "rgba(229,96,59," + (0.4 + 0.4 * pu) + ")"; ctx.lineWidth = 3; ctx.beginPath(); ctx.arc(c0.x, c0.y, 16 + pu * 4, 0, Math.PI * 2); ctx.stroke();
+        }
+        flying.forEach(function (p) { blob(p.x, p.y, p.s, p.rot, p.col, p.edge, p.seed); });
+        particles.forEach(function (q) { ctx.globalAlpha = 1 - q.t / q.life; ctx.fillStyle = q.col; ctx.beginPath(); ctx.arc(q.x, q.y, q.r, 0, Math.PI * 2); ctx.fill(); });
+        ctx.globalAlpha = 1;
+        floaters.forEach(function (fz) {
+          ctx.globalAlpha = 1 - fz.t; ctx.font = "800 26px " + FONT; ctx.textAlign = "center";
+          ctx.lineWidth = 5; ctx.strokeStyle = "#fff"; ctx.strokeText(fz.text, fz.x, fz.y - fz.t * 30);
+          ctx.fillStyle = "#e5603b"; ctx.fillText(fz.text, fz.x, fz.y - fz.t * 30);
+        });
+        ctx.globalAlpha = 1;
+        // はじめのヒント
+        var idle = (performance.now() - lastActiveAt) / 1000;
+        if (!startAt || (idle > 4 && !done && heat < 0.3)) {
+          var a = Math.sin(tNow * 3) * 50;
+          ctx.fillStyle = "rgba(255,255,255,.9)"; roundRect(POT.x - 150, 150, 300, 44, 22); ctx.fill();
+          ctx.fillStyle = "#3d2b1a"; ctx.font = "800 24px " + FONT; ctx.textAlign = "center";
+          ctx.fillText("なべを よこに ふろう", POT.x, 181);
+          ctx.strokeStyle = "#e5603b"; ctx.lineWidth = 6; ctx.lineCap = "round";
+          ctx.beginPath(); ctx.moveTo(POT.x - 60 + a, 250); ctx.lineTo(POT.x + 60 + a, 250); ctx.stroke();
+          ctx.beginPath(); ctx.moveTo(POT.x + 60 + a, 250); ctx.lineTo(POT.x + 44 + a, 238); ctx.moveTo(POT.x + 60 + a, 250); ctx.lineTo(POT.x + 44 + a, 262); ctx.stroke();
+        }
+        // 熱さメーター
+        ctx.fillStyle = "rgba(255,255,255,.8)"; roundRect(20, 20, 180, 30, 15); ctx.fill();
+        var hg = ctx.createLinearGradient(24, 0, 196, 0); hg.addColorStop(0, "#ffd34d"); hg.addColorStop(1, "#ff4d2e");
+        ctx.fillStyle = hg; roundRect(24, 24, 172 * Math.min(1, heat), 22, 11); ctx.fill();
+        ctx.fillStyle = "#3d2b1a"; ctx.font = "800 15px " + FONT; ctx.textAlign = "left"; ctx.fillText("あつさ", 30, 41);
+        ctx.restore();
+      }
+
+      var last = performance.now();
+      function frame(now) { var dt = Math.min((now - last) / 1000, 0.05); last = now; tNow += dt; step(dt); render(); requestAnimationFrame(frame); }
+
+      var confettiPieces = [], confettiRaf = null;
+      function burstConfetti(n) {
+        confettiCv.width = window.innerWidth; confettiCv.height = window.innerHeight; confettiCv.style.display = "block";
+        var colors = ["#ff6b6b", "#ffa94d", "#ffd94d", "#69db7c", "#4dabf7", "#ff9ec7"];
+        for (var i = 0; i < n; i++) confettiPieces.push({ x: Math.random() * confettiCv.width, y: -20 - Math.random() * confettiCv.height * 0.3, w: 6 + Math.random() * 7, h: 8 + Math.random() * 8, vy: 2 + Math.random() * 3.2, vx: -1.4 + Math.random() * 2.8, rot: Math.random() * 3, vr: -0.12 + Math.random() * 0.24, color: colors[i % colors.length] });
+        if (!confettiRaf) confettiTick();
+      }
+      function confettiTick() {
+        cctx.clearRect(0, 0, confettiCv.width, confettiCv.height);
+        confettiPieces = confettiPieces.filter(function (p) { return p.y < confettiCv.height + 30; });
+        confettiPieces.forEach(function (p) { p.x += p.vx; p.y += p.vy; p.rot += p.vr; cctx.save(); cctx.translate(p.x, p.y); cctx.rotate(p.rot); cctx.fillStyle = p.color; cctx.fillRect(-p.w / 2, -p.h / 2, p.w, p.h); cctx.restore(); });
+        if (confettiPieces.length) confettiRaf = requestAnimationFrame(confettiTick); else { confettiRaf = null; confettiCv.style.display = "none"; }
+      }
+
+      resize(); start(); requestAnimationFrame(frame);
+    })();
+    </script>
+  </body>
+</html>
