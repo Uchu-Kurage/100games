@@ -1,0 +1,404 @@
+<!doctype html>
+<html lang="ja">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+    <meta name="color-scheme" content="light dark" />
+    <link rel="icon" href="data:," />
+    <title>きんぎょすくい</title>
+    <style>
+      button, [role="button"], select, summary, input:not([type="checkbox"], [type="radio"]) { min-height: 2rem; }
+      * { box-sizing: border-box; }
+      :root {
+        --bg: #f3f0fa; --panel: #ffffff; --ink: #2a2544; --ink-soft: #6b6588;
+        --accent: #e8503a; --accent-ink: #ffffff; --gold: #f5a623;
+        --shadow: 0 6px 24px rgba(42, 37, 68, .14);
+      }
+      @media (prefers-color-scheme: dark) {
+        :root { --bg: #13111f; --panel: #221f35; --ink: #eeeafb; --ink-soft: #aea7cc; --accent: #ff7260; --shadow: 0 6px 24px rgba(0,0,0,.45); }
+      }
+      html, body { margin: 0; padding: 0; }
+      body { background: var(--bg); color: var(--ink); font-family: "Hiragino Maru Gothic ProN", "Hiragino Sans", "Noto Sans JP", sans-serif; -webkit-tap-highlight-color: transparent; }
+      .wrap { max-width: 760px; margin: 0 auto; padding: 10px 12px 40px; }
+      .top { height: 130px; display: flex; align-items: center; justify-content: space-between; gap: 10px; padding: 8px 6px 4px; overflow: hidden; }
+      .num-box { min-width: 150px; }
+      .num-label { font-size: 15px; color: var(--ink-soft); font-weight: 700; letter-spacing: .05em; }
+      .num { font-size: 62px; font-weight: 800; line-height: 1; color: var(--accent); font-variant-numeric: tabular-nums; display: inline-block; transform-origin: left bottom; }
+      .num small { font-size: 26px; }
+      .info { text-align: right; }
+      .title { font-size: 24px; font-weight: 800; line-height: 1.2; }
+      .pois { display: flex; gap: 5px; justify-content: flex-end; margin-top: 6px; }
+      .pois span { width: 22px; height: 22px; border-radius: 50%; border: 3px solid #d94b3d; background: rgba(255,255,255,.9); }
+      .pois span.used { opacity: .2; }
+      .sub-line { font-size: 17px; color: var(--ink-soft); font-weight: 700; margin-top: 6px; font-variant-numeric: tabular-nums; min-height: 24px; }
+      .frame { background: linear-gradient(160deg, #e7c48f, #b98b52); border-radius: 18px; padding: 10px; box-shadow: var(--shadow); }
+      canvas#game { width: 100%; display: block; border-radius: 10px; touch-action: none; cursor: pointer; aspect-ratio: 800 / 560; }
+      .controls { display: flex; flex-wrap: wrap; gap: 10px; justify-content: center; margin-top: 14px; }
+      .btn { font-family: inherit; font-weight: 800; font-size: 19px; border: none; border-radius: 999px; padding: 12px 22px; min-height: 52px; background: var(--panel); color: var(--ink); box-shadow: var(--shadow); cursor: pointer; }
+      .btn:active { transform: scale(.96); }
+      .btn.primary { background: var(--accent); color: var(--accent-ink); }
+      .btn.mode-on { background: var(--ink); color: var(--bg); }
+      .overlay { position: fixed; inset: 0; z-index: 60; display: none; align-items: center; justify-content: center; padding: 18px; background: rgba(20, 18, 36, .45); }
+      .overlay.show { display: flex; }
+      .card { background: var(--panel); color: var(--ink); border-radius: 22px; box-shadow: var(--shadow); padding: 24px; text-align: center; max-width: 420px; width: 100%; max-height: calc(100vh - 36px); overflow: auto; }
+      .card .cheer { font-size: 32px; font-weight: 800; }
+      .stars { font-size: 46px; color: var(--gold); letter-spacing: .08em; margin: 6px 0 2px; min-height: 56px; }
+      .stars .off { color: var(--ink-soft); opacity: .35; }
+      .card .detail { font-size: 18px; font-weight: 700; color: var(--ink-soft); line-height: 1.7; font-variant-numeric: tabular-nums; }
+      .card .detail .big { color: var(--ink); font-size: 23px; }
+      .card .btn { margin-top: 16px; }
+      #confetti { position: fixed; inset: 0; z-index: 55; pointer-events: none; display: none; }
+      .for-parents { margin-top: 44px; background: var(--panel); border-radius: 16px; box-shadow: var(--shadow); padding: 22px 22px 10px; font-family: "Hiragino Sans", "Noto Sans JP", sans-serif; }
+      .for-parents h2 { font-size: 19px; margin: 0 0 10px; }
+      .for-parents p, .for-parents li { font-size: 14.5px; line-height: 1.85; color: var(--ink); }
+      .for-parents ul { padding-left: 20px; margin: 6px 0 12px; }
+      .for-parents .note { color: var(--ink-soft); font-size: 13.5px; }
+      .visually-hidden { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }
+      @media (max-width: 480px) {
+        .top { height: 116px; } .num { font-size: 50px; } .num small { font-size: 20px; }
+        .title { font-size: 19px; } .sub-line { font-size: 14px; }
+        .pois span { width: 17px; height: 17px; }
+        .btn { font-size: 16px; padding: 10px 16px; min-height: 48px; }
+      }
+    </style>
+  </head>
+  <body>
+    <main class="wrap">
+      <div class="top">
+        <div class="num-box">
+          <div class="num-label">すくった きんぎょ</div>
+          <div class="num"><span id="fishNum">0</span><small>ひき</small></div>
+        </div>
+        <div class="info">
+          <div class="title" id="title">そっと すくおう</div>
+          <div class="pois" id="pois" aria-hidden="true"></div>
+          <div class="sub-line" id="subLine">みずに いれて、はなすと すくえる</div>
+        </div>
+      </div>
+      <div class="frame"><canvas id="game" aria-label="きんぎょすくいの いけ。おしている あいだ ポイが みずに はいり、はなすと すくう"></canvas></div>
+      <div class="controls">
+        <button class="btn mode-on" id="modeEasy" type="button">ポイ 5まい</button>
+        <button class="btn" id="modeHard" type="button">ポイ 1まい</button>
+      </div>
+      <section class="for-parents">
+        <h2>保護者の方へ</h2>
+        <p>「きんぎょすくい」は、お祭りの金魚すくいを画面で遊ぶゲームです。池を押している間ポイ（紙を張った輪）が水に入り、指を離すとすくい上げます。ポイの紙は水に入れている時間が長いほど、また速く動かすほど弱くなり、重い金魚を一度にたくさんすくうと破れてしまいます。破れたら次のポイに替わります。</p>
+        <ul>
+          <li><strong>力の加減と見通し</strong>：「そっと動かす」「ねらってから入れる」「入れたらすぐ上げる」というコツを、試しながら見つけられます。</li>
+          <li><strong>動くものをよく見る</strong>：泳ぐ金魚の動きを読んでタイミングをはかります。</li>
+          <li><strong>数える</strong>：すくった数がおわんの中に増えていきます。</li>
+          <li><strong>罰なし設計</strong>：ポイが破れても、それまでにすくった金魚は減りません。制限時間もありません。</li>
+        </ul>
+        <p class="note">※これらは遊びの設計意図であり、発達への効果を保証するものではありません。お子さんのペースで、無理のない範囲でお楽しみください。「ポイ 1まい」は大人向けの挑戦です。金色の金魚は3ひき分になります。いちばん多い記録はこのブラウザ内に保存されます。保存できない環境では、その回だけの記録として動作します。</p>
+      </section>
+    </main>
+    <div class="overlay" id="overlay" role="dialog" aria-modal="true" aria-labelledby="cheerText">
+      <div class="card">
+        <div class="cheer" id="cheerText">おつかれさま！</div>
+        <div class="stars" id="starRow"></div>
+        <div class="detail" id="detailText"></div>
+        <button class="btn primary" id="againBtn" type="button">もういちど</button>
+      </div>
+    </div>
+    <canvas id="confetti"></canvas>
+    <div class="visually-hidden" id="live" aria-live="polite"></div>
+    <script>
+    (function () {
+      "use strict";
+      var W = 800, H = 560;
+      var POOL = { x: 40, y: 40, w: 580, h: 480, r: 40 };
+      var BOWL = { x: 712, y: 420, r: 66 };
+      var POI_R = 46;
+      var BEST_KEY = "kingyo-best-v1";
+      var KINDS = [
+        { k: "aka", name: "あかい きんぎょ", body: "#ff5a36", fin: "#ff9a6a", len: 30, w: 1, pts: 1, p: 0.55 },
+        { k: "kohaku", name: "こはく", body: "#fff4ea", fin: "#ff6a3a", len: 30, w: 1, pts: 1, p: 0.2 },
+        { k: "demekin", name: "でめきん", body: "#2a2530", fin: "#4a4458", len: 34, w: 1.8, pts: 2, p: 0.15 },
+        { k: "kin", name: "きんいろ", body: "#ffcc33", fin: "#ffe28a", len: 32, w: 1.4, pts: 3, p: 0.06 },
+        { k: "big", name: "おおきな きんぎょ", body: "#ff3d2e", fin: "#ff8f66", len: 48, w: 2.6, pts: 2, p: 0.04 }
+      ];
+
+      var cv = document.getElementById("game"), ctx = cv.getContext("2d");
+      var fishNum = document.getElementById("fishNum"), titleEl = document.getElementById("title"), poisEl = document.getElementById("pois"), subLine = document.getElementById("subLine");
+      var modeEasy = document.getElementById("modeEasy"), modeHard = document.getElementById("modeHard");
+      var overlay = document.getElementById("overlay"), cheerText = document.getElementById("cheerText"), starRow = document.getElementById("starRow"), detailText = document.getElementById("detailText"), againBtn = document.getElementById("againBtn");
+      var confettiCv = document.getElementById("confetti"), cctx = confettiCv.getContext("2d"), live = document.getElementById("live");
+      var reduceMotion = window.matchMedia && window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+      var FONT = getComputedStyle(document.body).fontFamily;
+
+      var best = loadBest();
+      var hard = false, POIS = 5;
+      var fish = [], bowl = [], flyers = [], drops = [], ripples = [], shreds = [], floaters = [];
+      var poi = { x: 330, y: 280, inWater: false, s: 1, lx: 0, ly: 0 }, poisLeft = POIS, caught = 0, points = 0, maxScoop = 0, done = false, trauma = 0, tNow = 0, lastActiveAt = performance.now(), swapT = 0;
+
+      function loadBest() { try { var o = JSON.parse(localStorage.getItem(BEST_KEY) || "null"); if (o) return { easy: o.easy || 0, hard: o.hard || 0 }; } catch (e) {} return { easy: 0, hard: 0 }; }
+      function saveBest() { try { localStorage.setItem(BEST_KEY, JSON.stringify(best)); } catch (e) {} }
+
+      var actx = null;
+      function ensureAudio() { if (!actx) { try { actx = new (window.AudioContext || window.webkitAudioContext)(); } catch (e) { actx = null; } } if (actx && actx.state === "suspended") actx.resume(); }
+      function tone(type, fr, t, vol, dur, f2) {
+        var o = actx.createOscillator(), g = actx.createGain();
+        o.type = type; o.frequency.setValueAtTime(fr, t); if (f2) o.frequency.exponentialRampToValueAtTime(f2, t + dur);
+        g.gain.setValueAtTime(0.0001, t); g.gain.exponentialRampToValueAtTime(vol, t + 0.006); g.gain.exponentialRampToValueAtTime(0.0001, t + dur);
+        o.connect(g); g.connect(actx.destination); o.start(t); o.stop(t + dur + 0.02);
+      }
+      function noise(t, dur, vol, freq, type) {
+        var len = Math.floor(actx.sampleRate * dur), buf = actx.createBuffer(1, len, actx.sampleRate), d = buf.getChannelData(0);
+        for (var i = 0; i < len; i++) d[i] = (Math.random() * 2 - 1) * Math.pow(1 - i / len, 2);
+        var s = actx.createBufferSource(); s.buffer = buf; var f = actx.createBiquadFilter(); f.type = type || "lowpass"; f.frequency.value = freq;
+        var g = actx.createGain(); g.gain.value = vol; s.connect(f); f.connect(g); g.connect(actx.destination); s.start(t);
+      }
+      function dipSound() { if (!actx) return; var t = actx.currentTime; noise(t, 0.2, 0.25, 1200); tone("sine", 500, t, 0.08, 0.1, 250); }
+      function liftSound() { if (!actx) return; var t = actx.currentTime; noise(t, 0.25, 0.3, 2500, "highpass"); }
+      function catchSound(i) { if (!actx) return; var t = actx.currentTime; var n = [659.25, 783.99, 880, 1046.5, 1174.66, 1318.51][Math.min(i, 5)]; tone("triangle", n, t, 0.18, 0.3); tone("sine", n * 2, t + 0.05, 0.06, 0.25); }
+      function plopSound() { if (!actx) return; var t = actx.currentTime; tone("sine", 900, t, 0.12, 0.08, 400); }
+      function tearSound() { if (!actx) return; var t = actx.currentTime; noise(t, 0.3, 0.4, 4000, "highpass"); tone("triangle", 400, t + 0.05, 0.1, 0.3, 200); }
+      function fanfare() { if (!actx) return; var t0 = actx.currentTime; [523.25, 659.25, 783.99, 1046.5].forEach(function (f, i) { tone("triangle", f, t0 + i * 0.1, 0.24, 0.45); }); tone("triangle", 1318.51, t0 + 0.45, 0.2, 0.9); }
+
+      var scale = 1;
+      function resize() { var dpr = Math.min(window.devicePixelRatio || 1, 2); scale = ((cv.clientWidth || W) * dpr) / W; var pw = Math.round(W * scale), ph = Math.round(H * scale); if (cv.width !== pw) { cv.width = pw; cv.height = ph; } }
+      if ("ResizeObserver" in window) new ResizeObserver(resize).observe(cv); else window.addEventListener("resize", resize);
+
+      function pickKind() { var r = Math.random(), a = 0; for (var i = 0; i < KINDS.length; i++) { a += KINDS[i].p; if (r < a) return KINDS[i]; } return KINDS[0]; }
+      function spawnFish(edge) {
+        var K = pickKind();
+        var x = POOL.x + 60 + Math.random() * (POOL.w - 120), y = POOL.y + 60 + Math.random() * (POOL.h - 120);
+        if (edge) { x = POOL.x + 30; y = POOL.y + 60 + Math.random() * (POOL.h - 120); }
+        fish.push({ K: K, x: x, y: y, ang: Math.random() * Math.PI * 2, sp: 30 + Math.random() * 30, turn: 0, tail: Math.random() * 6, flee: 0, appear: edge ? 0 : 1 });
+      }
+      function start() {
+        POIS = hard ? 1 : 5;
+        fish = []; bowl = []; flyers = []; drops = []; ripples = []; shreds = []; floaters = [];
+        for (var i = 0; i < 14; i++) spawnFish(false);
+        poisLeft = POIS; caught = 0; points = 0; maxScoop = 0; done = false; swapT = 0;
+        poi.s = 1; poi.inWater = false;
+        overlay.classList.remove("show");
+        updateHud();
+      }
+      function updateHud() {
+        fishNum.textContent = String(points);
+        poisEl.innerHTML = "";
+        for (var i = 0; i < POIS; i++) { var s = document.createElement("span"); if (i >= poisLeft) s.className = "used"; poisEl.appendChild(s); }
+        subLine.textContent = poi.inWater ? "そっと… はなすと すくう" : "みずに いれて、はなすと すくえる";
+        titleEl.textContent = "そっと すくおう";
+      }
+
+      function inPool(x, y) { return x > POOL.x + 10 && x < POOL.x + POOL.w - 10 && y > POOL.y + 10 && y < POOL.y + POOL.h - 10; }
+      function toG(e) { var r = cv.getBoundingClientRect(); return { x: (e.clientX - r.left) / r.width * W, y: (e.clientY - r.top) / r.height * H }; }
+      cv.addEventListener("pointerdown", function (e) {
+        e.preventDefault(); ensureAudio();
+        if (done || overlay.classList.contains("show") || swapT > 0) return;
+        var p = toG(e);
+        poi.x = p.x; poi.y = p.y; poi.lx = p.x; poi.ly = p.y;
+        if (!inPool(p.x, p.y)) return;
+        try { cv.setPointerCapture(e.pointerId); } catch (err) {}
+        poi.inWater = true; dipSound();
+        ripples.push({ x: p.x, y: p.y, t: 0 });
+        lastActiveAt = performance.now();
+        updateHud();
+      });
+      cv.addEventListener("pointermove", function (e) {
+        var p = toG(e);
+        if (!poi.inWater) { poi.x = p.x; poi.y = p.y; return; }
+        poi.x = Math.max(POOL.x + 20, Math.min(POOL.x + POOL.w - 20, p.x));
+        poi.y = Math.max(POOL.y + 20, Math.min(POOL.y + POOL.h - 20, p.y));
+      });
+      function lift() {
+        if (!poi.inWater) return;
+        poi.inWater = false;
+        liftSound();
+        var got = fish.filter(function (f) { return f.appear >= 1 && Math.hypot(f.x - poi.x, f.y - poi.y) < POI_R - 4; });
+        var load = got.reduce(function (s, f) { return s + f.K.w * 0.16; }, 0);
+        for (var i = 0; i < 10; i++) drops.push({ x: poi.x + (Math.random() - 0.5) * 60, y: poi.y, vx: (Math.random() - 0.5) * 120, vy: -Math.random() * 160, t: 0 });
+        if (got.length && load > poi.s) {
+          // 重すぎて破れる：金魚は逃げる
+          got.forEach(function (f) { f.flee = 1; f.ang = Math.random() * Math.PI * 2; });
+          tear("おもすぎた！");
+        } else {
+          poi.s -= load;
+          got.forEach(function (f, i) {
+            fish.splice(fish.indexOf(f), 1);
+            var T = 0.6 + i * 0.08;
+            flyers.push({ f: f, sx: poi.x, sy: poi.y, t: 0, T: T, i: i });
+          });
+          if (got.length) {
+            maxScoop = Math.max(maxScoop, got.length);
+            if (got.length >= 2) floaters.push({ x: poi.x, y: poi.y - 60, text: got.length + "ひき いっぺんに！", t: 0 });
+          }
+          if (poi.s <= 0.02) tear("やぶれた！");
+        }
+        updateHud();
+      }
+      cv.addEventListener("pointerup", lift); cv.addEventListener("pointercancel", lift);
+
+      function tear(msg) {
+        tearSound(); trauma = 0.35;
+        for (var i = 0; i < (reduceMotion ? 5 : 14); i++) { var a = Math.random() * Math.PI * 2; shreds.push({ x: poi.x, y: poi.y, vx: Math.cos(a) * 120, vy: Math.sin(a) * 120, rot: Math.random() * 6, t: 0 }); }
+        floaters.push({ x: poi.x, y: poi.y - 50, text: msg, t: 0, col: "#6b6588" });
+        poi.inWater = false;
+        poisLeft--;
+        if (poisLeft <= 0) { setTimeout(finish, 900); }
+        else { swapT = 0.9; say("あたらしい ポイ"); }
+        updateHud();
+      }
+      function finish() {
+        if (done) return;
+        done = true;
+        var key = hard ? "hard" : "easy";
+        var isBest = points > best[key];
+        if (isBest) best[key] = points;
+        saveBest();
+        var th = hard ? [3, 6] : [12, 22];
+        var st = points >= th[1] ? 3 : points >= th[0] ? 2 : 1;
+        fanfare(); burstConfetti(reduceMotion ? 40 : 110);
+        cheerText.textContent = "おつかれさま！";
+        starRow.innerHTML = starsHtml(st);
+        detailText.innerHTML = "すくった きんぎょ <span class='big'>" + caught + " ひき</span>（" + points + " てん）<br>いっぺんに さいこう <span class='big'>" + maxScoop + " ひき</span><br>" + (isBest ? "いちばん おおい きろく！" : "いちばん おおい <span class='big'>" + best[key] + " てん</span>");
+        setTimeout(function () { overlay.classList.add("show"); againBtn.focus(); say(caught + " ひき すくった"); }, 700);
+      }
+      againBtn.addEventListener("click", start);
+      function setMode(h) { hard = h; modeEasy.classList.toggle("mode-on", !h); modeHard.classList.toggle("mode-on", h); start(); }
+      modeEasy.addEventListener("click", function () { setMode(false); });
+      modeHard.addEventListener("click", function () { setMode(true); });
+      function starsHtml(n) { var s = ""; for (var i = 0; i < 3; i++) s += i < n ? "★" : "<span class='off'>★</span>"; return s; }
+      function say(t) { live.textContent = ""; setTimeout(function () { live.textContent = t; }, 50); }
+
+      function step(dt) {
+        trauma = Math.max(0, trauma - dt * 1.8);
+        if (swapT > 0) { swapT -= dt; if (swapT <= 0) { poi.s = 1; } }
+        // ポイの紙は水の中で弱る。速く動かすともっと弱る
+        if (poi.inWater) {
+          var sp = Math.hypot(poi.x - poi.lx, poi.y - poi.ly) / Math.max(dt, 1e-3);
+          poi.s -= (0.06 + Math.min(sp, 900) * 0.00045) * dt;
+          if (sp > 40 && Math.random() < 0.3) ripples.push({ x: poi.x, y: poi.y, t: 0 });
+          if (poi.s <= 0) { poi.s = 0; tear("やぶれた！"); }
+        }
+        var moving = poi.inWater && Math.hypot(poi.x - poi.lx, poi.y - poi.ly) / Math.max(dt, 1e-3) > 260;
+        poi.lx = poi.x; poi.ly = poi.y;
+        fish.forEach(function (f) {
+          f.appear = Math.min(1, f.appear + dt * 1.5);
+          f.tail += dt * (8 + f.flee * 20);
+          f.turn += (Math.random() - 0.5) * dt * 4; f.turn *= 0.97;
+          f.ang += f.turn * dt;
+          var d = Math.hypot(f.x - poi.x, f.y - poi.y);
+          if (moving && d < 120) { f.flee = 1; f.ang = Math.atan2(f.y - poi.y, f.x - poi.x) + (Math.random() - 0.5) * 0.6; }
+          f.flee = Math.max(0, f.flee - dt * 0.8);
+          var v = f.sp * (1 + f.flee * 4);
+          f.x += Math.cos(f.ang) * v * dt; f.y += Math.sin(f.ang) * v * dt;
+          var m = 40;
+          if (f.x < POOL.x + m) { f.x = POOL.x + m; f.ang = Math.PI - f.ang; } if (f.x > POOL.x + POOL.w - m) { f.x = POOL.x + POOL.w - m; f.ang = Math.PI - f.ang; }
+          if (f.y < POOL.y + m) { f.y = POOL.y + m; f.ang = -f.ang; } if (f.y > POOL.y + POOL.h - m) { f.y = POOL.y + POOL.h - m; f.ang = -f.ang; }
+        });
+        if (fish.length < 9 && Math.random() < dt * 0.8) spawnFish(true);
+        for (var i = flyers.length - 1; i >= 0; i--) {
+          var fl = flyers[i]; fl.t += dt;
+          if (fl.t >= fl.T) {
+            flyers.splice(i, 1);
+            caught++; points += fl.f.K.pts;
+            var a = Math.random() * Math.PI * 2, rr = Math.random() * (BOWL.r - 24);
+            bowl.push({ K: fl.f.K, x: BOWL.x + Math.cos(a) * rr, y: BOWL.y + Math.sin(a) * rr * 0.6, ang: Math.random() * 6, tail: 0 });
+            catchSound(fl.i); plopSound();
+            floaters.push({ x: BOWL.x, y: BOWL.y - 80, text: fl.f.K.k === "kin" ? "きんいろ！ +3" : "+" + fl.f.K.pts, t: 0, col: fl.f.K.k === "kin" ? "#e0a100" : "#e8503a" });
+            if (!reduceMotion && fishNum.animate) fishNum.animate([{ transform: "scale(1.3)" }, { transform: "scale(1)" }], { duration: 220 });
+            updateHud();
+          }
+        }
+        bowl.forEach(function (b) { b.tail += dt * 6; b.ang += Math.sin(tNow + b.x) * dt * 0.8; });
+        for (i = drops.length - 1; i >= 0; i--) { var d2 = drops[i]; d2.t += dt; d2.vy += 500 * dt; d2.x += d2.vx * dt; d2.y += d2.vy * dt; if (d2.t > 0.5) drops.splice(i, 1); }
+        for (i = ripples.length - 1; i >= 0; i--) { ripples[i].t += dt; if (ripples[i].t > 1) ripples.splice(i, 1); }
+        for (i = shreds.length - 1; i >= 0; i--) { var s = shreds[i]; s.t += dt; s.vx *= 0.94; s.vy *= 0.94; s.x += s.vx * dt; s.y += s.vy * dt; s.rot += dt * 4; if (s.t > 1.5) shreds.splice(i, 1); }
+        for (i = floaters.length - 1; i >= 0; i--) { floaters[i].t += dt; if (floaters[i].t > 1.1) floaters.splice(i, 1); }
+      }
+
+      function drawFish(K, x, y, ang, tail, sc, alpha) {
+        ctx.save(); ctx.translate(x, y); ctx.rotate(ang); ctx.scale(sc, sc); ctx.globalAlpha = alpha;
+        var L = K.len;
+        var tw = Math.sin(tail) * 0.45;
+        ctx.fillStyle = K.fin;
+        ctx.beginPath(); ctx.moveTo(-L * 0.45, 0); ctx.quadraticCurveTo(-L * 0.9, -L * 0.45 + tw * L * 0.3, -L * 1.0, -L * 0.35 + tw * L * 0.5); ctx.quadraticCurveTo(-L * 0.75, tw * L * 0.4, -L * 1.0, L * 0.35 + tw * L * 0.5); ctx.quadraticCurveTo(-L * 0.9, L * 0.45 + tw * L * 0.3, -L * 0.45, 0); ctx.fill();
+        ctx.fillStyle = K.body;
+        ctx.beginPath(); ctx.ellipse(0, 0, L * 0.5, L * 0.26, 0, 0, Math.PI * 2); ctx.fill();
+        if (K.k === "kohaku") { ctx.fillStyle = "#ff6a3a"; ctx.beginPath(); ctx.ellipse(-L * 0.05, -L * 0.05, L * 0.2, L * 0.13, 0.4, 0, Math.PI * 2); ctx.fill(); }
+        if (K.k === "kin") { ctx.fillStyle = "rgba(255,255,255," + (0.4 + 0.4 * Math.sin(tNow * 6 + x)) + ")"; ctx.beginPath(); ctx.arc(0, -L * 0.08, L * 0.08, 0, Math.PI * 2); ctx.fill(); }
+        var eyeR = K.k === "demekin" ? L * 0.11 : L * 0.06;
+        [-1, 1].forEach(function (s) { ctx.fillStyle = K.k === "demekin" ? "#5a5468" : "#fff"; ctx.beginPath(); ctx.arc(L * 0.3, s * L * 0.15, eyeR, 0, Math.PI * 2); ctx.fill(); ctx.fillStyle = "#111"; ctx.beginPath(); ctx.arc(L * 0.32, s * L * 0.15, eyeR * 0.5, 0, Math.PI * 2); ctx.fill(); });
+        ctx.restore(); ctx.globalAlpha = 1;
+      }
+      function roundRect(x, y, w, h, r) { ctx.beginPath(); ctx.moveTo(x + r, y); ctx.arcTo(x + w, y, x + w, y + h, r); ctx.arcTo(x + w, y + h, x, y + h, r); ctx.arcTo(x, y + h, x, y, r); ctx.arcTo(x, y, x + w, y, r); ctx.closePath(); }
+      function render() {
+        ctx.setTransform(scale, 0, 0, scale, 0, 0);
+        ctx.save();
+        if (!reduceMotion && trauma > 0) { var sh = trauma * trauma * 7; ctx.translate((Math.random() * 2 - 1) * sh, (Math.random() * 2 - 1) * sh); }
+        ctx.fillStyle = "#e9cf9f"; ctx.fillRect(-10, -10, W + 20, H + 20);
+        // ちょうちん
+        for (var i = 0; i < 6; i++) { var lx = 660 + (i % 2) * 70, ly = 40 + Math.floor(i / 2) * 70; ctx.fillStyle = "#e8503a"; ctx.beginPath(); ctx.ellipse(lx, ly, 22, 28, 0, 0, Math.PI * 2); ctx.fill(); ctx.fillStyle = "rgba(255,230,160,.35)"; ctx.beginPath(); ctx.ellipse(lx, ly, 30, 36, 0, 0, Math.PI * 2); ctx.fill(); ctx.fillStyle = "#222"; ctx.fillRect(lx - 10, ly - 30, 20, 5); ctx.fillRect(lx - 10, ly + 25, 20, 5); }
+        // 池
+        ctx.fillStyle = "#3d7fc4"; roundRect(POOL.x - 10, POOL.y - 10, POOL.w + 20, POOL.h + 20, POOL.r + 8); ctx.fill();
+        var wg = ctx.createLinearGradient(0, POOL.y, 0, POOL.y + POOL.h); wg.addColorStop(0, "#8fd3f7"); wg.addColorStop(1, "#4fa6e0");
+        ctx.fillStyle = wg; roundRect(POOL.x, POOL.y, POOL.w, POOL.h, POOL.r); ctx.fill();
+        ctx.strokeStyle = "rgba(255,255,255,.18)"; ctx.lineWidth = 2;
+        for (i = 0; i < 8; i++) { var wy = POOL.y + 40 + i * 58 + Math.sin(tNow + i) * 4; ctx.beginPath(); ctx.moveTo(POOL.x + 30, wy); ctx.quadraticCurveTo(POOL.x + POOL.w / 2, wy + Math.sin(tNow * 1.3 + i) * 8, POOL.x + POOL.w - 30, wy); ctx.stroke(); }
+        ripples.forEach(function (r) { ctx.strokeStyle = "rgba(255,255,255," + (0.6 * (1 - r.t)) + ")"; ctx.lineWidth = 2; ctx.beginPath(); ctx.ellipse(r.x, r.y, 10 + r.t * 50, (10 + r.t * 50) * 0.7, 0, 0, Math.PI * 2); ctx.stroke(); });
+        fish.forEach(function (f) { ctx.fillStyle = "rgba(20,60,110,.18)"; ctx.beginPath(); ctx.ellipse(f.x + 6, f.y + 8, f.K.len * 0.5, f.K.len * 0.25, f.ang, 0, Math.PI * 2); ctx.fill(); drawFish(f.K, f.x, f.y, f.ang, f.tail, 1, f.appear); });
+        // おわん
+        ctx.fillStyle = "rgba(0,0,0,.15)"; ctx.beginPath(); ctx.ellipse(BOWL.x + 6, BOWL.y + 18, BOWL.r + 8, BOWL.r * 0.65, 0, 0, Math.PI * 2); ctx.fill();
+        ctx.fillStyle = "#fbfbff"; ctx.beginPath(); ctx.ellipse(BOWL.x, BOWL.y, BOWL.r + 8, BOWL.r * 0.66 + 6, 0, 0, Math.PI * 2); ctx.fill();
+        ctx.fillStyle = "#8fd3f7"; ctx.beginPath(); ctx.ellipse(BOWL.x, BOWL.y, BOWL.r, BOWL.r * 0.62, 0, 0, Math.PI * 2); ctx.fill();
+        bowl.forEach(function (b) { drawFish(b.K, b.x, b.y, b.ang, b.tail, 0.55, 1); });
+        ctx.strokeStyle = "#3d7fc4"; ctx.lineWidth = 3; ctx.beginPath(); ctx.ellipse(BOWL.x, BOWL.y, BOWL.r + 8, BOWL.r * 0.66 + 6, 0, 0, Math.PI * 2); ctx.stroke();
+        // 飛んでいく金魚
+        flyers.forEach(function (fl) { var k = Math.min(1, fl.t / fl.T), x = fl.sx + (BOWL.x - fl.sx) * k, y = fl.sy + (BOWL.y - fl.sy) * k - Math.sin(k * Math.PI) * 140; drawFish(fl.f.K, x, y, fl.t * 12, fl.t * 30, 1 - k * 0.45, 1); });
+        // ポイ
+        if (swapT <= 0 && !done) {
+          var px = poi.x, py = poi.y;
+          var pr = poi.inWater ? POI_R : POI_R * 1.08;
+          ctx.save();
+          if (!poi.inWater) { ctx.fillStyle = "rgba(0,0,0,.12)"; ctx.beginPath(); ctx.arc(px + 10, py + 14, pr, 0, Math.PI * 2); ctx.fill(); }
+          ctx.strokeStyle = "#d94b3d"; ctx.lineWidth = 10; ctx.lineCap = "round";
+          ctx.beginPath(); ctx.moveTo(px + pr * 0.7, py + pr * 0.7); ctx.lineTo(px + pr * 1.9, py + pr * 1.9); ctx.stroke();
+          ctx.fillStyle = "rgba(255,255,255," + (0.25 + poi.s * 0.55) + ")"; ctx.beginPath(); ctx.arc(px, py, pr, 0, Math.PI * 2); ctx.fill();
+          if (poi.s < 0.6) { ctx.strokeStyle = "rgba(120,120,140," + (0.6 - poi.s) + ")"; ctx.lineWidth = 1.5; for (i = 0; i < 4; i++) { var a0 = i * 1.6 + 0.3; ctx.beginPath(); ctx.moveTo(px + Math.cos(a0) * pr * 0.2, py + Math.sin(a0) * pr * 0.2); ctx.lineTo(px + Math.cos(a0 + 0.3) * pr * 0.8, py + Math.sin(a0 + 0.3) * pr * 0.8); ctx.stroke(); } }
+          ctx.strokeStyle = "#d94b3d"; ctx.lineWidth = 6; ctx.beginPath(); ctx.arc(px, py, pr, 0, Math.PI * 2); ctx.stroke();
+          // つよさ
+          ctx.strokeStyle = poi.s > 0.5 ? "#5fd068" : poi.s > 0.25 ? "#ffb02e" : "#ff5a36"; ctx.lineWidth = 5;
+          ctx.beginPath(); ctx.arc(px, py, pr + 9, -Math.PI / 2, -Math.PI / 2 + Math.PI * 2 * poi.s); ctx.stroke();
+          ctx.restore();
+        } else if (swapT > 0 && !done) {
+          ctx.fillStyle = "rgba(255,255,255,.92)"; roundRect(W / 2 - 230, 230, 220, 50, 25); ctx.fill();
+          ctx.fillStyle = "#2a2544"; ctx.font = "800 22px " + FONT; ctx.textAlign = "center"; ctx.fillText("あたらしい ポイ！", W / 2 - 120, 263);
+        }
+        shreds.forEach(function (s) { ctx.globalAlpha = Math.max(0, 1 - s.t / 1.5); ctx.save(); ctx.translate(s.x, s.y); ctx.rotate(s.rot); ctx.fillStyle = "#fff"; ctx.fillRect(-6, -4, 12, 8); ctx.restore(); });
+        ctx.globalAlpha = 1;
+        drops.forEach(function (d) { ctx.fillStyle = "rgba(200,235,255," + (1 - d.t * 2) + ")"; ctx.beginPath(); ctx.arc(d.x, d.y, 3, 0, Math.PI * 2); ctx.fill(); });
+        floaters.forEach(function (f) { ctx.globalAlpha = Math.max(0, 1 - f.t); ctx.font = "800 26px " + FONT; ctx.textAlign = "center"; ctx.lineWidth = 5; ctx.strokeStyle = "#fff"; ctx.strokeText(f.text, f.x, f.y - f.t * 30); ctx.fillStyle = f.col || "#e8503a"; ctx.fillText(f.text, f.x, f.y - f.t * 30); });
+        ctx.globalAlpha = 1;
+        var idle = (performance.now() - lastActiveAt) / 1000;
+        if (!poi.inWater && idle > 3 && !done && fish.length) {
+          var f0 = fish[0], pu = 0.5 + 0.5 * Math.sin(tNow * 4);
+          ctx.strokeStyle = "rgba(232,80,58," + (0.4 + 0.5 * pu) + ")"; ctx.lineWidth = 3; ctx.beginPath(); ctx.arc(f0.x, f0.y, 30 + pu * 8, 0, Math.PI * 2); ctx.stroke();
+          ctx.fillStyle = "rgba(255,255,255,.92)"; roundRect(POOL.x + POOL.w / 2 - 170, POOL.y + 16, 340, 42, 21); ctx.fill();
+          ctx.fillStyle = "#2a2544"; ctx.font = "800 20px " + FONT; ctx.textAlign = "center"; ctx.fillText("きんぎょの したで おして、はなす", POOL.x + POOL.w / 2, POOL.y + 44);
+        }
+        ctx.restore();
+      }
+      var last = performance.now();
+      function frame(now) { var dt = Math.min((now - last) / 1000, 0.05); last = now; tNow += dt; step(dt); render(); requestAnimationFrame(frame); }
+
+      var confettiPieces = [], confettiRaf = null;
+      function burstConfetti(n) {
+        confettiCv.width = window.innerWidth; confettiCv.height = window.innerHeight; confettiCv.style.display = "block";
+        var colors = ["#ff6b6b", "#ffa94d", "#ffd94d", "#69db7c", "#4dabf7", "#ff9ec7"];
+        for (var i = 0; i < n; i++) confettiPieces.push({ x: Math.random() * confettiCv.width, y: -20 - Math.random() * confettiCv.height * 0.3, w: 6 + Math.random() * 7, h: 8 + Math.random() * 8, vy: 2 + Math.random() * 3.2, vx: -1.4 + Math.random() * 2.8, rot: Math.random() * 3, vr: -0.12 + Math.random() * 0.24, color: colors[i % colors.length] });
+        if (!confettiRaf) confettiTick();
+      }
+      function confettiTick() {
+        cctx.clearRect(0, 0, confettiCv.width, confettiCv.height);
+        confettiPieces = confettiPieces.filter(function (p) { return p.y < confettiCv.height + 30; });
+        confettiPieces.forEach(function (p) { p.x += p.vx; p.y += p.vy; p.rot += p.vr; cctx.save(); cctx.translate(p.x, p.y); cctx.rotate(p.rot); cctx.fillStyle = p.color; cctx.fillRect(-p.w / 2, -p.h / 2, p.w, p.h); cctx.restore(); });
+        if (confettiPieces.length) confettiRaf = requestAnimationFrame(confettiTick); else { confettiRaf = null; confettiCv.style.display = "none"; }
+      }
+      resize(); start(); requestAnimationFrame(frame);
+    })();
+    </script>
+  </body>
+</html>
