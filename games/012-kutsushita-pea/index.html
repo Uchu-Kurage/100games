@@ -1,0 +1,688 @@
+<!doctype html>
+<html lang="ja">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+    <meta name="color-scheme" content="light dark" />
+    <link rel="icon" href="data:," />
+    <title>くつした ペアあわせ</title>
+    <style>
+      :root {
+        --bg: #f3f6f3;
+        --ink: #2b3a34;
+        --ink-soft: #5d6f68;
+        --surface: #ffffff;
+        --line: #d8e2dc;
+        --accent: #2f8f83;
+        --accent-soft: #e2f2ee;
+        --gold: #f2a007;
+        --gold-soft: #fff3d6;
+        --card-back: #37a294;
+        --card-back-deep: #2b8577;
+        --shadow: 0 4px 14px rgba(43, 58, 52, 0.12);
+      }
+      @media (prefers-color-scheme: dark) {
+        :root {
+          --bg: #16201c;
+          --ink: #e9f1ec;
+          --ink-soft: #a7bab1;
+          --surface: #22302a;
+          --line: #3a4a42;
+          --accent: #5cc4b4;
+          --accent-soft: #24382f;
+          --gold: #ffb62e;
+          --gold-soft: #3d2f10;
+          --card-back: #2b8577;
+          --card-back-deep: #1f6a5e;
+          --shadow: 0 4px 14px rgba(0, 0, 0, 0.4);
+        }
+      }
+      * { box-sizing: border-box; }
+      html, body { margin: 0; padding: 0; }
+      body {
+        background: var(--bg);
+        color: var(--ink);
+        font-family: "Hiragino Maru Gothic ProN", "Hiragino Sans", "Noto Sans JP", "Yu Gothic UI", sans-serif;
+        -webkit-tap-highlight-color: transparent;
+      }
+      button { font-family: inherit; cursor: pointer; }
+      button:focus-visible { outline: 3px solid var(--gold); outline-offset: 2px; }
+      main { max-width: 680px; margin: 0 auto; padding: 0 16px 32px; }
+
+      /* ---------- スタート画面 ---------- */
+      #startScreen { padding-top: 26px; text-align: center; }
+      .start-socks { display: flex; justify-content: center; gap: 6px; margin-bottom: 6px; }
+      .start-socks .sock { width: 74px; height: auto; }
+      .start-socks .tilt-l { transform: rotate(-9deg); }
+      .start-socks .tilt-r { transform: rotate(9deg) translateY(6px); }
+      .start-lead { font-size: 20px; font-weight: 700; margin: 10px 0 22px; letter-spacing: 0.04em; }
+      .mode-btn {
+        display: flex; align-items: center; justify-content: space-between; gap: 12px;
+        width: 100%; max-width: 440px; min-height: 76px; margin: 0 auto 14px;
+        padding: 14px 20px; border: 2px solid var(--line); border-radius: 18px;
+        background: var(--surface); color: var(--ink); box-shadow: var(--shadow);
+        text-align: left;
+      }
+      .mode-btn:active { transform: scale(0.98); }
+      .mode-name { font-size: 26px; font-weight: 800; letter-spacing: 0.05em; }
+      .mode-meta { text-align: right; }
+      .mode-count { display: block; font-size: 15px; color: var(--ink-soft); font-weight: 700; }
+      .mode-best { display: block; font-size: 13px; color: var(--accent); font-weight: 700; margin-top: 3px; min-height: 16px; }
+
+      /* ---------- 上部エリア（固定の高さ。盤面は絶対に動かない） ---------- */
+      .hud {
+        height: 92px; display: flex; align-items: center; gap: 12px;
+        padding: 0 2px;
+      }
+      .count { font-size: 46px; font-weight: 800; line-height: 1; letter-spacing: 0.02em; white-space: nowrap; }
+      .count .sep { color: var(--ink-soft); font-size: 32px; margin: 0 3px; }
+      .count.pop { animation: pop 0.35s ease; }
+      @keyframes pop { 40% { transform: scale(1.18); } }
+      .hud-side { margin-left: auto; text-align: right; font-size: 14px; color: var(--ink-soft); font-weight: 700; line-height: 1.55; white-space: nowrap; }
+      .hud-side b { color: var(--ink); font-size: 17px; }
+      .back-btn {
+        min-height: 44px; padding: 8px 16px; border-radius: 999px;
+        border: 2px solid var(--line); background: var(--surface); color: var(--ink);
+        font-size: 15px; font-weight: 700;
+      }
+
+      /* ---------- 盤面 ---------- */
+      .board-wrap { position: relative; min-height: 300px; }
+      .board { display: grid; gap: 12px; margin: 4px auto 0; }
+      .board.easy { grid-template-columns: repeat(3, 1fr); max-width: 430px; }
+      .board.hard { grid-template-columns: repeat(3, 1fr); max-width: 430px; }
+      @media (min-width: 620px) {
+        .board.hard { grid-template-columns: repeat(4, 1fr); max-width: 560px; }
+      }
+      .card {
+        position: relative; aspect-ratio: 0.84; padding: 0; border: none; background: none;
+        perspective: 700px; min-height: 44px;
+      }
+      .card-inner {
+        position: absolute; inset: 0;
+        transform-style: preserve-3d; transition: transform 0.45s ease;
+      }
+      .card.flipped .card-inner { transform: rotateY(180deg); }
+      .face {
+        position: absolute; inset: 0; border-radius: 16px;
+        display: flex; align-items: center; justify-content: center;
+        backface-visibility: hidden; -webkit-backface-visibility: hidden;
+        overflow: hidden;
+      }
+      .face.back {
+        background:
+          radial-gradient(circle at 22% 28%, rgba(255,255,255,0.35) 0 6px, transparent 7px),
+          radial-gradient(circle at 74% 62%, rgba(255,255,255,0.28) 0 8px, transparent 9px),
+          radial-gradient(circle at 58% 18%, rgba(255,255,255,0.22) 0 4px, transparent 5px),
+          linear-gradient(160deg, var(--card-back), var(--card-back-deep));
+        border: 2px solid rgba(0,0,0,0.08);
+        box-shadow: var(--shadow);
+      }
+      .face.back svg { width: 44%; height: auto; }
+      .face.front {
+        background: var(--surface); border: 2px solid var(--line);
+        transform: rotateY(180deg); box-shadow: var(--shadow);
+      }
+      .face.front .sock { width: 76%; height: auto; }
+      .card.matched .card-inner { animation: matchPop 0.5s ease; }
+      @keyframes matchPop { 40% { transform: rotateY(180deg) scale(1.07); } }
+      /* ヒント: 金色にやさしく光る（0.9秒周期） */
+      .card.hint .face.back {
+        animation: hintPulse 0.9s ease-in-out infinite alternate;
+      }
+      @keyframes hintPulse {
+        from { box-shadow: 0 0 0 2px var(--gold), 0 0 6px rgba(242,160,7,0.45); }
+        to   { box-shadow: 0 0 0 4px var(--gold), 0 0 20px rgba(242,160,7,0.85); }
+      }
+      .fly-clone { z-index: 40; pointer-events: none; }
+
+      /* ---------- そろったペア置き場（盤面の外） ---------- */
+      .pile-wrap {
+        margin-top: 16px; min-height: 86px;
+        border-top: 2px dashed var(--line); padding-top: 10px;
+      }
+      .pile-label { font-size: 13px; font-weight: 700; color: var(--ink-soft); margin-bottom: 6px; }
+      .pile { display: flex; flex-wrap: wrap; gap: 4px 14px; align-items: flex-start; }
+      .pile-pair { position: relative; width: 52px; height: 46px; animation: landIn 0.3s ease; }
+      .pile-pair .sock { position: absolute; width: 30px; height: auto; }
+      .pile-pair .sock:first-child { left: 0; top: 2px; transform: rotate(-7deg); }
+      .pile-pair .sock:last-child { left: 20px; top: 5px; transform: rotate(8deg); }
+      @keyframes landIn { from { transform: scale(1.5); opacity: 0.4; } }
+
+      /* ---------- 結果カード（画面内に収まる大きさ） ---------- */
+      .result-veil {
+        position: absolute; inset: 0; z-index: 30;
+        display: flex; align-items: center; justify-content: center;
+        padding: 12px;
+      }
+      .result-veil[hidden] { display: none; }
+      .result-card {
+        width: 100%; max-width: 330px; max-height: 100%; overflow: auto;
+        background: var(--surface); border: 2px solid var(--line); border-radius: 20px;
+        box-shadow: var(--shadow); padding: 18px 20px 16px; text-align: center;
+      }
+      .result-stars { font-size: 42px; letter-spacing: 0.12em; line-height: 1.15; }
+      .result-stars .on { color: var(--gold); }
+      .result-stars .off { color: var(--line); }
+      .result-nums { margin: 10px 0 2px; font-size: 17px; font-weight: 700; line-height: 1.7; }
+      .result-nums b { font-size: 22px; }
+      .new-best {
+        display: inline-block; margin-top: 6px; padding: 4px 14px; border-radius: 999px;
+        background: var(--gold-soft); color: var(--gold); font-weight: 800; font-size: 15px;
+      }
+      .result-btns { display: flex; gap: 10px; margin-top: 14px; }
+      .result-btns button {
+        flex: 1; min-height: 52px; border-radius: 14px; font-size: 18px; font-weight: 800;
+        border: 2px solid var(--line); background: var(--surface); color: var(--ink);
+      }
+      .result-btns .again { background: var(--accent); border-color: var(--accent); color: #fff; }
+
+      /* ---------- 紙吹雪 ---------- */
+      #confetti { position: fixed; inset: 0; pointer-events: none; overflow: hidden; z-index: 60; }
+      #confetti i {
+        position: absolute; top: -16px; width: 9px; height: 14px; border-radius: 2px;
+        animation-name: fall; animation-timing-function: linear; animation-fill-mode: forwards;
+      }
+      #confetti i.round { border-radius: 50%; width: 10px; height: 10px; }
+      @keyframes fall { to { transform: translate(var(--x, 0px), 106vh) rotate(var(--r, 360deg)); } }
+
+      /* ---------- 保護者の方へ ---------- */
+      .for-parents {
+        max-width: 640px; margin: 44px auto 0; padding: 18px 20px;
+        border-top: 2px solid var(--line);
+      }
+      .for-parents h2 { font-size: 17px; margin: 0 0 8px; }
+      .for-parents p { font-size: 14.5px; line-height: 1.85; color: var(--ink-soft); margin: 0 0 10px; }
+
+      @media (prefers-reduced-motion: reduce) {
+        .card-inner { transition-duration: 0.15s; }
+        .card.hint .face.back { animation: none; box-shadow: 0 0 0 4px var(--gold), 0 0 16px rgba(242,160,7,0.7); }
+        .count.pop, .pile-pair, .card.matched .card-inner { animation: none; }
+      }
+    </style>
+  </head>
+  <body>
+    <!-- 靴下の柄（SVGパターン定義） -->
+    <svg width="0" height="0" style="position:absolute" aria-hidden="true">
+      <defs>
+        <pattern id="pat-shima" width="20" height="20" patternUnits="userSpaceOnUse">
+          <rect width="20" height="10" y="0" fill="#ffffff" opacity="0.82" />
+        </pattern>
+        <pattern id="pat-mizutama" width="22" height="22" patternUnits="userSpaceOnUse">
+          <circle cx="6" cy="6" r="4" fill="#ffffff" opacity="0.88" />
+          <circle cx="17" cy="17" r="4" fill="#ffffff" opacity="0.88" />
+        </pattern>
+        <pattern id="pat-hoshi" width="27" height="27" patternUnits="userSpaceOnUse">
+          <path d="M13 4 L15.4 10.2 L22 10.6 L16.9 14.7 L18.6 21 L13 17.4 L7.4 21 L9.1 14.7 L4 10.6 L10.6 10.2 Z" fill="#ffffff" opacity="0.92" />
+        </pattern>
+        <pattern id="pat-check" width="18" height="18" patternUnits="userSpaceOnUse">
+          <rect width="18" height="9" fill="#ffffff" opacity="0.42" />
+          <rect width="9" height="18" fill="#ffffff" opacity="0.42" />
+        </pattern>
+        <pattern id="pat-heart" width="25" height="25" patternUnits="userSpaceOnUse">
+          <path d="M12.5 20.5 C6.5 15.8 4 12.3 4 9.3 C4 6.4 6.1 4.8 8.2 4.8 C9.9 4.8 11.5 5.9 12.5 7.4 C13.5 5.9 15.1 4.8 16.8 4.8 C18.9 4.8 21 6.4 21 9.3 C21 12.3 18.5 15.8 12.5 20.5 Z" fill="#ffd9e8" opacity="0.95" />
+        </pattern>
+        <pattern id="pat-sakana" width="29" height="21" patternUnits="userSpaceOnUse">
+          <path d="M3 10.5 C7 4.8 13 3.6 18 6.4 L24.5 2.5 L23.6 10.5 L24.5 18.5 L18 14.6 C13 17.4 7 16.2 3 10.5 Z" fill="#ffffff" opacity="0.88" />
+          <circle cx="8.2" cy="9" r="1.5" fill="rgba(0,0,0,0.28)" />
+        </pattern>
+      </defs>
+    </svg>
+
+    <main>
+      <!-- スタート画面 -->
+      <section id="startScreen">
+        <div class="start-socks" id="startSocks" aria-hidden="true"></div>
+        <p class="start-lead">おなじ くつしたを みつけよう</p>
+        <button class="mode-btn" id="btnEasy" type="button">
+          <span class="mode-name">やさしい</span>
+          <span class="mode-meta">
+            <span class="mode-count">6 まい ・ 3 ぺあ</span>
+            <span class="mode-best" id="bestEasy"></span>
+          </span>
+        </button>
+        <button class="mode-btn" id="btnHard" type="button">
+          <span class="mode-name">むずかしい</span>
+          <span class="mode-meta">
+            <span class="mode-count">12 まい ・ 6 ぺあ</span>
+            <span class="mode-best" id="bestHard"></span>
+          </span>
+        </button>
+      </section>
+
+      <!-- ゲーム画面 -->
+      <section id="gameScreen" hidden>
+        <div class="hud">
+          <div class="count" id="countBox"><span id="pairCount">0</span><span class="sep">/</span><span id="pairTotal">3</span></div>
+          <div class="hud-side">
+            <div>てかず <b id="tryCount">0</b></div>
+            <div><b id="timeCount">0</b> びょう</div>
+          </div>
+          <button class="back-btn" id="btnBack" type="button">もどる</button>
+        </div>
+
+        <div class="board-wrap">
+          <div class="board easy" id="board"></div>
+          <div class="result-veil" id="resultVeil" hidden>
+            <div class="result-card">
+              <div class="result-stars" id="resultStars"></div>
+              <div class="result-nums">
+                てかず <b id="resultTries">0</b> かい<br />
+                じかん <b id="resultTime">0</b> びょう
+              </div>
+              <div id="newBestBox"></div>
+              <div class="result-btns">
+                <button class="again" id="btnAgain" type="button">もういちど</button>
+                <button id="btnHome" type="button">もどる</button>
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <div class="pile-wrap">
+          <div class="pile-label">そろった ぺあ</div>
+          <div class="pile" id="pile"></div>
+        </div>
+      </section>
+
+      <!-- 保護者の方へ -->
+      <section class="for-parents">
+        <h2>保護者の方へ</h2>
+        <p>
+          この遊びは、洗濯物の中から同じ靴下のペアを探す日常の動作を、そのままゲームにしたものです。
+          裏向きのカードをめくり、「さっきどこで見たか」を思い出して同じペアをそろえます。
+          短い時間に情報を覚えておく力（ワーキングメモリ）、めくった場所への注意、
+          色と柄の組み合わせを見分けるパターン認識を、遊びの中で自然に使います。
+        </p>
+        <p>
+          間違えても罰はなく、制限時間もありません。1枚ずつ順番にめくることで、
+          衝動を抑えて考える経験にもなります。慣れてきたら「むずかしい」（6ペア）では
+          手数と時間を意識する遊び方ができ、少ない手数でそろえる工夫が大人のやり込み要素になっています。
+        </p>
+      </section>
+    </main>
+
+    <div id="confetti" aria-hidden="true"></div>
+
+    <script>
+      "use strict";
+      /*
+        星ランクの基準（大人層）
+        - やさしい（3ペア）: 星3 = 試行5回以内 / 星2 = 試行8回以内 / それ以外は星1
+        - むずかしい（6ペア）: 星3 = 試行10回以内 かつ 90秒以内
+                               星2 = 試行16回以内 かつ 180秒以内 / それ以外は星1
+        ※「試行」は2枚1組をめくった回数（カードをめくった枚数ではない）
+        ベスト記録: モード別に「最少試行回数、同数なら最速タイム」を
+        localStorage キー kutsushita-pea-best-v1-easy / kutsushita-pea-best-v1-hard に保存。
+      */
+
+      var SOCK_PATH = "M34 6 H66 V56 C66 68 70 74 78 82 C88 92 88 110 74 110 H46 C38 110 34 104 34 96 Z";
+      var TYPES = [
+        { id: "aka",     color: "#e2483d", cuff: "#bc352c", pat: "shima"    },
+        { id: "ao",      color: "#2f7fd0", cuff: "#2263a8", pat: "mizutama" },
+        { id: "kiiro",   color: "#f2b705", cuff: "#cf9603", pat: "hoshi"    },
+        { id: "midori",  color: "#3da35d", cuff: "#2c7c44", pat: "check"    },
+        { id: "murasaki",color: "#8b5cc7", cuff: "#6f43a8", pat: "heart"    },
+        { id: "orange",  color: "#f07f2e", cuff: "#cf6519", pat: "sakana"   }
+      ];
+      var CONFETTI_COLORS = ["#e2483d", "#2f7fd0", "#f2b705", "#3da35d", "#8b5cc7", "#f07f2e", "#37a294"];
+
+      var reducedMotion = false;
+      try { reducedMotion = window.matchMedia("(prefers-reduced-motion: reduce)").matches; } catch (e) {}
+
+      function sockSVG(t) {
+        return '<svg class="sock" viewBox="0 0 100 116" aria-hidden="true">' +
+          '<path d="' + SOCK_PATH + '" fill="' + t.color + '"/>' +
+          '<path d="' + SOCK_PATH + '" fill="url(#pat-' + t.pat + ')"/>' +
+          '<path d="M34 6 H66 V25 H34 Z" fill="' + t.cuff + '"/>' +
+          '<path d="M42.5 8.5 V22.5 M50 8.5 V22.5 M57.5 8.5 V22.5" stroke="rgba(255,255,255,0.35)" stroke-width="2"/>' +
+          '<path d="' + SOCK_PATH + '" fill="none" stroke="rgba(60,40,20,0.20)" stroke-width="2.5"/>' +
+          "</svg>";
+      }
+      function backSVG() {
+        return '<svg viewBox="0 0 100 116" aria-hidden="true">' +
+          '<path d="' + SOCK_PATH + '" fill="rgba(255,255,255,0.25)" stroke="#ffffff" stroke-width="3.5"/>' +
+          "</svg>";
+      }
+
+      /* ---------- 音（Web Audio） ---------- */
+      var actx = null;
+      function initAudio() {
+        if (!actx) {
+          try { actx = new (window.AudioContext || window.webkitAudioContext)(); } catch (e) { actx = null; }
+        }
+        if (actx && actx.state === "suspended") { actx.resume(); }
+        return actx;
+      }
+      function tone(freq, delay, dur, type, vol, slideTo) {
+        var a = initAudio();
+        if (!a) return;
+        try {
+          var t0 = a.currentTime + (delay || 0);
+          var o = a.createOscillator(), g = a.createGain();
+          o.type = type || "sine";
+          o.frequency.setValueAtTime(freq, t0);
+          if (slideTo) o.frequency.exponentialRampToValueAtTime(slideTo, t0 + dur);
+          g.gain.setValueAtTime(0.0001, t0);
+          g.gain.exponentialRampToValueAtTime(vol || 0.1, t0 + 0.015);
+          g.gain.exponentialRampToValueAtTime(0.0001, t0 + dur);
+          o.connect(g); g.connect(a.destination);
+          o.start(t0); o.stop(t0 + dur + 0.05);
+        } catch (e) {}
+      }
+      function playFlip() { tone(540, 0, 0.08, "triangle", 0.1, 360); }
+      function playMiss() { tone(196, 0, 0.16, "sine", 0.07); tone(165, 0.1, 0.18, "sine", 0.06); }
+      var SCALE = [523.25, 587.33, 659.25, 783.99, 880.0, 1046.5, 1174.66];
+      function playMatch(combo) {
+        // 連続でペアがそろうほど音程が上がる（連鎖感）
+        var i = Math.min(Math.max(combo - 1, 0), SCALE.length - 2);
+        tone(SCALE[i], 0, 0.16, "triangle", 0.12);
+        tone(SCALE[i + 1], 0.09, 0.22, "triangle", 0.12);
+      }
+      function playFanfare() {
+        var notes = [523.25, 659.25, 783.99, 1046.5];
+        for (var i = 0; i < notes.length; i++) tone(notes[i], i * 0.12, 0.24, "triangle", 0.12);
+        tone(1318.5, 0.5, 0.45, "triangle", 0.11);
+        tone(1046.5, 0.5, 0.45, "sine", 0.08);
+      }
+
+      /* ---------- ベスト記録 ---------- */
+      var memBest = {};
+      function loadBest(mode) {
+        if (memBest[mode]) return memBest[mode];
+        try {
+          var s = window.localStorage.getItem("kutsushita-pea-best-v1-" + mode);
+          if (s) { memBest[mode] = JSON.parse(s); return memBest[mode]; }
+        } catch (e) {}
+        return null;
+      }
+      function saveBest(mode, rec) {
+        memBest[mode] = rec;
+        try { window.localStorage.setItem("kutsushita-pea-best-v1-" + mode, JSON.stringify(rec)); } catch (e) {}
+      }
+      function bestText(mode) {
+        var b = loadBest(mode);
+        if (!b) return "きろく なし";
+        return "きろく " + b.attempts + " かい ・ " + b.sec + " びょう";
+      }
+      function refreshBests() {
+        document.getElementById("bestEasy").textContent = bestText("easy");
+        document.getElementById("bestHard").textContent = bestText("hard");
+      }
+
+      /* ---------- ゲーム状態 ---------- */
+      var startScreen = document.getElementById("startScreen");
+      var gameScreen = document.getElementById("gameScreen");
+      var boardEl = document.getElementById("board");
+      var pileEl = document.getElementById("pile");
+      var pairCountEl = document.getElementById("pairCount");
+      var pairTotalEl = document.getElementById("pairTotal");
+      var countBox = document.getElementById("countBox");
+      var tryEl = document.getElementById("tryCount");
+      var timeEl = document.getElementById("timeCount");
+      var resultVeil = document.getElementById("resultVeil");
+
+      var state = "start"; // start | playing | done
+      var mode = "easy";
+      var totalPairs = 3;
+      var matchedCount = 0;
+      var attempts = 0;
+      var combo = 0;
+      var flipped = [];
+      var lock = false;
+      var timerStarted = false, timerInt = null, t0 = 0, seconds = 0;
+      var idleTimer = null;
+
+      function shuffle(arr) {
+        for (var i = arr.length - 1; i > 0; i--) {
+          var j = Math.floor(Math.random() * (i + 1));
+          var tmp = arr[i]; arr[i] = arr[j]; arr[j] = tmp;
+        }
+        return arr;
+      }
+
+      function startTimer() {
+        timerStarted = true;
+        t0 = Date.now();
+        timerInt = setInterval(function () {
+          seconds = Math.floor((Date.now() - t0) / 1000);
+          timeEl.textContent = seconds;
+        }, 250);
+      }
+      function stopTimer() {
+        if (timerInt) { clearInterval(timerInt); timerInt = null; }
+        if (timerStarted) seconds = Math.floor((Date.now() - t0) / 1000);
+      }
+
+      /* ---------- ヒント（約7秒無操作） ---------- */
+      function clearHint() {
+        var hs = boardEl.querySelectorAll(".card.hint");
+        for (var i = 0; i < hs.length; i++) hs[i].classList.remove("hint");
+      }
+      function armHint() {
+        if (idleTimer) { clearTimeout(idleTimer); idleTimer = null; }
+        clearHint();
+        if (state !== "playing") return;
+        idleTimer = setTimeout(showHint, 7000);
+      }
+      function showHint() {
+        if (state !== "playing") return;
+        var byType = {};
+        var cards = boardEl.querySelectorAll(".card:not(.flipped)");
+        for (var i = 0; i < cards.length; i++) {
+          var t = cards[i].getAttribute("data-type");
+          if (!byType[t]) byType[t] = [];
+          byType[t].push(cards[i]);
+        }
+        var keys = Object.keys(byType).filter(function (k) { return byType[k].length === 2; });
+        if (!keys.length) return;
+        var pick = keys[Math.floor(Math.random() * keys.length)];
+        byType[pick][0].classList.add("hint");
+        byType[pick][1].classList.add("hint");
+      }
+
+      /* ---------- ゲーム進行 ---------- */
+      function startGame(m) {
+        initAudio();
+        mode = m;
+        totalPairs = (m === "easy") ? 3 : 6;
+        matchedCount = 0; attempts = 0; combo = 0;
+        flipped = []; lock = false;
+        timerStarted = false; seconds = 0;
+        stopTimer();
+        state = "playing";
+
+        pairCountEl.textContent = "0";
+        pairTotalEl.textContent = totalPairs;
+        tryEl.textContent = "0";
+        timeEl.textContent = "0";
+        pileEl.innerHTML = "";
+        resultVeil.hidden = true;
+
+        var chosen = shuffle(TYPES.slice()).slice(0, totalPairs);
+        var deck = shuffle(chosen.concat(chosen));
+        boardEl.className = "board " + m;
+        boardEl.innerHTML = "";
+        deck.forEach(function (t) {
+          var btn = document.createElement("button");
+          btn.type = "button";
+          btn.className = "card";
+          btn.setAttribute("data-type", t.id);
+          btn.setAttribute("aria-label", "くつしたの カード");
+          btn.innerHTML = '<span class="card-inner">' +
+            '<span class="face back">' + backSVG() + "</span>" +
+            '<span class="face front">' + sockSVG(t) + "</span>" +
+            "</span>";
+          btn.addEventListener("click", function () { onCard(btn, t); });
+          boardEl.appendChild(btn);
+        });
+
+        startScreen.hidden = true;
+        gameScreen.hidden = false;
+        armHint();
+      }
+
+      function onCard(card, type) {
+        initAudio();
+        if (state !== "playing" || lock) return;
+        if (card.classList.contains("flipped") || card.classList.contains("matched")) return;
+        armHint();
+        playFlip();
+        if (!timerStarted) startTimer();
+        card.classList.add("flipped");
+        flipped.push({ card: card, type: type });
+        if (flipped.length === 2) {
+          attempts++;
+          tryEl.textContent = attempts;
+          lock = true;
+          var a = flipped[0], b = flipped[1];
+          flipped = [];
+          if (a.type.id === b.type.id) {
+            combo++;
+            a.card.classList.add("matched");
+            b.card.classList.add("matched");
+            playMatch(combo);
+            setTimeout(function () { flyPair(a.card, b.card, a.type); lock = false; }, 560);
+          } else {
+            combo = 0;
+            playMiss();
+            setTimeout(function () {
+              a.card.classList.remove("flipped");
+              b.card.classList.remove("flipped");
+              lock = false;
+            }, 950);
+          }
+        }
+      }
+
+      function landPair(type) {
+        var pair = document.createElement("div");
+        pair.className = "pile-pair";
+        pair.innerHTML = sockSVG(type) + sockSVG(type);
+        pileEl.appendChild(pair);
+        matchedCount++;
+        pairCountEl.textContent = matchedCount;
+        countBox.classList.remove("pop");
+        void countBox.offsetWidth;
+        countBox.classList.add("pop");
+        if (matchedCount >= totalPairs) finish();
+      }
+
+      function flyPair(cardA, cardB, type) {
+        if (reducedMotion) {
+          if (cardA.parentNode) cardA.parentNode.removeChild(cardA);
+          if (cardB.parentNode) cardB.parentNode.removeChild(cardB);
+          landPair(type);
+          return;
+        }
+        var pileRect = pileEl.getBoundingClientRect();
+        var tx = pileRect.left + 26, ty = pileRect.top + 22;
+        var done = 0;
+        [cardA, cardB].forEach(function (card, idx) {
+          var r = card.getBoundingClientRect();
+          var clone = card.cloneNode(true);
+          clone.classList.add("fly-clone");
+          clone.style.position = "fixed";
+          clone.style.left = r.left + "px";
+          clone.style.top = r.top + "px";
+          clone.style.width = r.width + "px";
+          clone.style.height = r.height + "px";
+          clone.style.margin = "0";
+          document.body.appendChild(clone);
+          card.style.visibility = "hidden";
+          var dx = tx + idx * 16 - (r.left + r.width / 2);
+          var dy = ty - (r.top + r.height / 2);
+          requestAnimationFrame(function () {
+            requestAnimationFrame(function () {
+              clone.style.transition = "transform 0.7s cubic-bezier(0.3, 0.7, 0.4, 1), opacity 0.7s ease";
+              clone.style.transform = "translate(" + dx + "px," + dy + "px) scale(0.3) rotate(" + (idx === 0 ? -8 : 8) + "deg)";
+              clone.style.opacity = "0.9";
+            });
+          });
+          setTimeout(function () {
+            if (clone.parentNode) clone.parentNode.removeChild(clone);
+            if (card.parentNode) card.parentNode.removeChild(card);
+            done++;
+            if (done === 2) landPair(type);
+          }, 740);
+        });
+      }
+
+      function starsFor(m, att, sec) {
+        if (m === "easy") {
+          if (att <= 5) return 3;
+          if (att <= 8) return 2;
+          return 1;
+        }
+        if (att <= 10 && sec <= 90) return 3;
+        if (att <= 16 && sec <= 180) return 2;
+        return 1;
+      }
+
+      function finish() {
+        state = "done";
+        stopTimer();
+        if (idleTimer) { clearTimeout(idleTimer); idleTimer = null; }
+        clearHint();
+        var stars = starsFor(mode, attempts, seconds);
+        var html = "";
+        for (var i = 1; i <= 3; i++) {
+          html += '<span class="' + (i <= stars ? "on" : "off") + '">★</span>';
+        }
+        document.getElementById("resultStars").innerHTML = html;
+        document.getElementById("resultTries").textContent = attempts;
+        document.getElementById("resultTime").textContent = seconds;
+        var old = loadBest(mode);
+        var isNew = !old || attempts < old.attempts || (attempts === old.attempts && seconds < old.sec);
+        if (isNew) saveBest(mode, { attempts: attempts, sec: seconds });
+        document.getElementById("newBestBox").innerHTML =
+          isNew ? '<span class="new-best">あたらしい きろく！</span>' : "";
+        resultVeil.hidden = false;
+        playFanfare();
+        confetti();
+      }
+
+      function confetti() {
+        if (reducedMotion) return;
+        var box = document.getElementById("confetti");
+        box.innerHTML = "";
+        for (var i = 0; i < 70; i++) {
+          var p = document.createElement("i");
+          p.style.left = (Math.random() * 100) + "%";
+          p.style.background = CONFETTI_COLORS[i % CONFETTI_COLORS.length];
+          p.style.animationDelay = (Math.random() * 0.4) + "s";
+          p.style.animationDuration = (2.2 + Math.random() * 1.4) + "s";
+          p.style.setProperty("--x", (Math.random() * 120 - 60) + "px");
+          p.style.setProperty("--r", (Math.random() * 540 - 270) + "deg");
+          if (i % 3 === 0) p.className = "round";
+          box.appendChild(p);
+        }
+        setTimeout(function () { box.innerHTML = ""; }, 4200);
+      }
+
+      function goHome() {
+        state = "start";
+        stopTimer();
+        if (idleTimer) { clearTimeout(idleTimer); idleTimer = null; }
+        gameScreen.hidden = true;
+        startScreen.hidden = false;
+        refreshBests();
+      }
+
+      /* ---------- 配線 ---------- */
+      document.getElementById("startSocks").innerHTML =
+        '<span class="tilt-l">' + sockSVG(TYPES[0]) + "</span>" +
+        '<span class="tilt-r">' + sockSVG(TYPES[1]) + "</span>";
+      document.getElementById("btnEasy").addEventListener("click", function () { startGame("easy"); });
+      document.getElementById("btnHard").addEventListener("click", function () { startGame("hard"); });
+      document.getElementById("btnBack").addEventListener("click", goHome);
+      document.getElementById("btnHome").addEventListener("click", goHome);
+      document.getElementById("btnAgain").addEventListener("click", function () { startGame(mode); });
+      // ゲーム中のタップのたびにヒントのタイマーをリセット
+      gameScreen.addEventListener("pointerdown", function () {
+        if (state === "playing") armHint();
+      });
+      refreshBests();
+    </script>
+  </body>
+</html>
