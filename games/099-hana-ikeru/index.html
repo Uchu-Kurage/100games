@@ -1,0 +1,798 @@
+<!doctype html>
+<html lang="ja">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+    <meta name="color-scheme" content="light dark" />
+    <link rel="icon" href="data:," />
+    <title>はなを いける</title>
+    <style>
+      button { min-height: 2.75rem; }
+      :root{
+        --bg:#eef3e6;
+        --panel:#ffffff;
+        --panel2:#f7faf1;
+        --ink:#2e3a26;
+        --ink-soft:#5a6b4e;
+        --line:#cfdcbc;
+        --green:#4d7c4d;
+        --green-deep:#38603a;
+        --gold:#e9a13b;
+        --gold-soft:#fbe3ae;
+        --terra:#c96f4a;
+        --terra-deep:#a9552f;
+        --slot:#ffffff;
+        --slot-line:#b9cba3;
+        --shadow:0 2px 10px rgba(46,58,38,.12);
+      }
+      @media (prefers-color-scheme: dark){
+        :root{
+          --bg:#1d241a;
+          --panel:#2a3324;
+          --panel2:#232b1e;
+          --ink:#eef3e2;
+          --ink-soft:#b9c6a6;
+          --line:#47543c;
+          --green:#7fb069;
+          --green-deep:#a3c585;
+          --gold:#f0b95a;
+          --gold-soft:#5c4a22;
+          --terra:#d98a63;
+          --terra-deep:#e2a37e;
+          --slot:#333f2b;
+          --slot-line:#5a6b4a;
+          --shadow:0 2px 10px rgba(0,0,0,.4);
+        }
+      }
+      *{ box-sizing:border-box; }
+      html,body{ margin:0; padding:0; }
+      body{
+        background:var(--bg);
+        color:var(--ink);
+        font-family:"Hiragino Maru Gothic ProN","Hiragino Sans","Yu Gothic UI","Yu Gothic",sans-serif;
+        -webkit-tap-highlight-color:transparent;
+      }
+      .wrap{ max-width:560px; margin:0 auto; padding:10px 12px 28px; }
+
+      /* ===== うえの エリア（たかさ こてい：盤面が うごかない） ===== */
+      .top{
+        height:132px;
+        display:flex; flex-direction:column; gap:6px;
+        padding:2px 2px 8px;
+      }
+      .mode-row{ display:flex; gap:8px; align-items:stretch; }
+      .mode-btn{
+        flex:1; border:2px solid var(--line); background:var(--panel);
+        color:var(--ink-soft); border-radius:14px;
+        font-size:1.15rem; font-weight:700; font-family:inherit;
+        padding:8px 4px; cursor:pointer;
+      }
+      .mode-btn.on{
+        background:var(--green); border-color:var(--green);
+        color:#fff;
+      }
+      @media (prefers-color-scheme: dark){ .mode-btn.on{ color:#16210f; } }
+      .status{
+        height:34px; display:flex; align-items:center; justify-content:center;
+        font-size:1.12rem; font-weight:700; text-align:center;
+        background:var(--panel2); border:1px solid var(--line); border-radius:12px;
+        padding:2px 8px; overflow:hidden;
+      }
+      .info-row{
+        height:38px; display:flex; align-items:center; justify-content:space-between;
+        padding:0 6px; font-size:1rem; font-weight:700; color:var(--ink-soft);
+      }
+      .info-row .big{ font-size:1.7rem; color:var(--ink); line-height:1; padding:0 2px; }
+      .record{ display:flex; align-items:center; gap:4px; font-size:.95rem; }
+      .record .rnum{ font-size:1.35rem; color:var(--ink); }
+      .record .rstar{ color:var(--gold); font-size:1.05rem; letter-spacing:1px; }
+
+      /* ===== 盤面 ===== */
+      .board{
+        position:relative;
+        height:392px;
+        background:linear-gradient(180deg, var(--panel) 0%, var(--panel2) 78%, #e6efd8 78.2%, #dfe9cf 100%);
+        border:2px solid var(--line); border-radius:20px;
+        box-shadow:var(--shadow);
+        overflow:hidden;
+        touch-action:none;
+      }
+      @media (prefers-color-scheme: dark){
+        .board{ background:linear-gradient(180deg, var(--panel) 0%, var(--panel2) 78%, #2c3626 78.2%, #28331f 100%); }
+      }
+      .silhouette-layer, .slot-layer{
+        position:absolute; left:23%; right:23%; bottom:96px; height:224px;
+      }
+      .silhouette-layer{ display:none; pointer-events:none; }
+      body[data-mode="hard"] .silhouette-layer{ display:block; }
+      .sil{ position:absolute; bottom:0; width:19%; display:flex; justify-content:center; opacity:.30; transform-origin:50% 100%; }
+      .sil:nth-child(1){ transform:rotate(-12deg); }
+      .sil:nth-child(2){ transform:rotate(-6deg); }
+      .sil:nth-child(4){ transform:rotate(6deg); }
+      .sil:nth-child(5){ transform:rotate(12deg); }
+      .sil svg{ width:52px; height:auto; display:block; }
+      .slot{
+        position:absolute; bottom:0; width:19%; height:224px;
+        border-radius:14px;
+      }
+      .slot .mouth{
+        position:absolute; left:50%; bottom:-6px; transform:translateX(-50%);
+        width:30px; height:12px; border-radius:50%;
+        border:2px dashed var(--slot-line);
+        background:var(--slot);
+      }
+      .slot.hot .mouth{ border-color:var(--gold); background:var(--gold-soft); }
+      .slot .placed{
+        position:absolute; left:0; right:0; bottom:2px;
+        display:flex; justify-content:center; align-items:flex-end;
+        height:218px; pointer-events:none;
+        transform-origin:50% 100%;
+      }
+      /* 花瓶の口に集まって、上で扇のように広がる */
+      .slot[data-slot="0"] .placed{ transform:rotate(-12deg); }
+      .slot[data-slot="1"] .placed{ transform:rotate(-6deg); }
+      .slot[data-slot="3"] .placed{ transform:rotate(6deg); }
+      .slot[data-slot="4"] .placed{ transform:rotate(12deg); }
+      .slot .placed .flower{ pointer-events:auto; }
+      .vase{
+        position:absolute; left:50%; bottom:6px; transform:translateX(-50%);
+        width:236px; pointer-events:none;
+      }
+      .vase svg{ width:100%; height:auto; display:block; }
+
+      /* ===== はな ===== */
+      .flower{
+        display:block; cursor:grab; touch-action:none;
+        border-radius:12px; padding:2px;
+        -webkit-user-select:none; user-select:none;
+      }
+      .flower svg{ display:block; width:100%; height:auto; pointer-events:none; }
+      .flower.sel{ outline:3px solid var(--gold); outline-offset:1px; background:var(--gold-soft); }
+      .flower.hintglow{ outline:3px solid var(--gold); outline-offset:2px; background:var(--gold-soft); animation:glowpulse 1s ease-in-out infinite; }
+      @keyframes glowpulse{ 0%,100%{ outline-color:var(--gold);} 50%{ outline-color:#ffd97a; } }
+      .slot.hintslot .mouth{ border-color:var(--gold); background:var(--gold-soft); animation:glowpulse 1s ease-in-out infinite; }
+      .drag-ghost{
+        position:fixed; z-index:60; width:58px; pointer-events:none;
+        opacity:.92; transform:translate(-50%,-88%);
+        filter:drop-shadow(0 6px 8px rgba(0,0,0,.25));
+      }
+      .drag-ghost svg{ width:100%; height:auto; display:block; }
+
+      /* 完成時の ごほうび：はなが ふわっと ひらく */
+      .board.done .flower .head{ transform-origin:32px 30px; animation:bloom .7s ease-out both; }
+      @keyframes bloom{ 0%{ transform:scale(.82);} 60%{ transform:scale(1.22);} 100%{ transform:scale(1.12);} }
+      .butterfly{
+        position:absolute; width:44px; left:-60px; top:26px; display:none; pointer-events:none; z-index:5;
+      }
+      .butterfly.fly{ display:block; animation:fly 5.5s ease-in-out forwards; }
+      @keyframes fly{
+        0%{ left:-60px; top:30px; }
+        30%{ left:32%; top:12px; }
+        55%{ left:58%; top:44px; }
+        80%{ left:74%; top:16px; }
+        100%{ left:82%; top:34px; }
+      }
+      .butterfly .wing{ transform-origin:center; animation:flap .34s ease-in-out infinite alternate; }
+      @keyframes flap{ from{ transform:scaleX(1);} to{ transform:scaleX(.55);} }
+
+      /* ===== はなを おく ばしょ（トレイ） ===== */
+      .tray-label{ margin:12px 2px 4px; font-size:1rem; font-weight:700; color:var(--ink-soft); }
+      .tray{
+        height:158px;
+        display:flex; gap:6px;
+        background:var(--panel); border:2px solid var(--line); border-radius:18px;
+        padding:10px 8px 8px; box-shadow:var(--shadow);
+      }
+      .tray-spot{
+        flex:1; border-radius:14px; border:2px dashed var(--line);
+        display:flex; align-items:flex-end; justify-content:center;
+        padding-bottom:4px; min-width:0;
+      }
+      .tray-spot .flower{ width:44px; }
+      .slot .flower{ width:56px; }
+
+      /* ===== ボタン ===== */
+      .actions{ display:flex; gap:10px; margin-top:14px; }
+      .done-btn{
+        flex:2; border:none; border-radius:16px; cursor:pointer;
+        background:var(--green); color:#fff;
+        font-size:1.5rem; font-weight:800; font-family:inherit;
+        padding:14px 8px; box-shadow:var(--shadow);
+      }
+      @media (prefers-color-scheme: dark){ .done-btn{ color:#16210f; } }
+      .done-btn.dim{ opacity:.45; }
+      .reset-btn{
+        flex:1; border:2px solid var(--line); border-radius:16px; cursor:pointer;
+        background:var(--panel); color:var(--ink);
+        font-size:1.05rem; font-weight:700; font-family:inherit; padding:14px 4px;
+      }
+
+      /* ===== けっか（盤面には かさねない） ===== */
+      .result{
+        margin-top:14px; background:var(--panel); border:2px solid var(--gold);
+        border-radius:18px; padding:14px 16px 16px; text-align:center;
+        box-shadow:var(--shadow);
+      }
+      .result[hidden]{ display:none; }
+      .result .stars{ font-size:2.6rem; letter-spacing:6px; color:var(--gold); line-height:1.1; }
+      .result .stars .off{ color:var(--line); }
+      .result .pct{ font-size:1.15rem; font-weight:700; color:var(--ink-soft); margin-top:4px; }
+      .result .pct .pnum{ font-size:2.4rem; color:var(--ink); padding:0 2px; }
+      .result .rmsg{ font-size:1.2rem; font-weight:800; margin-top:6px; }
+      .result .again-btn{
+        margin-top:12px; border:none; border-radius:14px; cursor:pointer;
+        background:var(--terra); color:#fff;
+        font-size:1.2rem; font-weight:800; font-family:inherit; padding:12px 26px;
+      }
+      @media (prefers-color-scheme: dark){ .result .again-btn{ color:#241109; } }
+
+      /* 紙吹雪（花びら） */
+      .petals{ position:fixed; inset:0; pointer-events:none; z-index:70; overflow:hidden; }
+      .petal{
+        position:absolute; top:-24px; width:14px; height:10px; border-radius:60% 40% 60% 40%;
+        animation:fall linear forwards;
+      }
+      @keyframes fall{
+        to{ transform:translateY(105vh) rotate(560deg); }
+      }
+
+      /* ===== 保護者向け ===== */
+      .parents{
+        margin-top:22px; background:var(--panel); border:1px solid var(--line);
+        border-radius:16px; padding:14px 16px; font-size:.92rem; line-height:1.75;
+        color:var(--ink);
+      }
+      .parents h2{ font-size:1.02rem; margin:0 0 6px; }
+      .parents p{ margin:0 0 8px; }
+      .parents p:last-child{ margin-bottom:0; }
+
+      @media (prefers-reduced-motion: reduce){
+        .butterfly.fly{ animation:none; left:78%; top:30px; }
+        .butterfly .wing{ animation:none; }
+        .board.done .flower .head{ animation:none; transform:scale(1.1); }
+        .flower.hintglow, .slot.hintslot .mouth{ animation:none; }
+        .petal{ display:none; }
+      }
+      @media (max-width:380px){
+        .board{ height:360px; }
+        .tray-spot .flower{ width:38px; }
+        .slot .flower{ width:50px; }
+      }
+    </style>
+  </head>
+  <body data-mode="normal">
+    <div class="wrap">
+
+      <!-- うえの エリア：たかさ こてい -->
+      <div class="top">
+        <div class="mode-row" role="group" aria-label="むずかしさ">
+          <button type="button" class="mode-btn on" id="btnNormal">ふつう</button>
+          <button type="button" class="mode-btn" id="btnHard">むずかしい</button>
+        </div>
+        <div class="status" id="status" aria-live="polite">はなを えらんでね</div>
+        <div class="info-row">
+          <div>あと <span class="big" id="leftNum">5</span> こ</div>
+          <div class="record" id="recordBox">きろく <span class="rstar" id="recStars"></span><span class="rnum" id="recNum">まだ</span></div>
+        </div>
+      </div>
+
+      <!-- 盤面 -->
+      <section class="board" id="board" aria-label="はなを いける ばしょ">
+        <div class="silhouette-layer" id="silLayer"></div>
+        <div class="slot-layer" id="slotLayer"></div>
+        <div class="vase" aria-hidden="true">
+          <svg viewBox="0 0 236 150">
+            <path d="M86 6 h64 c0 16 -8 22 -8 34 c26 8 44 26 44 56 c0 32 -28 48 -68 48 c-40 0 -68 -16 -68 -48 c0 -30 18 -48 44 -56 c0 -12 -8 -18 -8 -34 z" fill="var(--terra)"/>
+            <path d="M86 6 h64 c0 6 -2 10 -4 14 h-56 c-2 -4 -4 -8 -4 -14 z" fill="var(--terra-deep)"/>
+            <ellipse cx="118" cy="8" rx="34" ry="6" fill="var(--terra-deep)"/>
+            <ellipse cx="88" cy="86" rx="12" ry="26" fill="#ffffff" opacity=".18"/>
+          </svg>
+        </div>
+        <svg class="butterfly" id="butterfly" viewBox="0 0 48 36" aria-hidden="true">
+          <g class="wing">
+            <ellipse cx="14" cy="13" rx="12" ry="8" fill="#f2a541" transform="rotate(-24 14 13)"/>
+            <ellipse cx="34" cy="13" rx="12" ry="8" fill="#f2a541" transform="rotate(24 34 13)"/>
+            <ellipse cx="16" cy="25" rx="9" ry="6" fill="#e2543e" transform="rotate(20 16 25)"/>
+            <ellipse cx="32" cy="25" rx="9" ry="6" fill="#e2543e" transform="rotate(-20 32 25)"/>
+          </g>
+          <rect x="22.4" y="6" width="3.2" height="24" rx="1.6" fill="#5a4632"/>
+        </svg>
+      </section>
+
+      <!-- はなの トレイ -->
+      <div class="tray-label">はな</div>
+      <section class="tray" id="tray" aria-label="はなを えらぶ ばしょ"></section>
+
+      <div class="actions">
+        <button type="button" class="done-btn dim" id="doneBtn">できた</button>
+        <button type="button" class="reset-btn" id="resetBtn">やりなおし</button>
+      </div>
+
+      <!-- けっか -->
+      <section class="result" id="result" hidden>
+        <div class="stars" id="resStars" aria-label="ほし"></div>
+        <div class="pct"><span id="pctLabel">つりあい</span> <span class="pnum" id="resPct">0</span></div>
+        <div class="rmsg" id="resMsg"></div>
+        <button type="button" class="again-btn" id="againBtn">もういちど</button>
+      </section>
+
+      <!-- 保護者向け -->
+      <section class="parents">
+        <h2>保護者の方へ（教育的観点）</h2>
+        <p>このゲームは、日本の文化である生け花の「高さとバランスを考えて花を配置する」という動作を遊びにしたものです。背の高い花を真ん中に、低い花を両脇に置くと全体が安定して見える、という実物の生け花の感覚を、試行錯誤しながらつかむことをねらっています。</p>
+        <p>遊びの中で育つ力として、①花の茎の長さを比べて「高い・低い」を判断する比較の力、②一本だけを見るのではなく、花瓶全体の釣り合いを見渡す力、③左右のバランス（対称・非対称）を感じ取る感覚、を想定しています。「むずかしい」では影絵のお手本と自分の生けた形を見比べるため、観察して差に気づき、置き直して近づける過程そのものが学びになります。</p>
+        <p>「ふつう」はどこに生けても完成できる自由な創作モードで、罰や時間制限はありません。お子さんが自分で決めて生け終える達成感を大切にしています。完成した形について「高いお花が真ん中でかっこいいね」「横のお花が手をつないでいるみたいだね」のように、形の感想を言葉にしてあげると、見る力・表す力につながります。</p>
+      </section>
+    </div>
+
+    <div class="petals" id="petals" aria-hidden="true"></div>
+
+    <script>
+    (function(){
+      "use strict";
+
+      /* ============================================================
+         星ランクの基準（両モード共通・つりあい／一致度％で判定）
+           ★★★ ： 90％ 以上
+           ★★  ： 70％ 以上 90％ 未満
+           ★   ： 70％ 未満（完成すれば最低★1）
+         ベスト保存キー（モード別・従来どおりの命名）
+           ふつう    : hana-ikeru-best-v1-normal
+           むずかしい: hana-ikeru-best-v1-hard
+         ============================================================ */
+      var BEST_KEYS = { normal: "hana-ikeru-best-v1-normal", hard: "hana-ikeru-best-v1-hard" };
+
+      /* 花の定義：tier = たかさ（3=たかい / 2=まんなか / 1=ひくい） */
+      var FLOWERS = [
+        { id:"tall",   tier:3, name:"たかい あかい はな",   h:200, petal:"#e2543e", petal2:"#c9402a", center:"#f6b93b", kind:"flower" },
+        { id:"midY",   tier:2, name:"きいろい はな",        h:160, petal:"#f2b134", petal2:"#d9931c", center:"#8a5a16", kind:"flower" },
+        { id:"leaf",   tier:2, name:"はっぱ",               h:150, petal:"#5d9c59", petal2:"#41763f", center:"#41763f", kind:"leaf"   },
+        { id:"shortP", tier:1, name:"ももいろの はな",      h:126, petal:"#ef8fb5", petal2:"#d96a97", center:"#fff3f6", kind:"flower" },
+        { id:"shortW", tier:1, name:"しろい はな",          h:126, petal:"#f7f3e8", petal2:"#ddd5bf", center:"#f2b134", kind:"flower" }
+      ];
+      /* スロット（左→右）: お手本の たかさの 並びは 山なり 1-2-3-2-1 */
+      var SLOT_TIER = [1, 2, 3, 2, 1];
+      var SLOT_NAME = ["ひだりはし", "ひだり", "まんなか", "みぎ", "みぎはし"];
+      /* むずかしい の お手本：花 → スロット番号 */
+      var TARGET = { shortP:0, midY:1, tall:2, leaf:3, shortW:4 };
+
+      var mode = "normal";
+      var selectedId = null;      /* タップで えらばれた 花 */
+      var finished = false;
+      var lastAction = Date.now();
+      var hintOn = false;
+
+      /* ---------- ベスト保存（localStorage不可なら セッション内） ---------- */
+      var sessionBest = { normal:null, hard:null };
+      function loadBest(m){
+        try {
+          var v = window.localStorage.getItem(BEST_KEYS[m]);
+          if (v !== null && v !== "") { var n = parseInt(v, 10); if (!isNaN(n)) return n; }
+        } catch(e){ /* 保存できない環境 */ }
+        return sessionBest[m];
+      }
+      function saveBest(m, pct){
+        sessionBest[m] = pct;
+        try { window.localStorage.setItem(BEST_KEYS[m], String(pct)); } catch(e){ /* セッション内ベストで継続 */ }
+      }
+      function starsFor(pct){ return pct >= 90 ? 3 : (pct >= 70 ? 2 : 1); }
+      function starText(n, total){
+        var s = "";
+        for (var i=0;i<total;i++) s += (i < n) ? "★" : "☆";
+        return s;
+      }
+
+      /* ---------- 音（Web Audio・タップ起点で初期化） ---------- */
+      var actx = null;
+      function audio(){
+        if (!actx) {
+          try { actx = new (window.AudioContext || window.webkitAudioContext)(); } catch(e){ actx = null; }
+        }
+        if (actx && actx.state === "suspended") { actx.resume(); }
+        return actx;
+      }
+      function tone(freq, start, dur, type, vol){
+        var a = audio(); if (!a) return;
+        var t = a.currentTime + start;
+        var o = a.createOscillator(), g = a.createGain();
+        o.type = type || "sine"; o.frequency.setValueAtTime(freq, t);
+        g.gain.setValueAtTime(0.0001, t);
+        g.gain.exponentialRampToValueAtTime(vol || 0.16, t + 0.02);
+        g.gain.exponentialRampToValueAtTime(0.0001, t + dur);
+        o.connect(g); g.connect(a.destination);
+        o.start(t); o.stop(t + dur + 0.05);
+      }
+      function sndPick(){ tone(660, 0, 0.12, "sine", 0.10); }
+      function sndPlace(){ tone(523, 0, 0.16, "sine", 0.14); tone(784, 0.07, 0.22, "sine", 0.12); }
+      function sndSoft(){ tone(392, 0, 0.15, "sine", 0.08); }
+      function sndFanfare(){ tone(523,0,0.2,"triangle",0.16); tone(659,0.14,0.2,"triangle",0.16); tone(784,0.28,0.24,"triangle",0.16); tone(1046,0.44,0.4,"triangle",0.18); }
+
+      var REDUCED = false;
+      try { REDUCED = window.matchMedia("(prefers-reduced-motion: reduce)").matches; } catch(e){}
+
+      /* ---------- 花の SVG ---------- */
+      function flowerSVG(f, ghost){
+        var H = f.h, cx = 32, headY = 32;
+        var petal = ghost ? "#7a8471" : f.petal;
+        var petal2 = ghost ? "#66705c" : f.petal2;
+        var center = ghost ? "#7a8471" : f.center;
+        var stem = ghost ? "#7a8471" : "#4d7c4d";
+        var s = "";
+        s += '<svg viewBox="0 0 64 ' + H + '" aria-hidden="true">';
+        /* 茎（少しだけ 曲げる） */
+        s += '<path d="M' + cx + ' ' + H + ' C ' + (cx-4) + ' ' + (H-40) + ', ' + (cx+4) + ' ' + (headY+34) + ', ' + cx + ' ' + (headY+16) + '" fill="none" stroke="' + stem + '" stroke-width="3.4" stroke-linecap="round"/>';
+        /* 小さな葉（茎の途中） */
+        s += '<path d="M' + cx + ' ' + (H-34) + ' q -16 -2 -20 -14 q 14 -2 20 8 z" fill="' + stem + '"/>';
+        if (f.kind === "leaf") {
+          /* はっぱ 本体：大きな葉が 3枚 */
+          s += '<g>';
+          s += '<path d="M32 66 C 10 52, 6 26, 14 8 C 30 16, 34 40, 32 66 z" fill="' + petal + '"/>';
+          s += '<path d="M34 70 C 52 58, 56 34, 50 16 C 36 24, 32 46, 34 70 z" fill="' + petal2 + '"/>';
+          s += '<path d="M32 74 C 24 56, 24 34, 32 18 C 40 34, 40 56, 32 74 z" fill="' + petal + '"/>';
+          s += '<path d="M32 70 L32 24" stroke="' + petal2 + '" stroke-width="2" fill="none"/>';
+          s += '</g>';
+        } else {
+          s += '<g class="head">';
+          var offs = [[0,-15],[-14,-6],[-9,11],[9,11],[14,-6]];
+          for (var i=0;i<offs.length;i++){
+            s += '<circle cx="' + (cx+offs[i][0]) + '" cy="' + (headY+offs[i][1]) + '" r="11.5" fill="' + (i%2 ? petal2 : petal) + '"/>';
+          }
+          s += '<circle cx="' + cx + '" cy="' + headY + '" r="7.4" fill="' + center + '"/>';
+          s += '</g>';
+        }
+        s += '</svg>';
+        return s;
+      }
+      function flowerById(id){
+        for (var i=0;i<FLOWERS.length;i++) if (FLOWERS[i].id === id) return FLOWERS[i];
+        return null;
+      }
+
+      /* ---------- DOM 構築 ---------- */
+      var board = document.getElementById("board");
+      var slotLayer = document.getElementById("slotLayer");
+      var silLayer = document.getElementById("silLayer");
+      var tray = document.getElementById("tray");
+      var statusEl = document.getElementById("status");
+      var leftNum = document.getElementById("leftNum");
+      var doneBtn = document.getElementById("doneBtn");
+      var resultEl = document.getElementById("result");
+      var butterfly = document.getElementById("butterfly");
+
+      var slotEls = [], placedEls = [], traySpots = {}, flowerEls = {};
+
+      for (var si=0; si<5; si++){
+        var slot = document.createElement("div");
+        slot.className = "slot";
+        slot.style.left = (si*19.6 + 1) + "%";
+        slot.setAttribute("role","button");
+        slot.setAttribute("aria-label", SLOT_NAME[si] + "の ばしょ");
+        slot.dataset.slot = si;
+        slot.innerHTML = '<div class="placed"></div><div class="mouth"></div>';
+        slotLayer.appendChild(slot);
+        slotEls.push(slot);
+        placedEls.push(slot.querySelector(".placed"));
+
+        var sil = document.createElement("div");
+        sil.className = "sil";
+        sil.style.left = (si*19.6 + 1) + "%";
+        var targetFlower = null;
+        for (var fid in TARGET) if (TARGET[fid] === si) targetFlower = flowerById(fid);
+        sil.innerHTML = flowerSVG(targetFlower, true);
+        silLayer.appendChild(sil);
+      }
+
+      FLOWERS.forEach(function(f){
+        var spot = document.createElement("div");
+        spot.className = "tray-spot";
+        spot.dataset.home = f.id;
+        var el = document.createElement("div");
+        el.className = "flower";
+        el.dataset.id = f.id;
+        el.setAttribute("role","button");
+        el.setAttribute("aria-label", f.name);
+        el.innerHTML = flowerSVG(f, false);
+        spot.appendChild(el);
+        tray.appendChild(spot);
+        traySpots[f.id] = spot;
+        flowerEls[f.id] = el;
+      });
+
+      /* ---------- 状態の 取得 ---------- */
+      function slotOf(id){
+        var el = flowerEls[id];
+        var p = el.parentElement;
+        if (p && p.classList.contains("placed")){
+          return parseInt(p.parentElement.dataset.slot, 10);
+        }
+        return -1;
+      }
+      function flowerInSlot(si){
+        var c = placedEls[si].firstElementChild;
+        return c ? c.dataset.id : null;
+      }
+      function placedCount(){
+        var n = 0;
+        FLOWERS.forEach(function(f){ if (slotOf(f.id) >= 0) n++; });
+        return n;
+      }
+
+      function setStatus(t){ statusEl.textContent = t; }
+      function touch(){
+        lastAction = Date.now();
+        if (hintOn){ hintOn = false; clearHints(); }
+      }
+      function clearHints(){
+        FLOWERS.forEach(function(f){ flowerEls[f.id].classList.remove("hintglow"); });
+        slotEls.forEach(function(s){ s.classList.remove("hintslot"); });
+      }
+
+      function refreshInfo(){
+        var left = 5 - placedCount();
+        leftNum.textContent = left;
+        doneBtn.classList.toggle("dim", left > 0);
+        var best = loadBest(mode);
+        var recNum = document.getElementById("recNum");
+        var recStars = document.getElementById("recStars");
+        if (best === null || best === undefined){ recNum.textContent = "まだ"; recStars.textContent = ""; }
+        else { recNum.textContent = best; recStars.textContent = starText(starsFor(best), 3); }
+      }
+
+      function select(id){
+        selectedId = id;
+        FLOWERS.forEach(function(f){ flowerEls[f.id].classList.toggle("sel", f.id === id); });
+        if (id) setStatus("おく ばしょを えらんでね");
+      }
+      function deselect(){
+        selectedId = null;
+        FLOWERS.forEach(function(f){ flowerEls[f.id].classList.remove("sel"); });
+      }
+
+      function placeFlower(id, si){
+        var occupant = flowerInSlot(si);
+        var from = slotOf(id);
+        if (occupant && occupant !== id){
+          if (from >= 0){
+            /* 入れかえ */
+            placedEls[from].appendChild(flowerEls[occupant]);
+          } else {
+            /* もとの トレイへ もどす */
+            traySpots[occupant].appendChild(flowerEls[occupant]);
+          }
+        }
+        placedEls[si].appendChild(flowerEls[id]);
+        sndPlace();
+        afterMove();
+      }
+      function returnToTray(id){
+        traySpots[id].appendChild(flowerEls[id]);
+        sndSoft();
+        afterMove();
+      }
+      function afterMove(){
+        deselect();
+        refreshInfo();
+        var left = 5 - placedCount();
+        if (left === 0) setStatus("ぜんぶ いけられたね　できたを おしてね");
+        else setStatus("あと " + left + " こ いけてね");
+      }
+
+      /* ---------- ドラッグ＆タップ ---------- */
+      var drag = null;
+      document.addEventListener("pointerdown", function(ev){
+        audio();
+        var fel = ev.target.closest ? ev.target.closest(".flower") : null;
+        touch();
+        if (!fel || finished) return;
+        drag = { id: fel.dataset.id, x0: ev.clientX, y0: ev.clientY, moved:false, ghost:null, pid: ev.pointerId };
+        ev.preventDefault();
+      });
+      document.addEventListener("pointermove", function(ev){
+        if (!drag || ev.pointerId !== drag.pid) return;
+        var dx = ev.clientX - drag.x0, dy = ev.clientY - drag.y0;
+        if (!drag.moved && Math.sqrt(dx*dx + dy*dy) > 10){
+          drag.moved = true;
+          var g = document.createElement("div");
+          g.className = "drag-ghost";
+          g.innerHTML = flowerSVG(flowerById(drag.id), false);
+          document.body.appendChild(g);
+          drag.ghost = g;
+          flowerEls[drag.id].style.opacity = "0.35";
+        }
+        if (drag.moved && drag.ghost){
+          drag.ghost.style.left = ev.clientX + "px";
+          drag.ghost.style.top = ev.clientY + "px";
+          highlightSlotAt(ev.clientX, ev.clientY);
+        }
+      });
+      function slotAtPoint(x, y){
+        for (var i=0;i<slotEls.length;i++){
+          var r = slotEls[i].getBoundingClientRect();
+          if (x >= r.left && x <= r.right && y >= r.top && y <= r.bottom) return i;
+        }
+        return -1;
+      }
+      function highlightSlotAt(x, y){
+        var si = slotAtPoint(x, y);
+        slotEls.forEach(function(s, i){ s.classList.toggle("hot", i === si); });
+      }
+      document.addEventListener("pointerup", function(ev){
+        if (!drag || ev.pointerId !== drag.pid) return;
+        var d = drag; drag = null;
+        slotEls.forEach(function(s){ s.classList.remove("hot"); });
+        if (d.ghost){ d.ghost.remove(); }
+        flowerEls[d.id].style.opacity = "";
+        touch();
+        if (finished) return;
+        if (d.moved){
+          var si = slotAtPoint(ev.clientX, ev.clientY);
+          if (si >= 0){ placeFlower(d.id, si); return; }
+          var tr = tray.getBoundingClientRect();
+          if (ev.clientX >= tr.left && ev.clientX <= tr.right && ev.clientY >= tr.top && ev.clientY <= tr.bottom){
+            if (slotOf(d.id) >= 0) returnToTray(d.id); else afterMoveSoft();
+            return;
+          }
+          afterMoveSoft();
+        } else {
+          /* タップ：えらぶ／えらびなおす */
+          if (selectedId === d.id){ deselect(); setStatus("はなを えらんでね"); }
+          else { select(d.id); sndPick(); }
+        }
+      });
+      function afterMoveSoft(){ deselect(); refreshInfo(); }
+
+      /* スロットを タップ → えらんだ花を おく */
+      slotEls.forEach(function(slot, si){
+        slot.addEventListener("click", function(ev){
+          touch();
+          if (finished || !selectedId) return;
+          /* 花そのものの タップは ポインタ側で 処理する（選択の誤解除を防ぐ） */
+          if (ev.target.closest && ev.target.closest(".flower")) return;
+          if (slotOf(selectedId) === si){ deselect(); return; }
+          placeFlower(selectedId, si);
+        });
+      });
+      /* トレイを タップ → えらんだ花を もどす */
+      tray.addEventListener("click", function(ev){
+        touch();
+        if (finished || !selectedId) return;
+        if (ev.target.closest && ev.target.closest(".flower")) return;
+        if (slotOf(selectedId) >= 0) returnToTray(selectedId);
+      });
+
+      /* ---------- 採点 ---------- */
+      /* むずかしい：お手本と くらべる。
+         花1本 = 20点。お手本の スロットなら 20点、
+         たかさの 種類が お手本スロットと 同じなら 10点、それ以外は 0点。合計が 一致度％。 */
+      function scoreHard(){
+        var total = 0;
+        FLOWERS.forEach(function(f){
+          var s = slotOf(f.id);
+          if (s < 0) return;
+          if (s === TARGET[f.id]) total += 20;
+          else if (SLOT_TIER[s] === f.tier) total += 10;
+        });
+        return total;
+      }
+      /* ふつう：つりあい を みる。
+         スロットの たかさの 理想は 山なり 1-2-3-2-1。
+         スロット1つ = 20点。理想と 同じ たかさなら 20点、1つ ちがえば 10点。合計が つりあい％。 */
+      function scoreNormal(){
+        var total = 0;
+        for (var si=0; si<5; si++){
+          var id = flowerInSlot(si);
+          if (!id) continue;
+          var diff = Math.abs(flowerById(id).tier - SLOT_TIER[si]);
+          total += diff === 0 ? 20 : (diff === 1 ? 10 : 0);
+        }
+        return total;
+      }
+
+      /* ---------- 完成 ---------- */
+      function finish(){
+        touch();
+        if (placedCount() < 5){
+          var left = 5 - placedCount();
+          setStatus("あと " + left + " こ いけてね");
+          sndSoft();
+          return;
+        }
+        finished = true;
+        deselect(); clearHints();
+        var pct = (mode === "hard") ? scoreHard() : scoreNormal();
+        var stars = starsFor(pct);
+        var prevBest = loadBest(mode);
+        if (prevBest === null || prevBest === undefined || pct > prevBest) saveBest(mode, pct);
+
+        document.getElementById("pctLabel").textContent = (mode === "hard") ? "おてほんと あってる" : "つりあい";
+        document.getElementById("resPct").textContent = pct;
+        var st = document.getElementById("resStars");
+        st.innerHTML = "";
+        for (var i=0;i<3;i++){
+          var sp = document.createElement("span");
+          sp.textContent = "★";
+          if (i >= stars) sp.className = "off";
+          st.appendChild(sp);
+        }
+        var msg;
+        if (pct >= 90) msg = "すてきな つりあいだね";
+        else if (pct >= 70) msg = "ちょうちょが きたよ";
+        else msg = (mode === "hard") ? "おてほんと くらべて みよう" : "じゆうに いけられたね";
+        document.getElementById("resMsg").textContent = msg;
+        resultEl.hidden = false;
+        setStatus("よくできました");
+        board.classList.add("done");
+        sndFanfare();
+        if (pct >= 70){ butterfly.classList.add("fly"); }
+        if (!REDUCED && pct >= 70) launchPetals();
+        refreshInfo();
+      }
+      function launchPetals(){
+        var box = document.getElementById("petals");
+        var colors = ["#e2543e","#f2b134","#ef8fb5","#5d9c59","#f7f3e8"];
+        for (var i=0;i<26;i++){
+          var p = document.createElement("div");
+          p.className = "petal";
+          p.style.left = (Math.random()*100) + "%";
+          p.style.background = colors[i % colors.length];
+          p.style.animationDuration = (1.6 + Math.random()*1.8) + "s";
+          p.style.animationDelay = (Math.random()*0.7) + "s";
+          box.appendChild(p);
+          (function(el){ setTimeout(function(){ el.remove(); }, 4600); })(p);
+        }
+      }
+
+      /* ---------- リセット／モード ---------- */
+      function reset(){
+        FLOWERS.forEach(function(f){ traySpots[f.id].appendChild(flowerEls[f.id]); });
+        finished = false;
+        resultEl.hidden = true;
+        board.classList.remove("done");
+        butterfly.classList.remove("fly");
+        deselect(); clearHints(); touch();
+        setStatus(mode === "hard" ? "おてほんに あわせて いけてね" : "はなを えらんでね");
+        refreshInfo();
+      }
+      function setMode(m){
+        mode = m;
+        document.body.dataset.mode = m;
+        document.getElementById("btnNormal").classList.toggle("on", m === "normal");
+        document.getElementById("btnHard").classList.toggle("on", m === "hard");
+        reset();
+      }
+      document.getElementById("btnNormal").addEventListener("click", function(){ audio(); setMode("normal"); });
+      document.getElementById("btnHard").addEventListener("click", function(){ audio(); setMode("hard"); });
+      document.getElementById("resetBtn").addEventListener("click", function(){ audio(); reset(); });
+      document.getElementById("againBtn").addEventListener("click", function(){ audio(); reset(); });
+      doneBtn.addEventListener("click", function(){ audio(); if (!finished) finish(); });
+
+      /* ---------- ヒント（約7秒 無操作） ---------- */
+      /* むずかしい：お手本に 合っていない 花が 金色に 光る＋その お手本スロットも 光る。
+         ふつう：まだ 生けていない 花と 空きスロットが 光る。 */
+      setInterval(function(){
+        if (finished || hintOn) return;
+        if (Date.now() - lastAction < 7000) return;
+        hintOn = true;
+        if (mode === "hard"){
+          FLOWERS.forEach(function(f){
+            var s = slotOf(f.id);
+            if (s !== TARGET[f.id]){
+              flowerEls[f.id].classList.add("hintglow");
+              slotEls[TARGET[f.id]].classList.add("hintslot");
+            }
+          });
+          setStatus("ひかりが めじるしだよ");
+        } else {
+          FLOWERS.forEach(function(f){
+            if (slotOf(f.id) < 0) flowerEls[f.id].classList.add("hintglow");
+          });
+          for (var si=0; si<5; si++) if (!flowerInSlot(si)) slotEls[si].classList.add("hintslot");
+          setStatus("はなを えらんでね");
+        }
+      }, 1000);
+
+      refreshInfo();
+    })();
+    </script>
+  </body>
+</html>

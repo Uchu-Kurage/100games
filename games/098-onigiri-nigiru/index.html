@@ -1,0 +1,756 @@
+<!doctype html>
+<html lang="ja">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+<meta name="color-scheme" content="light dark" />
+<link rel="icon" href="data:," />
+<title>おにぎりを にぎる</title>
+<style>
+  :root{
+    --bg:#fdf6ec; --panel:#ffffff; --ink:#3d2f23; --ink-soft:#7a6753;
+    --line:#e8d9c3; --accent:#d9534f; --accent-ink:#ffffff;
+    --gold:#f2b234; --gold-soft:#fdeec3; --band:#7fb069; --band-soft:#dff0d8;
+    --nori:#22392e; --tray:#f3e7d3; --btn:#fff8ee; --shadow:0 2px 8px rgba(90,60,20,.12);
+    --hint-glow:0 0 0 4px var(--gold), 0 0 22px 6px rgba(242,178,52,.75);
+  }
+  @media (prefers-color-scheme: dark){
+    :root{
+      --bg:#241d16; --panel:#322920; --ink:#f3e9da; --ink-soft:#c9b299;
+      --line:#57452f; --accent:#e0685f; --tray:#3a2f22; --btn:#3a2f22;
+      --gold-soft:#5a4517; --band-soft:#2f4429; --shadow:0 2px 8px rgba(0,0,0,.4);
+    }
+  }
+  *{ box-sizing:border-box; }
+  html,body{ margin:0; padding:0; }
+  body{
+    background:var(--bg); color:var(--ink);
+    font-family:"Hiragino Maru Gothic ProN","Hiragino Sans","Yu Gothic UI","Noto Sans JP",sans-serif;
+    -webkit-tap-highlight-color:transparent;
+  }
+  button{ font-family:inherit; color:inherit; }
+  button, [role="button"]{ min-height:2.75rem; }
+
+  .wrap{ max-width:560px; margin:0 auto; padding:10px 12px 28px; }
+
+  /* ===== うえの エリア（たかさ こてい） ===== */
+  .top{
+    height:148px; background:var(--panel); border:2px solid var(--line);
+    border-radius:18px; padding:10px 12px; box-shadow:var(--shadow);
+    display:flex; flex-direction:column; gap:8px; overflow:hidden;
+  }
+  .top-row{ display:flex; align-items:center; gap:8px; }
+  .mode-btn{
+    border:2px solid var(--line); background:var(--btn); border-radius:999px;
+    font-size:1.05rem; font-weight:700; padding:6px 16px; cursor:pointer; min-width:6.2rem;
+  }
+  .mode-btn.on{ background:var(--accent); color:var(--accent-ink); border-color:var(--accent); }
+  .top-info{ margin-left:auto; text-align:right; line-height:1.25; }
+  .timer{ font-size:1.5rem; font-weight:800; font-variant-numeric:tabular-nums; }
+  .best-line{ font-size:.82rem; color:var(--ink-soft); min-height:1.1em; }
+  .msg{
+    font-size:1.28rem; font-weight:800; text-align:center; line-height:1.3;
+    min-height:1.7em; display:flex; align-items:center; justify-content:center;
+  }
+  .order-row{ display:flex; align-items:center; justify-content:center; gap:10px; min-height:44px; }
+  .order-card{
+    display:none; align-items:center; gap:10px; background:var(--gold-soft);
+    border:2px dashed var(--gold); border-radius:12px; padding:4px 14px 4px 8px;
+  }
+  .order-card.show{ display:flex; }
+  .order-card .oc-label{ font-size:.95rem; font-weight:800; }
+  .order-card svg{ display:block; }
+  .dots{ display:flex; gap:6px; align-items:center; }
+  .dot{ width:16px; height:16px; border-radius:50%; border:2px solid var(--line); background:transparent; }
+  .dot.done{ background:var(--gold); border-color:var(--gold); }
+  .dot.now{ border-color:var(--accent); }
+
+  /* ===== ばんめん ===== */
+  .stage{
+    margin-top:10px; background:var(--panel); border:2px solid var(--line);
+    border-radius:18px; box-shadow:var(--shadow); padding:8px 10px 12px;
+  }
+  .rice-area{
+    height:288px; display:flex; align-items:center; justify-content:center; position:relative;
+    touch-action:none; user-select:none; -webkit-user-select:none; cursor:pointer;
+  }
+  .rice-area svg{ display:block; overflow:visible; }
+  .gauge-row{ display:flex; align-items:center; gap:10px; padding:2px 6px 0; }
+  .gauge-label{ font-size:1rem; font-weight:800; white-space:nowrap; }
+  .gauge{
+    flex:1; height:26px; border-radius:999px; background:var(--tray);
+    border:2px solid var(--line); position:relative; overflow:hidden;
+  }
+  .gauge .band{ position:absolute; top:0; bottom:0; background:var(--gold); opacity:.8; }
+  .gauge .band-center{ position:absolute; top:0; bottom:0; width:3px; background:#a8740c; opacity:.95; }
+  .gauge .fill{ position:absolute; top:0; bottom:0; left:0; width:0%; background:#4c9a5f; opacity:.85; }
+  .gauge.over .fill{ background:var(--accent); }
+
+  /* そうさエリア（たかさ こてい） */
+  .controls{ height:132px; margin-top:8px; position:relative; }
+  .ctrl-view{ position:absolute; inset:0; display:none; flex-direction:column; align-items:center; justify-content:center; gap:8px; }
+  .ctrl-view.show{ display:flex; }
+  .ctrl-title{ font-size:1.1rem; font-weight:800; }
+  .fill-row{ display:flex; gap:8px; justify-content:center; flex-wrap:nowrap; }
+  .fill-btn{
+    border:3px solid var(--line); background:var(--btn); border-radius:16px;
+    width:64px; height:76px; padding:4px 2px 2px; cursor:pointer;
+    display:flex; flex-direction:column; align-items:center; gap:0;
+  }
+  .fill-btn .fname{ font-size:.95rem; font-weight:800; line-height:1.1; }
+  .fill-btn.picked{ border-color:var(--gold); background:var(--gold-soft); }
+  .big-btn{
+    border:none; border-radius:999px; background:var(--accent); color:var(--accent-ink);
+    font-size:1.25rem; font-weight:800; padding:12px 30px; cursor:pointer; box-shadow:var(--shadow);
+  }
+  .sub-btn{
+    border:2px solid var(--line); border-radius:999px; background:var(--btn);
+    font-size:1.05rem; font-weight:700; padding:10px 22px; cursor:pointer;
+  }
+  .btn-row{ display:flex; gap:10px; align-items:center; }
+  .nori-tray{ display:flex; flex-direction:column; align-items:center; gap:4px; }
+  .nori-piece{
+    width:120px; height:64px; background:var(--nori); border-radius:8px; cursor:grab;
+    touch-action:none; position:relative; z-index:5;
+    box-shadow:inset 0 0 0 3px rgba(255,255,255,.08), var(--shadow);
+  }
+  .nori-piece::after{
+    content:""; position:absolute; inset:8px; border:2px dashed rgba(255,255,255,.25); border-radius:5px;
+  }
+  .press-note{ font-size:1.05rem; font-weight:700; color:var(--ink-soft); text-align:center; }
+
+  /* ===== おさら ===== */
+  .plate{
+    margin-top:10px; background:var(--panel); border:2px solid var(--line); border-radius:18px;
+    box-shadow:var(--shadow); padding:8px 12px; height:104px;
+    display:flex; align-items:center; gap:10px; overflow:hidden;
+  }
+  .plate-label{ font-size:1.05rem; font-weight:800; white-space:nowrap; }
+  .plate-dish{
+    flex:1; height:76px; border-radius:50%/60%; background:var(--tray);
+    border:2px solid var(--line); display:flex; align-items:flex-end; justify-content:center; gap:6px; padding-bottom:8px;
+  }
+  .plate-slot{ width:64px; height:56px; display:flex; align-items:flex-end; justify-content:center; }
+  .plate-slot svg{ display:block; }
+
+  /* ===== けっか ===== */
+  .result{ display:none; text-align:center; padding:18px 8px 8px; }
+  .result.show{ display:block; }
+  .stars{ font-size:3rem; letter-spacing:.15em; color:var(--gold); line-height:1.1; min-height:1.2em; }
+  .stars .off{ color:var(--line); }
+  .result-msg{ font-size:1.5rem; font-weight:800; margin:6px 0 2px; }
+  .result-sub{ font-size:1.05rem; color:var(--ink-soft); min-height:1.4em; }
+  .result-best{ font-size:1rem; color:var(--ink-soft); margin:8px 0 14px; min-height:1.3em; }
+
+  /* ヒント：きんいろに ひかる */
+  .hinting{ box-shadow:var(--hint-glow) !important; border-color:var(--gold) !important; }
+  @media (prefers-reduced-motion: no-preference){
+    .hinting{ animation:hintPulse 1s ease-in-out infinite; }
+    @keyframes hintPulse{ 0%,100%{ transform:scale(1);} 50%{ transform:scale(1.05);} }
+    .sparkle{ animation:spark .7s ease-out forwards; }
+    @keyframes spark{ 0%{ opacity:1; transform:translateY(0) scale(1);} 100%{ opacity:0; transform:translateY(-46px) scale(1.5);} }
+    .confetti{ animation:fall linear forwards; }
+    @keyframes fall{ to{ transform:translateY(340px) rotate(560deg); opacity:.9; } }
+  }
+  .sparkle{ position:absolute; font-size:1.6rem; pointer-events:none; color:var(--gold); }
+  #confettiBox{ position:absolute; inset:0; overflow:hidden; pointer-events:none; }
+  .confetti{ position:absolute; top:-14px; width:10px; height:14px; border-radius:2px; }
+
+  /* ===== ほごしゃの かたへ ===== */
+  .for-parents{
+    margin-top:14px; background:var(--panel); border:2px solid var(--line); border-radius:18px;
+    padding:14px 16px; font-size:.92rem; line-height:1.75; color:var(--ink);
+  }
+  .for-parents h2{ font-size:1.05rem; margin:0 0 6px; }
+  .for-parents p{ margin:0 0 8px; }
+  .for-parents p:last-child{ margin-bottom:0; }
+</style>
+</head>
+<body>
+<div class="wrap">
+
+  <!-- うえの エリア -->
+  <div class="top">
+    <div class="top-row">
+      <button class="mode-btn on" id="btnNormal" type="button">ふつう</button>
+      <button class="mode-btn" id="btnHard" type="button">むずかしい</button>
+      <div class="top-info">
+        <div class="timer" id="timer">0</div>
+        <div class="best-line" id="bestLine"></div>
+      </div>
+    </div>
+    <div class="msg" id="msg">ぐを えらんでね</div>
+    <div class="order-row">
+      <div class="dots" id="dots">
+        <span class="dot now"></span><span class="dot"></span><span class="dot"></span>
+      </div>
+      <div class="order-card" id="orderCard">
+        <span class="oc-label">ちゅうもん</span>
+        <span id="orderFill"></span>
+        <span id="orderShape"></span>
+      </div>
+    </div>
+  </div>
+
+  <!-- ばんめん -->
+  <div class="stage" id="stage">
+    <div id="playView">
+      <div class="rice-area" id="riceArea" role="button" aria-label="おにぎり">
+        <svg id="riceSvg" width="240" height="240" viewBox="-120 -120 240 240" aria-hidden="true">
+          <defs>
+            <clipPath id="riceClip"><path id="clipShape" d=""/></clipPath>
+          </defs>
+          <ellipse cx="0" cy="96" rx="86" ry="12" fill="rgba(0,0,0,.10)"/>
+          <path id="riceShape" d="" fill="#fffdf6" stroke="#e3d5bd" stroke-width="3"/>
+          <g id="riceSpeck" fill="#efe3cb">
+            <ellipse cx="-30" cy="-6" rx="7" ry="3.4" transform="rotate(-24 -30 -6)"/>
+            <ellipse cx="26" cy="16" rx="7" ry="3.4" transform="rotate(18 26 16)"/>
+            <ellipse cx="4" cy="-38" rx="6" ry="3" transform="rotate(40 4 -38)"/>
+            <ellipse cx="-8" cy="44" rx="7" ry="3.4" transform="rotate(-10 -8 44)"/>
+          </g>
+          <g clip-path="url(#riceClip)">
+            <rect id="noriRect" x="-120" y="26" width="240" height="100" fill="#22392e" style="display:none"/>
+            <rect id="noriRect2" x="-120" y="26" width="240" height="7" fill="#2e4a3b" style="display:none"/>
+          </g>
+          <g id="fillPatch"></g>
+        </svg>
+        <div id="confettiBox"></div>
+      </div>
+      <div class="gauge-row">
+        <span class="gauge-label">かたち</span>
+        <div class="gauge" id="gauge">
+          <div class="band" id="gaugeBand"></div>
+          <div class="band-center" id="gaugeCenter"></div>
+          <div class="fill" id="gaugeFill"></div>
+        </div>
+      </div>
+      <div class="controls">
+        <!-- 1：ぐを えらぶ -->
+        <div class="ctrl-view show" id="ctrlFill">
+          <div class="ctrl-title">ぐを えらんでね</div>
+          <div class="fill-row" id="fillRow"></div>
+        </div>
+        <!-- 2：にぎる -->
+        <div class="ctrl-view" id="ctrlPress">
+          <div class="press-note" id="pressNote">おにぎりを おしつづけてね<br>きんいろの はんいで とめよう</div>
+          <div class="btn-row" id="pressBtns" style="display:none">
+            <button class="big-btn" id="btnToNori" type="button">のりを まく</button>
+            <button class="sub-btn" id="btnRetry" type="button">やりなおす</button>
+          </div>
+        </div>
+        <!-- 3：のりを まく -->
+        <div class="ctrl-view" id="ctrlNori">
+          <div class="ctrl-title">のりを まいてね</div>
+          <div class="nori-tray">
+            <div class="nori-piece" id="noriPiece" role="button" aria-label="のり"></div>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- けっか -->
+    <div class="result" id="resultView">
+      <div class="stars" id="stars"></div>
+      <div class="result-msg">できた！</div>
+      <div class="result-sub" id="resultSub"></div>
+      <div class="result-best" id="resultBest"></div>
+      <button class="big-btn" id="btnAgain" type="button">もういちど</button>
+    </div>
+  </div>
+
+  <!-- おさら -->
+  <div class="plate">
+    <div class="plate-label">おさら</div>
+    <div class="plate-dish" id="plateDish">
+      <div class="plate-slot" data-slot="0"></div>
+      <div class="plate-slot" data-slot="1"></div>
+      <div class="plate-slot" data-slot="2"></div>
+    </div>
+  </div>
+
+  <!-- ほごしゃの かたへ -->
+  <section class="for-parents">
+    <h2>保護者の方へ（教育的観点）</h2>
+    <p>このゲームは、日常の動作「おにぎりを握る」を題材にしています。中心になるのは、ボタンを連打することではなく、<strong>手の力の加減</strong>です。おにぎりを押し続けると形が少しずつ整い、金色の帯のところで止めると三角に近づきます。押しすぎると平たくなってしまうので、「離して様子を見る」「あと少しだけ押す」という、力の入れ方を自分で調整する経験になります。</p>
+    <p>「むずかしい」では注文カードが出ます。カードの絵（具と形）と、自分の手元のおにぎりを見比べながら作ることで、<strong>見本と照合して合わせる力</strong>や、順番を守って作業する力が育ちます。星は「具の一致」「形のぴったり度（帯の中心への近さ）」「かかった時間」で決まります。</p>
+    <p>「ふつう」は制限時間も罰もなく、押しすぎても完成します。形のいびつさがそのままお皿に残るので、「これは平たいね」「これは三角だね」と、できた形を見て言葉にするやりとりも楽しめます。</p>
+  </section>
+</div>
+
+<script>
+"use strict";
+/* ============================================================
+   おにぎりを にぎる
+   星の判定基準（むずかしい）：
+     ぴったり度 = 1 - |にぎり終わりの位置 - 帯の中心| / 0.5（0〜1）
+     ★3：3個すべて具が注文と一致 かつ 平均ぴったり度 0.80以上 かつ 120秒以内
+     ★2：具の一致が2個以上 かつ 平均ぴったり度 0.50以上 かつ 240秒以内
+     ★1：それ以外（完成すれば必ず1つ）
+   星の判定基準（ふつう）：
+     ★3：平均ぴったり度 0.60以上 / ★2：0.30以上 / ★1：それ以外
+   ベスト保存キー：onigiri-nigiru-best-v1-normal / -hard
+   ============================================================ */
+
+var FILLS = [
+  { id:"ume",   name:"うめ",   svg:'<circle cx="32" cy="26" r="15" fill="#d94f4f"/><path d="M24 20 q8 -6 16 0 M25 32 q7 6 14 0" stroke="#a82f2f" stroke-width="3" fill="none" stroke-linecap="round"/>' },
+  { id:"sake",  name:"さけ",   svg:'<ellipse cx="32" cy="27" rx="17" ry="13" fill="#f08a4b"/><ellipse cx="25" cy="22" rx="6" ry="4" fill="#f7ab74"/><ellipse cx="38" cy="31" rx="6" ry="4" fill="#e87c3a"/>' },
+  { id:"konbu", name:"こんぶ", svg:'<path d="M16 14 q8 6 16 0 q8 -6 16 0 l0 26 q-8 -6 -16 0 q-8 6 -16 0 z" fill="#2e5d43"/><path d="M20 20 q6 4 12 0 M32 34 q6 -4 12 0" stroke="#47785c" stroke-width="3" fill="none"/>' },
+  { id:"tamago",name:"たまご", svg:'<ellipse cx="32" cy="27" rx="16" ry="13" fill="#fff6da"/><circle cx="32" cy="27" r="7.5" fill="#f6b93b"/>' },
+  { id:"ebi",   name:"えび",   svg:'<path d="M20 36 q-4 -16 10 -20 q14 -4 16 8 q1 9 -8 11 q-7 1 -8 -5 q-1 -5 4 -6" fill="none" stroke="#ef7d7d" stroke-width="7" stroke-linecap="round"/><path d="M44 16 l8 -6 M46 22 l9 -3" stroke="#ef7d7d" stroke-width="4" stroke-linecap="round"/>' }
+];
+/* むずかしいの「かたち」注文：帯の中心と幅が変わる */
+var SHAPES = [
+  { id:"maru",     name:"まる",     center:0.33, half:0.09, icon:'<svg width="44" height="40" viewBox="0 0 44 40"><circle cx="22" cy="20" r="15" fill="#fffdf6" stroke="#c9b48c" stroke-width="3"/></svg>' },
+  { id:"sankaku",  name:"さんかく", center:0.58, half:0.08, icon:'<svg width="44" height="40" viewBox="0 0 44 40"><path d="M22 4 L40 35 L4 35 Z" fill="#fffdf6" stroke="#c9b48c" stroke-width="3" stroke-linejoin="round"/></svg>' },
+  { id:"hiratai",  name:"ひらたい", center:0.84, half:0.07, icon:'<svg width="44" height="40" viewBox="0 0 44 40"><path d="M6 16 L38 16 L42 32 L2 32 Z" fill="#fffdf6" stroke="#c9b48c" stroke-width="3" stroke-linejoin="round"/></svg>' }
+];
+var NORMAL_BAND = { center:0.58, half:0.22 };
+
+var $ = function(id){ return document.getElementById(id); };
+var reducedMotion = window.matchMedia && window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+
+/* ---------- おと（Web Audio・タップ起点で初期化） ---------- */
+var audioCtx = null;
+function ensureAudio(){
+  if (audioCtx) { if (audioCtx.state === "suspended") audioCtx.resume(); return; }
+  try { audioCtx = new (window.AudioContext || window.webkitAudioContext)(); } catch(e){ audioCtx = null; }
+}
+function tone(freq, dur, type, vol, when, slideTo){
+  if (!audioCtx) return;
+  var t = audioCtx.currentTime + (when || 0);
+  var o = audioCtx.createOscillator(), g = audioCtx.createGain();
+  o.type = type || "sine"; o.frequency.setValueAtTime(freq, t);
+  if (slideTo) o.frequency.exponentialRampToValueAtTime(slideTo, t + dur);
+  g.gain.setValueAtTime(0.0001, t);
+  g.gain.exponentialRampToValueAtTime(vol || 0.15, t + 0.02);
+  g.gain.exponentialRampToValueAtTime(0.0001, t + dur);
+  o.connect(g); g.connect(audioCtx.destination);
+  o.start(t); o.stop(t + dur + 0.05);
+}
+function sndPick(){ tone(660, .12, "triangle", .18); tone(880, .12, "triangle", .12, .06); }
+function sndSquish(){ tone(300, .16, "sine", .10, 0, 140); }
+function sndGood(){ tone(523, .14, "triangle", .16); tone(659, .14, "triangle", .16, .1); tone(784, .22, "triangle", .16, .2); }
+function sndWrap(){ tone(200, .1, "square", .05, 0, 90); tone(520, .14, "triangle", .14, .08); }
+function sndFanfare(){ [523,659,784,1046].forEach(function(f,i){ tone(f, .24, "triangle", .16, i*.13); }); }
+
+/* ---------- ベスト保存 ---------- */
+var BEST_KEYS = { normal:"onigiri-nigiru-best-v1-normal", hard:"onigiri-nigiru-best-v1-hard" };
+var sessionBest = { normal:null, hard:null };
+function loadBest(mode){
+  try {
+    var raw = window.localStorage.getItem(BEST_KEYS[mode]);
+    if (raw) return JSON.parse(raw);
+  } catch(e){}
+  return sessionBest[mode];
+}
+function saveBest(mode, rec){
+  sessionBest[mode] = rec;
+  try { window.localStorage.setItem(BEST_KEYS[mode], JSON.stringify(rec)); } catch(e){}
+}
+
+/* ---------- じょうたい ---------- */
+var mode = "normal";           /* "normal" | "hard" */
+var step = 1;                  /* 1:ぐ 2:にぎる 3:のり */
+var idx = 0;                   /* 何個目か（0〜2） */
+var press = 0;                 /* にぎり具合 0〜1 */
+var holding = false;
+var pickedFill = null;
+var order = null;              /* むずかしいの注文 {fill, shape} */
+var results = [];              /* {fillOk, closeness, press} */
+var startTime = 0, timerId = null, elapsed = 0;
+var squishAt = 0;
+
+function band(){
+  if (mode === "hard" && order) return order.shape;
+  return NORMAL_BAND;
+}
+function closeness(p){
+  var c = 1 - Math.abs(p - band().center) / 0.5;
+  return Math.max(0, Math.min(1, c));
+}
+
+/* ---------- かたち（ごはんの形を press で変形） ---------- */
+function shapeParams(p){
+  var keys = [
+    { p:0.00, w:62,  h:56, b:1.00, s:0.00 },
+    { p:0.58, w:80,  h:82, b:0.12, s:1.00 },
+    { p:1.00, w:110, h:42, b:0.55, s:0.35 }
+  ];
+  var a = keys[0], b = keys[2];
+  for (var i = 0; i < keys.length - 1; i++){
+    if (p >= keys[i].p && p <= keys[i+1].p){ a = keys[i]; b = keys[i+1]; break; }
+  }
+  var t = (b.p - a.p) === 0 ? 0 : (p - a.p) / (b.p - a.p);
+  return { w:a.w + (b.w - a.w) * t, h:a.h + (b.h - a.h) * t, b:a.b + (b.b - a.b) * t, s:a.s + (b.s - a.s) * t };
+}
+function shapePath(p){
+  var pr = shapeParams(p), w = pr.w, h = pr.h, bulge = pr.b;
+  var cx = w * (0.52 + 0.38 * bulge);
+  var tx = w * 0.26 * (1 - pr.s);            /* 頂点の丸み（s=1で三角の頂点） */
+  var ty = -h + h * 0.16 * (1 - pr.s);
+  return "M " + (-tx) + " " + ty +
+    " Q " + (-cx) + " " + (-h * 0.15) + " " + (-w * 0.94) + " " + (h * 0.38) +
+    " Q " + (-w) + " " + (h * 0.82) + " " + (-w * 0.76) + " " + h +
+    " L " + (w * 0.76) + " " + h +
+    " Q " + w + " " + (h * 0.82) + " " + (w * 0.94) + " " + (h * 0.38) +
+    " Q " + cx + " " + (-h * 0.15) + " " + tx + " " + ty +
+    " Q 0 " + (-h * 1.05) + " " + (-tx) + " " + ty + " Z";
+}
+function drawRice(){
+  var d = shapePath(press);
+  $("riceShape").setAttribute("d", d);
+  $("clipShape").setAttribute("d", d);
+  var gf = $("gaugeFill");
+  gf.style.width = (press * 100) + "%";
+  var bd = band();
+  $("gauge").classList.toggle("over", press > bd.center + bd.half);
+}
+
+/* ---------- ぐの え（パッチと ボタン） ---------- */
+function fillPatchSVG(fill){
+  return '<svg width="52" height="44" viewBox="0 0 64 54">' + fill.svg + "</svg>";
+}
+function buildFillRow(){
+  var row = $("fillRow"); row.innerHTML = "";
+  FILLS.forEach(function(f){
+    var b = document.createElement("button");
+    b.type = "button"; b.className = "fill-btn"; b.dataset.fillId = f.id;
+    b.setAttribute("aria-label", f.name);
+    b.innerHTML = '<svg width="52" height="42" viewBox="0 0 64 54">' + f.svg + '</svg><span class="fname">' + f.name + "</span>";
+    b.addEventListener("click", function(){ ensureAudio(); pickFill(f, b); });
+    row.appendChild(b);
+  });
+}
+function pickFill(f, btn){
+  pickedFill = f;
+  var btns = $("fillRow").children;
+  for (var i = 0; i < btns.length; i++) btns[i].classList.toggle("picked", btns[i] === btn);
+  $("fillPatch").innerHTML = '<g transform="translate(-26,-16)">' + fillPatchSVG(f) + "</g>";
+  sndPick();
+  pokeHint();
+  setTimeout(function(){ goStep(2); }, 260);
+}
+
+/* ---------- すすめかた ---------- */
+function setMsg(t){ $("msg").textContent = t; }
+function showCtrl(id){
+  ["ctrlFill","ctrlPress","ctrlNori"].forEach(function(c){ $(c).classList.toggle("show", c === id); });
+}
+function updateDots(){
+  var dots = $("dots").children;
+  for (var i = 0; i < 3; i++){
+    dots[i].className = "dot" + (i < idx ? " done" : (i === idx ? " now" : ""));
+  }
+}
+function newOrder(){
+  if (mode !== "hard"){ order = null; $("orderCard").classList.remove("show"); return; }
+  var f = FILLS[Math.floor(Math.random() * FILLS.length)];
+  var s = SHAPES[Math.floor(Math.random() * SHAPES.length)];
+  order = { fill:f, shape:s };
+  $("orderFill").innerHTML = '<svg width="46" height="38" viewBox="0 0 64 54">' + f.svg + "</svg>";
+  $("orderShape").innerHTML = s.icon;
+  $("orderCard").classList.add("show");
+  var bd = $("gaugeBand"), bc = $("gaugeCenter");
+  bd.style.left = ((s.center - s.half) * 100) + "%";
+  bd.style.width = (s.half * 2 * 100) + "%";
+  bc.style.left = (s.center * 100) + "%";
+}
+function setupGaugeBand(){
+  if (mode === "hard" && order) return; /* newOrder で設定済み */
+  var bd = $("gaugeBand"), bc = $("gaugeCenter");
+  bd.style.left = ((NORMAL_BAND.center - NORMAL_BAND.half) * 100) + "%";
+  bd.style.width = (NORMAL_BAND.half * 2 * 100) + "%";
+  bc.style.left = (NORMAL_BAND.center * 100) + "%";
+}
+function goStep(n){
+  step = n;
+  if (n === 1){
+    showCtrl("ctrlFill");
+    setMsg(mode === "hard" ? "おなじ ぐを えらんでね" : "ぐを えらんでね");
+  } else if (n === 2){
+    showCtrl("ctrlPress");
+    $("pressBtns").style.display = "none";
+    $("pressNote").style.display = "";
+    setMsg("おして にぎってね");
+    setupGaugeBand();
+    drawRice();
+  } else if (n === 3){
+    showCtrl("ctrlNori");
+    setMsg("のりを まいてね");
+    resetNori();
+  }
+  pokeHint();
+}
+function startOne(){
+  press = 0; pickedFill = null; holding = false;
+  $("fillPatch").innerHTML = "";
+  $("noriRect").style.display = "none";
+  $("noriRect2").style.display = "none";
+  var btns = $("fillRow").children;
+  for (var i = 0; i < btns.length; i++) btns[i].classList.remove("picked");
+  newOrder();
+  setupGaugeBand();
+  updateDots();
+  drawRice();
+  goStep(1);
+}
+function startSet(){
+  idx = 0; results = []; elapsed = 0;
+  document.querySelectorAll(".plate-slot").forEach(function(s){ s.innerHTML = ""; });
+  $("resultView").classList.remove("show");
+  $("playView").style.display = "";
+  startTime = Date.now();
+  if (timerId) clearInterval(timerId);
+  timerId = setInterval(function(){
+    elapsed = Math.floor((Date.now() - startTime) / 1000);
+    $("timer").textContent = elapsed;
+  }, 500);
+  $("timer").textContent = "0";
+  showBestLine();
+  startOne();
+}
+
+/* ---------- にぎる（長押し） ---------- */
+var rafId = null, lastTs = 0;
+function pressLoop(ts){
+  if (!holding) return;
+  var dt = Math.min(50, ts - lastTs); lastTs = ts;
+  press = Math.min(1, press + dt / 2800);
+  drawRice();
+  if (ts - squishAt > 260){ squishAt = ts; sndSquish(); }
+  if (press >= 1){ endHold(); return; }
+  rafId = requestAnimationFrame(pressLoop);
+}
+function beginHold(e){
+  if (step !== 2) return;
+  ensureAudio();
+  if (e && e.preventDefault) e.preventDefault();
+  if (holding) return;
+  holding = true; lastTs = performance.now();
+  $("pressBtns").style.display = "none";
+  rafId = requestAnimationFrame(pressLoop);
+  pokeHint();
+}
+function endHold(){
+  if (!holding) return;
+  holding = false;
+  if (rafId) cancelAnimationFrame(rafId);
+  pokeHint();
+  if (step !== 2) return;
+  var bd = band();
+  $("btnToNori").style.display = ""; /* 前回の「たりない」表示をリセット */
+  if (press >= bd.center - bd.half && press <= bd.center + bd.half){
+    sndGood(); sparkle();
+    setMsg("いい かたち！");
+    setTimeout(function(){ if (step === 2) goStep(3); }, 650);
+  } else if (press > bd.center + bd.half){
+    /* おしすぎ：ふつうは このまま完成できる。むずかしいも進めるが ぴったり度が下がる */
+    setMsg(mode === "hard" ? "おしすぎたよ" : "ぺたんこに なったよ");
+    $("pressNote").style.display = "none";
+    $("pressBtns").style.display = "flex";
+  } else if (press > 0.04){
+    setMsg("もっと にぎろう");
+    $("pressNote").style.display = "none";
+    $("pressBtns").style.display = "flex";
+    $("btnToNori").style.display = "none"; /* たりない時は進めない */
+  }
+}
+$("riceArea").addEventListener("pointerdown", beginHold);
+window.addEventListener("pointerup", endHold);
+window.addEventListener("pointercancel", endHold);
+$("btnRetry").addEventListener("click", function(){
+  ensureAudio(); press = 0; drawRice();
+  $("btnToNori").style.display = "";
+  goStep(2); setMsg("もういちど にぎってね");
+});
+$("btnToNori").addEventListener("click", function(){
+  ensureAudio(); sndPick(); goStep(3);
+});
+
+/* ---------- のりを まく（ドラッグ／タップ） ---------- */
+var noriDrag = null;
+function resetNori(){
+  var n = $("noriPiece");
+  n.style.transform = ""; n.style.opacity = ""; noriDrag = null;
+}
+$("noriPiece").addEventListener("pointerdown", function(e){
+  ensureAudio();
+  var n = $("noriPiece");
+  var r = n.getBoundingClientRect();
+  noriDrag = { x:e.clientX, y:e.clientY, dx:0, dy:0 };
+  n.setPointerCapture && n.setPointerCapture(e.pointerId);
+  e.preventDefault();
+  pokeHint();
+});
+$("noriPiece").addEventListener("pointermove", function(e){
+  if (!noriDrag) return;
+  noriDrag.dx = e.clientX - noriDrag.x;
+  noriDrag.dy = e.clientY - noriDrag.y;
+  $("noriPiece").style.transform = "translate(" + noriDrag.dx + "px," + noriDrag.dy + "px)";
+});
+$("noriPiece").addEventListener("pointerup", function(e){
+  if (!noriDrag) return;
+  var moved = Math.hypot(noriDrag.dx, noriDrag.dy);
+  var rice = $("riceArea").getBoundingClientRect();
+  var overRice = e.clientX >= rice.left - 20 && e.clientX <= rice.right + 20 &&
+                 e.clientY >= rice.top - 20 && e.clientY <= rice.bottom + 30;
+  var drag = noriDrag; noriDrag = null;
+  if (moved < 12 || overRice){ wrapNori(); }
+  else { $("noriPiece").style.transform = ""; }
+});
+function wrapNori(){
+  if (step !== 3) return;
+  $("noriRect").style.display = "";
+  $("noriRect2").style.display = "";
+  $("noriPiece").style.opacity = "0";
+  sndWrap(); sparkle();
+  setMsg("できた！");
+  pokeHint();
+  var rec = {
+    fillOk: mode === "hard" ? (order && pickedFill && pickedFill.id === order.fill.id) : true,
+    closeness: closeness(press),
+    press: press,
+    fill: pickedFill
+  };
+  results.push(rec);
+  setTimeout(function(){
+    addToPlate(rec);
+    idx++;
+    if (idx >= 3){ finishSet(); } else { startOne(); }
+  }, 800);
+}
+function miniOnigiri(rec){
+  var d = shapePath(rec.press);
+  var fill = rec.fill ? '<g transform="translate(-19,-34) scale(0.6)">' + fillPatchSVG(rec.fill) + "</g>" : "";
+  return '<svg width="62" height="54" viewBox="-120 -120 240 240">' +
+    '<defs><clipPath id="pc' + idx + '"><path d="' + d + '"/></clipPath></defs>' +
+    '<path d="' + d + '" fill="#fffdf6" stroke="#e3d5bd" stroke-width="6"/>' +
+    '<g clip-path="url(#pc' + idx + ')"><rect x="-120" y="26" width="240" height="100" fill="#22392e"/></g>' +
+    fill + "</svg>";
+}
+function addToPlate(rec){
+  var slot = document.querySelector('.plate-slot[data-slot="' + idx + '"]');
+  if (slot) slot.innerHTML = miniOnigiri(rec);
+  updateDotsDone();
+}
+function updateDotsDone(){
+  var dots = $("dots").children;
+  for (var i = 0; i < 3; i++){
+    dots[i].className = "dot" + (i <= idx ? " done" : (i === idx + 1 ? " now" : ""));
+  }
+}
+
+/* ---------- けっか ---------- */
+function starCount(){
+  var avg = results.reduce(function(a,r){ return a + r.closeness; }, 0) / Math.max(1, results.length);
+  if (mode === "hard"){
+    var okCount = results.filter(function(r){ return r.fillOk; }).length;
+    if (okCount === 3 && avg >= 0.80 && elapsed <= 120) return 3;
+    if (okCount >= 2 && avg >= 0.50 && elapsed <= 240) return 2;
+    return 1;
+  }
+  if (avg >= 0.60) return 3;
+  if (avg >= 0.30) return 2;
+  return 1;
+}
+function finishSet(){
+  if (timerId) clearInterval(timerId);
+  elapsed = Math.floor((Date.now() - startTime) / 1000);
+  var st = starCount();
+  var html = "";
+  for (var i = 0; i < 3; i++) html += '<span class="' + (i < st ? "" : "off") + '">★</span>';
+  $("stars").innerHTML = html;
+  $("resultSub").textContent = elapsed + " びょうで できたよ";
+  var prev = loadBest(mode);
+  var isNew = !prev || st > prev.stars || (st === prev.stars && elapsed < prev.time);
+  if (isNew) saveBest(mode, { stars:st, time:elapsed });
+  var best = loadBest(mode);
+  $("resultBest").textContent = best ? ("ベスト ★" + best.stars + " ・ " + best.time + " びょう") : "";
+  $("playView").style.display = "none";
+  $("resultView").classList.add("show");
+  setMsg("ぜんぶ できた！");
+  sndFanfare();
+  confetti();
+  showBestLine();
+  pokeHint();
+}
+function showBestLine(){
+  var best = loadBest(mode);
+  $("bestLine").textContent = best ? ("ベスト ★" + best.stars) : "";
+}
+$("btnAgain").addEventListener("click", function(){ ensureAudio(); sndPick(); startSet(); });
+
+/* ---------- モード ---------- */
+function setMode(m){
+  mode = m;
+  $("btnNormal").classList.toggle("on", m === "normal");
+  $("btnHard").classList.toggle("on", m === "hard");
+  startSet();
+}
+$("btnNormal").addEventListener("click", function(){ ensureAudio(); setMode("normal"); });
+$("btnHard").addEventListener("click", function(){ ensureAudio(); setMode("hard"); });
+
+/* ---------- えんしゅつ ---------- */
+function sparkle(){
+  if (reducedMotion) return;
+  var box = $("confettiBox");
+  for (var i = 0; i < 5; i++){
+    var s = document.createElement("span");
+    s.className = "sparkle"; s.textContent = "★";
+    s.style.left = (38 + Math.random() * 24) + "%";
+    s.style.top = (30 + Math.random() * 20) + "%";
+    box.appendChild(s);
+    (function(el){ setTimeout(function(){ el.remove(); }, 750); })(s);
+  }
+}
+function confetti(){
+  if (reducedMotion) return;
+  var box = $("confettiBox");
+  var colors = ["#d9534f","#f2b234","#7fb069","#f08a4b","#5b8e7d"];
+  for (var i = 0; i < 26; i++){
+    var c = document.createElement("span");
+    c.className = "confetti";
+    c.style.left = (Math.random() * 96) + "%";
+    c.style.background = colors[i % colors.length];
+    c.style.animationDuration = (1.1 + Math.random() * 0.9) + "s";
+    c.style.animationDelay = (Math.random() * 0.35) + "s";
+    box.appendChild(c);
+    (function(el){ setTimeout(function(){ el.remove(); }, 2600); })(c);
+  }
+}
+
+/* ---------- ヒント（約7秒 無操作で 次にすることが金色に光る） ---------- */
+var hintTimer = null;
+function clearHints(){
+  document.querySelectorAll(".hinting").forEach(function(el){ el.classList.remove("hinting"); });
+}
+function pokeHint(){
+  clearHints();
+  if (hintTimer) clearTimeout(hintTimer);
+  hintTimer = setTimeout(function(){
+    if ($("resultView").classList.contains("show")){ $("btnAgain").classList.add("hinting"); return; }
+    if (step === 1){
+      var target = null;
+      if (mode === "hard" && order){
+        var btns = $("fillRow").children;
+        for (var i = 0; i < btns.length; i++) if (btns[i].dataset.fillId === order.fill.id) target = btns[i];
+      }
+      (target || $("fillRow").firstElementChild) && (target || $("fillRow").firstElementChild).classList.add("hinting");
+    } else if (step === 2){
+      if ($("pressBtns").style.display === "flex" && $("btnToNori").style.display !== "none") $("btnToNori").classList.add("hinting");
+      else $("riceArea").classList.add("hinting");
+    } else if (step === 3){
+      $("noriPiece").classList.add("hinting");
+    }
+  }, 7000);
+}
+["pointerdown","keydown"].forEach(function(ev){
+  window.addEventListener(ev, function(){ pokeHint(); }, { passive:true });
+});
+
+/* ---------- かいし ---------- */
+buildFillRow();
+startSet();
+</script>
+</body>
+</html>

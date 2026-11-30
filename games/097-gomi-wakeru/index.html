@@ -1,0 +1,642 @@
+<!doctype html>
+<html lang="ja">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+    <meta name="color-scheme" content="light dark" />
+    <link rel="icon" href="data:," />
+    <title>ゴミを わける</title>
+    <style>
+      :root{
+        --bg:#e9f2e4;
+        --panel:#ffffff;
+        --ink:#243324;
+        --ink-soft:#5a6b57;
+        --line:#c9d8c2;
+        --accent:#3e8e4f;
+        --accent-ink:#ffffff;
+        --gold:#f5b921;
+        --bin-moeru:#d84b35;
+        --bin-shigen:#2f7fc1;
+        --bin-pura:#e9a820;
+        --stage:#f7faf3;
+        --shadow:0 4px 14px rgba(36,51,36,.14);
+      }
+      @media (prefers-color-scheme: dark){
+        :root{
+          --bg:#141d15;
+          --panel:#1f2a20;
+          --ink:#e6efe2;
+          --ink-soft:#a9bda4;
+          --line:#3a4a38;
+          --accent:#57ab6b;
+          --stage:#1a261b;
+          --shadow:0 4px 14px rgba(0,0,0,.45);
+        }
+      }
+      *{ box-sizing:border-box; }
+      html,body{ margin:0; padding:0; }
+      body{
+        background:var(--bg);
+        color:var(--ink);
+        font-family:"Hiragino Maru Gothic ProN","Hiragino Sans","Yu Gothic UI","Yu Gothic",sans-serif;
+        -webkit-tap-highlight-color:transparent;
+      }
+      button{ font-family:inherit; cursor:pointer; min-height:2.75rem; }
+      .app{ max-width:540px; margin:0 auto; padding:10px 12px 20px; position:relative; }
+
+      /* ===== うえのエリア（高さ固定：中身が増減しても盤面は動かない） ===== */
+      .top{
+        height:104px;
+        background:var(--panel);
+        border:2px solid var(--line);
+        border-radius:18px;
+        padding:8px 14px;
+        display:flex; flex-direction:column; justify-content:space-between;
+        box-shadow:var(--shadow);
+      }
+      .top-row{ display:flex; align-items:center; justify-content:space-between; gap:8px; }
+      .dots{ display:flex; gap:5px; flex-wrap:nowrap; min-height:16px; align-items:center; }
+      .dot{ width:14px; height:14px; border-radius:50%; border:2px solid var(--accent); background:transparent; flex:none; }
+      .dot.done{ background:var(--accent); }
+      .clock{ font-size:30px; font-weight:800; line-height:1; font-variant-numeric:tabular-nums; white-space:nowrap; }
+      .clock small{ font-size:15px; font-weight:700; color:var(--ink-soft); }
+      .msg{ font-size:19px; font-weight:700; min-height:26px; line-height:26px; text-align:center; color:var(--ink); white-space:nowrap; overflow:hidden; text-overflow:ellipsis; }
+      .best-line{ font-size:13px; color:var(--ink-soft); text-align:center; min-height:18px; line-height:18px; }
+
+      /* ===== 盤面 ===== */
+      .stage{
+        margin-top:12px;
+        background:var(--stage);
+        border:2px solid var(--line);
+        border-radius:20px;
+        min-height:308px;
+        display:flex; flex-direction:column; align-items:center; justify-content:center;
+        padding:14px 10px 10px;
+        position:relative;
+        overflow:hidden;
+      }
+      .item-btn{
+        background:none; border:none; padding:6px; min-height:0;
+        display:flex; flex-direction:column; align-items:center; gap:2px;
+      }
+      .item-btn svg{ width:172px; height:172px; display:block; filter:drop-shadow(0 6px 6px rgba(36,51,36,.18)); }
+      .item-name{ font-size:22px; font-weight:800; letter-spacing:.04em; }
+      .item-btn.pop{ animation:popback .55s ease; }
+      .item-btn.enter{ animation:enter .3s ease; }
+      @keyframes popback{
+        0%{ transform:translateY(0) scale(1); }
+        30%{ transform:translateY(16px) scale(.92) rotate(-3deg); }
+        55%{ transform:translateY(-10px) scale(1.04) rotate(2deg); }
+        100%{ transform:translateY(0) scale(1); }
+      }
+      @keyframes enter{ from{ transform:translateY(14px); opacity:0; } to{ transform:translateY(0); opacity:1; } }
+      .stage-hint{ font-size:14px; color:var(--ink-soft); min-height:20px; text-align:center; }
+
+      /* わけたゴミの山（痕跡） */
+      .pile{
+        margin-top:10px; min-height:46px;
+        background:var(--panel); border:2px dashed var(--line); border-radius:14px;
+        display:flex; align-items:center; gap:2px; padding:4px 8px; flex-wrap:wrap;
+      }
+      .pile .mini{ width:34px; height:34px; flex:none; }
+      .pile .mini svg{ width:34px; height:34px; display:block; }
+      .pile:empty::after{ content:"わけた ごみが ここに たまるよ"; font-size:13px; color:var(--ink-soft); }
+
+      /* ===== ゴミ箱 ===== */
+      .bins{ display:flex; gap:10px; margin-top:12px; }
+      .bin{
+        flex:1; border:none; border-radius:18px; padding:10px 4px 8px;
+        color:#fff; position:relative; box-shadow:var(--shadow);
+        display:flex; flex-direction:column; align-items:center; gap:2px;
+        transition:transform .12s ease, box-shadow .2s ease;
+      }
+      .bin:active{ transform:scale(.96); }
+      .bin.moeru{ background:var(--bin-moeru); }
+      .bin.shigen{ background:var(--bin-shigen); }
+      .bin.pura{ background:var(--bin-pura); }
+      .bin svg{ width:52px; height:52px; display:block; }
+      .bin .bin-name{ font-size:17px; font-weight:800; line-height:1.15; }
+      .bin .bin-count{ font-size:26px; font-weight:800; line-height:1; background:rgba(255,255,255,.28); border-radius:999px; min-width:44px; padding:2px 8px; }
+      .bin.assist{ box-shadow:0 0 0 4px rgba(255,255,255,.85), 0 0 22px 6px rgba(255,255,255,.75), var(--shadow); animation:softpulse 1s ease infinite; }
+      .bin.hint{ box-shadow:0 0 0 5px var(--gold), 0 0 26px 8px rgba(245,185,33,.8), var(--shadow); animation:softpulse .8s ease infinite; }
+      .bin.squash{ animation:squash .35s ease; }
+      @keyframes softpulse{ 0%,100%{ transform:scale(1); } 50%{ transform:scale(1.045); } }
+      @keyframes squash{ 0%{ transform:scale(1,1); } 35%{ transform:scale(1.07,.88); } 100%{ transform:scale(1,1); } }
+
+      /* ===== スタート／結果カード ===== */
+      .card{
+        margin-top:12px; background:var(--panel); border:2px solid var(--line);
+        border-radius:20px; padding:18px 16px; box-shadow:var(--shadow); text-align:center;
+      }
+      .card h1{ font-size:30px; margin:2px 0 6px; letter-spacing:.03em; }
+      .card p{ margin:6px 0; font-size:16px; line-height:1.6; }
+      .mode-row{ display:flex; gap:10px; margin-top:12px; }
+      .mode-btn{
+        flex:1; border:3px solid var(--accent); background:var(--panel); color:var(--ink);
+        border-radius:16px; padding:12px 6px; font-size:21px; font-weight:800;
+        display:flex; flex-direction:column; gap:2px; align-items:center;
+      }
+      .mode-btn small{ font-size:13px; font-weight:600; color:var(--ink-soft); }
+      .mode-btn.main{ background:var(--accent); color:var(--accent-ink); }
+      .mode-btn.main small{ color:rgba(255,255,255,.85); }
+      .stars{ font-size:44px; letter-spacing:.12em; color:var(--gold); min-height:52px; line-height:52px; text-shadow:0 2px 0 rgba(0,0,0,.12); }
+      .stars .off{ color:var(--line); text-shadow:none; }
+      .result-nums{ font-size:19px; font-weight:700; }
+      .hidden{ display:none !important; }
+
+      /* ===== 保護者向け ===== */
+      .for-parents{
+        margin-top:16px; background:var(--panel); border:2px solid var(--line);
+        border-radius:16px; padding:14px 16px; font-size:14px; line-height:1.8; color:var(--ink);
+      }
+      .for-parents h2{ font-size:16px; margin:0 0 6px; }
+      .for-parents p{ margin:6px 0; }
+
+      #fx{ position:fixed; inset:0; pointer-events:none; z-index:50; overflow:hidden; }
+      .fly{ position:absolute; will-change:transform,opacity; }
+      .confetti{ position:absolute; width:10px; height:14px; border-radius:2px; will-change:transform,opacity; }
+
+      @media (prefers-reduced-motion: reduce){
+        .item-btn.pop,.item-btn.enter,.bin.squash,.bin.assist,.bin.hint{ animation:none; }
+      }
+    </style>
+  </head>
+  <body>
+    <div class="app" id="app">
+      <!-- うえのエリア：高さ固定。称賛や案内はここに出し、盤面には重ねない -->
+      <div class="top">
+        <div class="top-row">
+          <div class="dots" id="dots" aria-hidden="true"></div>
+          <div class="clock"><span id="clock">0</span><small> びょう</small></div>
+        </div>
+        <div class="msg" id="msg">ごみを わけよう！</div>
+        <div class="best-line" id="bestLine"></div>
+      </div>
+
+      <!-- スタートカード -->
+      <div class="card" id="startCard">
+        <h1>ごみを わける</h1>
+        <p>ごみが ひとつずつ でてくるよ。<br />ただしい ごみばこを おして いれよう。</p>
+        <p>いろでは なく「なにで できているか」で わけるのが たいせつ！</p>
+        <div class="mode-row">
+          <button class="mode-btn main" id="btnNormal" type="button">ふつう<small>8こ・おたすけつき</small></button>
+          <button class="mode-btn" id="btnHard" type="button">むずかしい<small>10こ・まぎらわしい ごみつき</small></button>
+        </div>
+      </div>
+
+      <!-- 盤面 -->
+      <div id="playArea" class="hidden">
+        <div class="stage" id="stage">
+          <button class="item-btn" id="itemBtn" type="button" aria-label="いまの ごみ">
+            <span id="itemArt"></span>
+            <span class="item-name" id="itemName"></span>
+          </button>
+          <div class="stage-hint" id="stageHint">ごみを おすと おたすけが でるよ</div>
+        </div>
+
+        <div class="pile" id="pile" aria-hidden="true"></div>
+
+        <div class="bins">
+          <button class="bin moeru" id="bin-moeru" type="button" data-bin="moeru">
+            <svg viewBox="0 0 100 100" aria-hidden="true"><path d="M50 6 C56 22 74 30 74 56 a24 24 0 1 1 -48 0 C26 34 42 26 50 6 Z" fill="#ffd23e"/><path d="M50 34 C54 44 64 48 64 62 a14 14 0 1 1 -28 0 C36 48 45 44 50 34 Z" fill="#ff7a1a"/></svg>
+            <span class="bin-name">もえる<br />ごみ</span>
+            <span class="bin-count" id="count-moeru">0</span>
+          </button>
+          <button class="bin shigen" id="bin-shigen" type="button" data-bin="shigen">
+            <svg viewBox="0 0 100 100" aria-hidden="true"><path d="M50 12 L74 40 L60 40 L60 62 a6 6 0 0 1 -6 6 L34 68 a8 8 0 0 1 -8 -8 L26 34 a8 8 0 0 1 8 -8 L44 26 Z" fill="none"/><path d="M63 20 a26 26 0 0 1 12 22" fill="none" stroke="#bfe6ff" stroke-width="8" stroke-linecap="round"/><path d="M78 30 l1 15 -14 -4 z" fill="#bfe6ff"/><path d="M76 62 a26 26 0 0 1 -20 12" fill="none" stroke="#bfe6ff" stroke-width="8" stroke-linecap="round"/><path d="M69 84 l-14 -3 8 -12 z" fill="#bfe6ff"/><path d="M30 76 a26 26 0 0 1 -8 -24" fill="none" stroke="#bfe6ff" stroke-width="8" stroke-linecap="round"/><path d="M14 62 l13 -7 3 14 z" fill="#bfe6ff"/></svg>
+            <span class="bin-name">しげん<br />ごみ</span>
+            <span class="bin-count" id="count-shigen">0</span>
+          </button>
+          <button class="bin pura" id="bin-pura" type="button" data-bin="pura">
+            <svg viewBox="0 0 100 100" aria-hidden="true"><path d="M50 14 L86 78 a6 6 0 0 1 -5 9 L19 87 a6 6 0 0 1 -5 -9 Z" fill="none" stroke="#fff3c4" stroke-width="7" stroke-linejoin="round"/><path d="M38 62 q12 -14 24 0 q-12 8 -24 0 Z" fill="#fff3c4"/><circle cx="50" cy="52" r="4.5" fill="#fff3c4"/></svg>
+            <span class="bin-name">ぷらす<br />ちっく</span>
+            <span class="bin-count" id="count-pura">0</span>
+          </button>
+        </div>
+      </div>
+
+      <!-- 結果カード -->
+      <div class="card hidden" id="resultCard">
+        <div class="stars" id="resultStars"></div>
+        <p class="result-nums" id="resultNums"></p>
+        <p id="resultBest"></p>
+        <div class="mode-row">
+          <button class="mode-btn main" id="btnAgain" type="button">もういちど</button>
+          <button class="mode-btn" id="btnBack" type="button">もどる</button>
+        </div>
+      </div>
+
+      <!-- 保護者の方へ（教育的観点） -->
+      <section class="for-parents">
+        <h2>保護者の方へ（教育的観点）</h2>
+        <p>このゲームの学びの核は、「見た目の色や形」ではなく「何でできているか・何のためのものか（材質・目的）」で分けることです。赤いお菓子の袋はプラスチック、茶色い段ボールは資源ゴミ、といった具合に、見た目に惑わされず材質で判断する力を育てます。</p>
+        <p>「むずかしい」では、ペットボトルのラベルとキャップはプラスチック（本体は資源ゴミ）、汚れた紙はリサイクルできないので燃えるゴミ、といった実生活の紛らわしい例も扱います。ただし実際の分別ルールは自治体によって異なります。お住まいの地域のルールと違う場合は、ぜひ「うちの町ではどうかな？」とお子さんと一緒に確認してみてください。それ自体が良い学びになります。</p>
+        <p>間違えてもゴミが跳ね返ってくるだけで罰はありません。「なぜその箱だと思ったの？」と理由を聞いてあげると、分類の考え方が深まります。</p>
+      </section>
+    </div>
+
+    <div id="fx"></div>
+
+    <script>
+      'use strict';
+      /* =========================================================
+         ゴミを わける（97個目）
+         遊びの中心は「判断」：ゴミを1つずつ見て、材質・目的で
+         3つの箱から正しいものを選ぶ。連打・手順タップにはしない。
+
+         星ランク基準（両モード共通の考え方：タイム＋ミス）
+         - ふつう（8個・補助つき）
+             星3：ミス0 かつ 60秒以内
+             星2：ミス2以下 かつ 120秒以内
+             星1：それ以外
+         - むずかしい（10個・補助なし・紛らわしいゴミ入り）
+             星3：ミス1以下 かつ 75秒以内
+             星2：ミス3以下 かつ 150秒以内
+             星1：それ以外
+         ベスト保存キー：gomi-wakeru-best-v1-normal / -hard
+         （localStorage不可の環境ではセッション内ベストにフォールバック）
+         ========================================================= */
+
+      var REDUCED = window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+
+      /* ---------- 音（Web Audio・タップ起点で初期化） ---------- */
+      var actx = null;
+      function ensureAudio(){
+        if(!actx){
+          try{ actx = new (window.AudioContext || window.webkitAudioContext)(); }catch(e){ actx = null; }
+        }
+        if(actx && actx.state === 'suspended'){ actx.resume(); }
+      }
+      function tone(freq, dur, type, vol, delay, slideTo){
+        if(!actx) return;
+        var t = actx.currentTime + (delay || 0);
+        var o = actx.createOscillator(), g = actx.createGain();
+        o.type = type || 'sine';
+        o.frequency.setValueAtTime(freq, t);
+        if(slideTo){ o.frequency.exponentialRampToValueAtTime(slideTo, t + dur); }
+        g.gain.setValueAtTime(0.0001, t);
+        g.gain.exponentialRampToValueAtTime(vol || 0.18, t + 0.02);
+        g.gain.exponentialRampToValueAtTime(0.0001, t + dur);
+        o.connect(g); g.connect(actx.destination);
+        o.start(t); o.stop(t + dur + 0.05);
+      }
+      function sndTap(){ tone(520, 0.08, 'sine', 0.10); }
+      function sndGood(){ tone(659, 0.12, 'sine', 0.18); tone(880, 0.18, 'sine', 0.18, 0.09); }
+      function sndBad(){ tone(220, 0.22, 'triangle', 0.16, 0, 130); }
+      function sndFanfare(){ [523,659,784,1047].forEach(function(f,i){ tone(f, 0.22, 'sine', 0.16, i*0.11); }); }
+
+      /* ---------- ゴミの絵（インラインSVG・材質が形で伝わるように描く） ---------- */
+      function svgWrap(inner){ return '<svg viewBox="0 0 100 100" aria-hidden="true">' + inner + '</svg>'; }
+      var ART = {
+        banana: svgWrap('<path d="M20 26 q6 34 34 48 q16 8 30 4 q-4 10 -16 12 q-30 4 -48 -22 q-12 -18 -10 -38 q2 -8 10 -4 Z" fill="#f7cf3f" stroke="#d9a91f" stroke-width="3"/><path d="M24 34 q8 26 28 40" fill="none" stroke="#d9a91f" stroke-width="3"/><rect x="14" y="14" width="10" height="12" rx="3" fill="#7a5a26"/>'),
+        tissue: svgWrap('<path d="M30 62 q-6 -22 10 -30 q4 -14 18 -12 q14 -6 20 8 q14 4 10 20 q6 14 -8 20 q-24 10 -50 -6 Z" fill="#ffffff" stroke="#c9cfd4" stroke-width="3"/><path d="M50 34 q-2 -14 8 -20 M58 40 q6 -10 16 -12" fill="none" stroke="#c9cfd4" stroke-width="3" stroke-linecap="round"/>'),
+        branch: svgWrap('<path d="M14 84 q30 -8 44 -30 q10 -16 26 -26" fill="none" stroke="#8a5a2b" stroke-width="9" stroke-linecap="round"/><path d="M44 62 q-12 2 -18 -8 M62 44 q-2 -12 6 -18" fill="none" stroke="#8a5a2b" stroke-width="6" stroke-linecap="round"/><path d="M24 50 q-10 -12 2 -20 q12 8 4 20 q-3 3 -6 0 Z" fill="#57a047"/><path d="M70 22 q-4 -14 10 -16 q6 12 -4 18 q-4 1 -6 -2 Z" fill="#6cb85a"/>'),
+        applecore: svgWrap('<path d="M50 30 q-16 -10 -22 4 q-4 10 4 16 q-6 8 0 16 q6 10 18 6 q12 4 18 -6 q6 -8 0 -16 q8 -6 4 -16 q-6 -14 -22 -4 Z" fill="#fdf6ec" stroke="#d84b35" stroke-width="4"/><path d="M50 30 q0 -10 6 -14" fill="none" stroke="#7a5a26" stroke-width="4" stroke-linecap="round"/><ellipse cx="44" cy="52" rx="3" ry="5" fill="#5a3a1a"/><ellipse cx="57" cy="52" rx="3" ry="5" fill="#5a3a1a"/><path d="M56 16 q12 -6 16 4 q-10 6 -16 -4 Z" fill="#57a047"/>'),
+        waribashi: svgWrap('<rect x="30" y="14" width="9" height="72" rx="4" transform="rotate(8 34 50)" fill="#e8c98f" stroke="#c49a54" stroke-width="2.5"/><rect x="58" y="14" width="9" height="72" rx="4" transform="rotate(-6 62 50)" fill="#e8c98f" stroke="#c49a54" stroke-width="2.5"/><rect x="24" y="10" width="50" height="14" rx="4" transform="rotate(1 49 17)" fill="#d84b35"/>'),
+        petbottle: svgWrap('<path d="M42 22 h16 v8 q10 6 10 18 v34 a8 8 0 0 1 -8 8 h-20 a8 8 0 0 1 -8 -8 v-34 q0 -12 10 -18 Z" fill="#bfe3f7" stroke="#5ea9d6" stroke-width="3"/><rect x="40" y="10" width="20" height="12" rx="3" fill="#2f7fc1"/><path d="M32 56 h36 M32 66 h36" stroke="#5ea9d6" stroke-width="3"/><rect x="32" y="38" width="36" height="12" fill="#7cc24f"/><path d="M40 34 q-4 20 0 44" stroke="#ffffff" stroke-width="4" fill="none" opacity=".7"/>'),
+        can: svgWrap('<rect x="30" y="18" width="40" height="64" rx="8" fill="#cfd6da" stroke="#8d979e" stroke-width="3"/><rect x="30" y="30" width="40" height="10" fill="#e2574c"/><rect x="30" y="58" width="40" height="10" fill="#e2574c"/><ellipse cx="50" cy="20" rx="16" ry="5" fill="#e8edef" stroke="#8d979e" stroke-width="2.5"/><rect x="44" y="17" width="12" height="5" rx="2.5" fill="#aeb8be"/>'),
+        glassbottle: svgWrap('<path d="M43 12 h14 v16 q12 8 12 24 v30 a8 8 0 0 1 -8 8 h-22 a8 8 0 0 1 -8 -8 v-30 q0 -16 12 -24 Z" fill="#3f9e63" stroke="#2c7247" stroke-width="3"/><rect x="41" y="6" width="18" height="9" rx="2" fill="#c8a13a"/><path d="M40 44 q-4 18 0 36" stroke="#bff0d2" stroke-width="5" fill="none" opacity=".8"/><rect x="33" y="58" width="34" height="16" rx="2" fill="#fdf6ec"/>'),
+        cardboard: svgWrap('<path d="M22 38 h56 v44 a4 4 0 0 1 -4 4 h-48 a4 4 0 0 1 -4 -4 Z" fill="#c68b4e" stroke="#9c6a33" stroke-width="3"/><path d="M22 38 l-8 -14 h24 l6 14 Z" fill="#d99e5f" stroke="#9c6a33" stroke-width="3"/><path d="M78 38 l8 -14 h-24 l-6 14 Z" fill="#d99e5f" stroke="#9c6a33" stroke-width="3"/><path d="M50 38 v48" stroke="#9c6a33" stroke-width="3"/>'),
+        snackbag: svgWrap('<path d="M28 16 h44 l4 8 -4 6 4 6 -4 6 4 48 a6 6 0 0 1 -6 6 h-40 a6 6 0 0 1 -6 -6 l4 -48 -4 -6 4 -6 -4 -6 Z" fill="#e2574c" stroke="#b23a30" stroke-width="3"/><ellipse cx="50" cy="58" rx="16" ry="13" fill="#ffd23e"/><path d="M38 30 h24" stroke="#ffffff" stroke-width="4" opacity=".6"/>'),
+        tray: svgWrap('<path d="M16 40 h68 l-8 34 a8 8 0 0 1 -8 6 h-36 a8 8 0 0 1 -8 -6 Z" fill="#f4f4f0" stroke="#c9c9c2" stroke-width="3"/><path d="M16 40 h68 v8 h-68 Z" fill="#e8e8e2" stroke="#c9c9c2" stroke-width="2.5"/><ellipse cx="38" cy="62" rx="9" ry="7" fill="#e2574c"/><ellipse cx="56" cy="64" rx="9" ry="7" fill="#e8843a"/><ellipse cx="47" cy="54" rx="8" ry="6" fill="#57a047"/><path d="M22 44 q26 -8 56 0" stroke="#ffffff" stroke-width="4" fill="none" opacity=".65"/>'),
+        toothbrush: svgWrap('<rect x="44" y="30" width="11" height="58" rx="5" transform="rotate(14 50 59)" fill="#39a0c9" stroke="#2b7ea3" stroke-width="2.5"/><g transform="rotate(14 50 24)"><rect x="41" y="12" width="17" height="16" rx="3" fill="#fdfdfd" stroke="#c9cfd4" stroke-width="2.5"/><path d="M45 12 v-5 M50 12 v-6 M55 12 v-5" stroke="#39a0c9" stroke-width="3" stroke-linecap="round"/></g>'),
+        straw: svgWrap('<path d="M34 88 L56 34 q2 -6 10 -6 h12" fill="none" stroke="#e2574c" stroke-width="10" stroke-linecap="round"/><path d="M40 70 l8 4 M47 54 l8 4 M54 38 l7 3" stroke="#ffffff" stroke-width="4"/>'),
+        label: svgWrap('<path d="M18 34 q16 -8 32 0 q16 8 32 0 v30 q-16 8 -32 0 q-16 -8 -32 0 Z" fill="#7cc24f" stroke="#57a047" stroke-width="3"/><path d="M26 38 v22 M38 35 v26 M50 34 v28 M62 35 v26 M74 38 v22" stroke="#57a047" stroke-width="2.5"/><path d="M18 34 q-4 14 0 30 M82 34 q4 14 0 30" fill="none" stroke="#57a047" stroke-width="3"/>'),
+        cap: svgWrap('<path d="M28 38 h44 v26 a10 10 0 0 1 -10 10 h-24 a10 10 0 0 1 -10 -10 Z" fill="#2f7fc1" stroke="#22608f" stroke-width="3"/><path d="M34 40 v28 M42 40 v31 M50 40 v32 M58 40 v31 M66 40 v28" stroke="#22608f" stroke-width="3"/><ellipse cx="50" cy="38" rx="22" ry="6" fill="#5ea9d6"/>'),
+        dirtypaper: svgWrap('<path d="M28 70 q-10 -26 6 -38 q2 -14 18 -14 q14 -6 22 8 q14 6 8 22 q8 16 -6 24 q-24 12 -48 -2 Z" fill="#efe7d8" stroke="#c4b393" stroke-width="3"/><circle cx="40" cy="44" r="7" fill="#b98d4f" opacity=".65"/><circle cx="62" cy="60" r="9" fill="#8a6a3a" opacity=".5"/><circle cx="58" cy="34" r="5" fill="#b98d4f" opacity=".55"/><path d="M34 56 q10 -6 20 0 M44 72 q8 -4 16 0" stroke="#c9b48c" stroke-width="3" fill="none"/>')
+      };
+
+      /* ---------- ゴミの定義（bin: moeru=もえる / shigen=しげん / pura=ぷらすちっく） ---------- */
+      /* 分類は見た目の色ではなく材質・目的で決まる */
+      var ITEMS = [
+        { id:'banana',     name:'ばななのかわ',     bin:'moeru' },
+        { id:'tissue',     name:'てぃっしゅ',       bin:'moeru' },
+        { id:'branch',     name:'きのえだ',         bin:'moeru' },
+        { id:'applecore',  name:'りんごのしん',     bin:'moeru' },
+        { id:'waribashi',  name:'わりばし',         bin:'moeru' },
+        { id:'petbottle',  name:'ぺっとぼとる',     bin:'shigen' },
+        { id:'can',        name:'あきかん',         bin:'shigen' },
+        { id:'glassbottle',name:'あきびん',         bin:'shigen' },
+        { id:'cardboard',  name:'だんぼーる',       bin:'shigen' },
+        { id:'snackbag',   name:'おかしのふくろ',   bin:'pura' },
+        { id:'tray',       name:'しょくひんとれー', bin:'pura' },
+        { id:'toothbrush', name:'はぶらし',         bin:'pura' },
+        { id:'straw',      name:'すとろー',         bin:'pura' }
+      ];
+      /* むずかしい専用：紛らわしいゴミ（入口層には出さない）
+         - ラベルとキャップはプラスチック、本体（ペットボトル）は資源
+         - 汚れた紙はリサイクルできないので、もえるゴミ */
+      var HARD_ONLY = [
+        { id:'label',      name:'ぼとるの らべる',   bin:'pura',  hard:true },
+        { id:'cap',        name:'ぼとるの きゃっぷ', bin:'pura',  hard:true },
+        { id:'dirtypaper', name:'よごれた かみ',     bin:'moeru', hard:true }
+      ];
+      var SET_SIZE = { normal: 8, hard: 10 };
+
+      /* ---------- 状態 ---------- */
+      var mode = 'normal';
+      var queue = [], idx = 0, misses = 0, sortedCount = 0;
+      var counts = { moeru:0, shigen:0, pura:0 };
+      var startAt = 0, timerId = null, elapsed = 0;
+      var busy = false, playing = false;
+      var idleTimer = null, hintOn = false;
+
+      var $ = function(id){ return document.getElementById(id); };
+      var els = {
+        dots: $('dots'), clock: $('clock'), msg: $('msg'), bestLine: $('bestLine'),
+        startCard: $('startCard'), playArea: $('playArea'), resultCard: $('resultCard'),
+        itemBtn: $('itemBtn'), itemArt: $('itemArt'), itemName: $('itemName'),
+        stageHint: $('stageHint'), pile: $('pile'), fx: $('fx'),
+        resultStars: $('resultStars'), resultNums: $('resultNums'), resultBest: $('resultBest')
+      };
+      var binEls = { moeru: $('bin-moeru'), shigen: $('bin-shigen'), pura: $('bin-pura') };
+      var countEls = { moeru: $('count-moeru'), shigen: $('count-shigen'), pura: $('count-pura') };
+
+      function shuffle(a){
+        for(var i = a.length - 1; i > 0; i--){
+          var j = Math.floor(Math.random() * (i + 1));
+          var t = a[i]; a[i] = a[j]; a[j] = t;
+        }
+        return a;
+      }
+      function buildQueue(m){
+        var pool = ITEMS.slice();
+        if(m === 'hard'){ pool = pool.concat(HARD_ONLY); }
+        shuffle(pool);
+        var picked = pool.slice(0, SET_SIZE[m]);
+        /* むずかしいは紛らわしいゴミを必ず含める */
+        if(m === 'hard'){
+          HARD_ONLY.forEach(function(h){
+            if(picked.indexOf(h) === -1){ picked[picked.length - 1] = h; shuffle(picked); }
+          });
+        }
+        return picked;
+      }
+
+      /* ---------- ベスト記録 ---------- */
+      var memBest = {};
+      function bestKey(m){ return 'gomi-wakeru-best-v1-' + m; }
+      function loadBest(m){
+        try{
+          var raw = window.localStorage.getItem(bestKey(m));
+          if(raw) return JSON.parse(raw);
+        }catch(e){}
+        return memBest[m] || null;
+      }
+      function saveBest(m, rec){
+        memBest[m] = rec;
+        try{ window.localStorage.setItem(bestKey(m), JSON.stringify(rec)); }catch(e){}
+      }
+      function isBetter(a, b){
+        if(!b) return true;
+        if(a.stars !== b.stars) return a.stars > b.stars;
+        if(a.time !== b.time) return a.time < b.time;
+        return a.miss < b.miss;
+      }
+      function starHTML(n){
+        var s = '';
+        for(var i = 0; i < 3; i++){ s += '<span class="' + (i < n ? '' : 'off') + '">★</span>'; }
+        return s;
+      }
+      function bestText(m){
+        var b = loadBest(m);
+        if(!b) return '';
+        return (m === 'normal' ? 'ふつう' : 'むずかしい') + 'の べすと：' + '★'.repeat(b.stars) + ' ' + b.time + 'びょう・みす' + b.miss + 'かい';
+      }
+      function refreshBestLine(){
+        var t = [bestText('normal'), bestText('hard')].filter(Boolean).join('　');
+        els.bestLine.textContent = t;
+      }
+      function starsFor(m, time, miss){
+        if(m === 'normal'){
+          if(miss === 0 && time <= 60) return 3;
+          if(miss <= 2 && time <= 120) return 2;
+          return 1;
+        }
+        if(miss <= 1 && time <= 75) return 3;
+        if(miss <= 3 && time <= 150) return 2;
+        return 1;
+      }
+
+      /* ---------- ヒント（約7秒無操作で正しい箱が金色に光る） ---------- */
+      function clearGlows(){
+        ['moeru','shigen','pura'].forEach(function(k){
+          binEls[k].classList.remove('assist'); binEls[k].classList.remove('hint');
+        });
+        hintOn = false;
+      }
+      function armIdle(){
+        if(idleTimer) clearTimeout(idleTimer);
+        if(!playing) return;
+        idleTimer = setTimeout(function(){
+          if(!playing || busy) { armIdle(); return; }
+          var cur = queue[idx];
+          if(cur){ clearGlows(); binEls[cur.bin].classList.add('hint'); hintOn = true; }
+        }, 7000);
+      }
+      function poke(){
+        if(hintOn) clearGlows();
+        armIdle();
+      }
+
+      /* ---------- 進行 ---------- */
+      function setMsg(t){ els.msg.textContent = t; }
+      function renderDots(){
+        els.dots.innerHTML = '';
+        for(var i = 0; i < queue.length; i++){
+          var d = document.createElement('span');
+          d.className = 'dot' + (i < sortedCount ? ' done' : '');
+          els.dots.appendChild(d);
+        }
+      }
+      function renderCounts(){
+        ['moeru','shigen','pura'].forEach(function(k){ countEls[k].textContent = counts[k]; });
+      }
+      function showItem(){
+        var cur = queue[idx];
+        if(!cur){ finish(); return; }
+        els.itemArt.innerHTML = ART[cur.id];
+        els.itemName.textContent = cur.name;
+        els.itemBtn.classList.remove('pop'); els.itemBtn.classList.remove('enter');
+        void els.itemBtn.offsetWidth;
+        els.itemBtn.classList.add('enter');
+        setMsg('どの ごみばこに いれる？');
+        poke();
+      }
+      function startTimer(){
+        startAt = Date.now(); elapsed = 0; els.clock.textContent = '0';
+        if(timerId) clearInterval(timerId);
+        timerId = setInterval(function(){
+          elapsed = Math.floor((Date.now() - startAt) / 1000);
+          els.clock.textContent = elapsed;
+        }, 250);
+      }
+      function stopTimer(){
+        if(timerId) clearInterval(timerId); timerId = null;
+        elapsed = Math.floor((Date.now() - startAt) / 1000);
+      }
+      function startGame(m){
+        ensureAudio();
+        mode = m;
+        queue = buildQueue(m);
+        idx = 0; misses = 0; sortedCount = 0;
+        counts = { moeru:0, shigen:0, pura:0 };
+        busy = false; playing = true;
+        els.pile.innerHTML = '';
+        els.startCard.classList.add('hidden');
+        els.resultCard.classList.add('hidden');
+        els.playArea.classList.remove('hidden');
+        els.stageHint.textContent = (m === 'normal')
+          ? 'ごみを おすと おたすけが でるよ'
+          : 'まぎらわしい ごみに きをつけて';
+        renderDots(); renderCounts(); refreshBestLine();
+        startTimer();
+        showItem();
+      }
+
+      /* 正解：ゴミが箱へ飛んでいく演出 */
+      function flyToBin(binKey, done){
+        var from = els.itemArt.getBoundingClientRect();
+        var to = binEls[binKey].getBoundingClientRect();
+        var ghost = document.createElement('div');
+        ghost.className = 'fly';
+        ghost.innerHTML = ART[queue[idx].id];
+        ghost.style.left = from.left + 'px';
+        ghost.style.top = from.top + 'px';
+        ghost.style.width = from.width + 'px';
+        ghost.style.height = from.height + 'px';
+        els.fx.appendChild(ghost);
+        var dx = (to.left + to.width / 2) - (from.left + from.width / 2);
+        var dy = (to.top + to.height / 2) - (from.top + from.height / 2);
+        if(REDUCED){
+          setTimeout(function(){ ghost.remove(); done(); }, 60);
+          return;
+        }
+        requestAnimationFrame(function(){
+          ghost.style.transition = 'transform .45s cubic-bezier(.5,-0.1,.6,1), opacity .45s ease';
+          ghost.style.transform = 'translate(' + dx + 'px,' + dy + 'px) scale(.18) rotate(10deg)';
+          ghost.style.opacity = '0.25';
+        });
+        setTimeout(function(){ ghost.remove(); done(); }, 470);
+      }
+
+      function chooseBin(binKey){
+        if(!playing || busy) return;
+        ensureAudio(); poke();
+        var cur = queue[idx];
+        if(!cur) return;
+        if(binKey === cur.bin){
+          busy = true;
+          clearGlows();
+          sndGood();
+          els.itemBtn.style.visibility = 'hidden';
+          flyToBin(binKey, function(){
+            counts[binKey]++; sortedCount++;
+            renderCounts(); renderDots();
+            var b = binEls[binKey];
+            b.classList.remove('squash'); void b.offsetWidth; b.classList.add('squash');
+            var mini = document.createElement('span');
+            mini.className = 'mini'; mini.innerHTML = ART[cur.id];
+            els.pile.appendChild(mini);
+            idx++;
+            els.itemBtn.style.visibility = '';
+            busy = false;
+            if(idx >= queue.length){ finish(); }
+            else{
+              showItem();
+              setMsg(['やったね！', 'そのちょうし！', 'ぴったり！', 'じょうず！'][Math.floor(Math.random() * 4)]);
+            }
+          });
+        }else{
+          /* 間違えても罰なし：ゴミがポンと跳ね返って、もう一度考えられる */
+          misses++;
+          sndBad();
+          els.itemBtn.classList.remove('pop'); void els.itemBtn.offsetWidth;
+          els.itemBtn.classList.add('pop');
+          setMsg('ぽん！ もういちど かんがえてみよう');
+          poke();
+        }
+      }
+
+      function confetti(){
+        if(REDUCED) return;
+        var colors = ['#d84b35', '#2f7fc1', '#e9a820', '#3e8e4f', '#f5b921'];
+        for(var i = 0; i < 28; i++){
+          (function(i){
+            var p = document.createElement('div');
+            p.className = 'confetti';
+            p.style.background = colors[i % colors.length];
+            p.style.left = (Math.random() * 100) + '%';
+            p.style.top = '-20px';
+            els.fx.appendChild(p);
+            var fall = 240 + Math.random() * 260;
+            var drift = (Math.random() - 0.5) * 140;
+            var rot = (Math.random() - 0.5) * 540;
+            setTimeout(function(){
+              p.style.transition = 'transform 1.15s ease-in, opacity 1.15s ease';
+              p.style.transform = 'translate(' + drift + 'px,' + fall + 'px) rotate(' + rot + 'deg)';
+              p.style.opacity = '0';
+            }, 20 + i * 18);
+            setTimeout(function(){ p.remove(); }, 1800 + i * 18);
+          })(i);
+        }
+      }
+
+      function finish(){
+        playing = false;
+        if(idleTimer) clearTimeout(idleTimer);
+        stopTimer();
+        clearGlows();
+        var stars = starsFor(mode, elapsed, misses);
+        var rec = { stars: stars, time: elapsed, miss: misses };
+        var prev = loadBest(mode);
+        var updated = isBetter(rec, prev);
+        if(updated) saveBest(mode, rec);
+        els.playArea.classList.add('hidden');
+        els.resultCard.classList.remove('hidden');
+        els.resultStars.innerHTML = starHTML(stars);
+        els.resultNums.textContent = elapsed + ' びょう・みす ' + misses + ' かい・' + queue.length + ' こ わけたよ';
+        els.resultBest.textContent = updated
+          ? 'べすと こうしん！'
+          : (prev ? 'べすと：' + '★'.repeat(prev.stars) + ' ' + prev.time + 'びょう・みす' + prev.miss + 'かい' : '');
+        setMsg('ぜんぶ わけられたね！');
+        refreshBestLine();
+        sndFanfare();
+        confetti();
+      }
+
+      /* ---------- 操作 ---------- */
+      /* ふつう：ゴミをタップすると、正しい箱がわずかに光る補助 */
+      els.itemBtn.addEventListener('click', function(){
+        if(!playing || busy) return;
+        ensureAudio(); sndTap(); poke();
+        if(mode === 'normal'){
+          var cur = queue[idx];
+          if(cur){
+            clearGlows();
+            binEls[cur.bin].classList.add('assist');
+            setTimeout(function(){ binEls[cur.bin].classList.remove('assist'); }, 1300);
+          }
+        }
+      });
+      ['moeru','shigen','pura'].forEach(function(k){
+        binEls[k].addEventListener('click', function(){ chooseBin(k); });
+      });
+      $('btnNormal').addEventListener('click', function(){ startGame('normal'); });
+      $('btnHard').addEventListener('click', function(){ startGame('hard'); });
+      $('btnAgain').addEventListener('click', function(){ startGame(mode); });
+      $('btnBack').addEventListener('click', function(){
+        ensureAudio();
+        els.resultCard.classList.add('hidden');
+        els.playArea.classList.add('hidden');
+        els.startCard.classList.remove('hidden');
+        setMsg('ごみを わけよう！');
+        refreshBestLine();
+      });
+      document.addEventListener('pointerdown', function(){ if(playing) poke(); }, true);
+
+      refreshBestLine();
+    </script>
+  </body>
+</html>
