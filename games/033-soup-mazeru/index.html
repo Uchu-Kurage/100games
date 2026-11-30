@@ -685,6 +685,8 @@
             hintGroup.hidden = true;
           }
           prevAngle = ang;
+        } else if(prevAngle===null && rad > 34){
+          prevAngle = Math.atan2(dy,dx);
         } else if(rad <= 34){
           prevAngle = null;
         }
@@ -796,6 +798,5 @@
       renderProgress();
     })();
     </script>
-    <script src="../../shared/back.js" defer></script>
-</body>
+  </body>
 </html>
