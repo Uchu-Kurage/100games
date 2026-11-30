@@ -96,7 +96,7 @@
         background: var(--bar-bg);
         border-bottom: 2px solid var(--line);
         display: grid;
-        grid-template-columns: 96px 1fr 96px;
+        grid-template-columns: 78px 1fr 48px 78px;
         padding: 10px 12px 8px;
         gap: 4px;
       }
@@ -111,15 +111,18 @@
       @media (prefers-color-scheme: dark) { .pct.ready { color: #7ddb96; } }
       .pct.pop { animation: pop 0.45s ease; }
       @keyframes pop { 0% { transform: scale(1); } 35% { transform: scale(1.22); } 100% { transform: scale(1); } }
-      .msg { font-size: 17px; font-weight: 700; height: 24px; line-height: 24px; color: var(--accent); white-space: nowrap; overflow: hidden; }
+      .msg { font-size: 15px; font-weight: 700; height: 24px; line-height: 24px; color: var(--accent); white-space: nowrap; overflow: hidden; }
       .tb-right { text-align: right; display: flex; flex-direction: column; align-items: flex-end; }
       .time { font-size: 19px; font-weight: 700; height: 26px; line-height: 26px; white-space: nowrap; }
       .time .time-unit { font-size: 13px; font-weight: 400; color: var(--ink-soft); }
       .back-btn {
-        margin-top: 6px; min-height: 38px; min-width: 76px;
+        margin-top: 6px; min-height: 38px; min-width: 72px;
         background: var(--panel); border: 2px solid var(--line); border-radius: 12px;
-        font-size: 15px; padding: 4px 10px;
+        font-size: 15px; padding: 4px 8px;
       }
+      .tb-jar { display: flex; flex-direction: column; align-items: center; padding-top: 4px; }
+      .jar-svg { width: 34px; height: 53px; display: block; }
+      .jar-label { font-size: 11px; color: var(--ink-soft); line-height: 1.25; }
       .board-wrap {
         position: relative;
         width: min(94vw, 440px);
@@ -198,7 +201,7 @@
         </div>
         <section class="parents">
           <h2>保護者の方へ（教育的観点）</h2>
-          <p>このゲームは、朝食でパンにジャムを塗るという身近な生活動作を題材にしています。指でなぞって塗り広げる動きは、手先の巧緻性や力加減の練習になります。また、全体を見渡して塗り残しを探すことで、観察力や注意の向け方を育てます。「95%塗れたら完成」という分かりやすいゴールが、最後までやり切る達成感につながります。実際の朝食のお手伝いにも興味を持つきっかけになれば幸いです。</p>
+          <p>このゲームは、朝食でパンにジャムを塗るという身近な生活動作を題材にしています。指でなぞって塗り広げる動きは、手先の巧緻性や力加減の練習になります。また、全体を見渡して塗り残しを探すことで、観察力や注意の向け方を育てます。「95%塗れたら完成」という分かりやすいゴールが、最後までやり切る達成感につながります。実際の朝食のお手伝いにも興味を持つきっかけになれば幸いです。加えて、ジャムの量には限りがあり、厚く塗りすぎると最後のパンの分が足りなくなるため、全体を見通して量を配分しながら塗る力も育てます。</p>
         </section>
       </section>
 
@@ -212,6 +215,17 @@
           <div class="tb-center">
             <div class="pct" id="pctText">0<span class="pct-unit">%</span></div>
             <div class="msg" id="msgText" role="status"></div>
+          </div>
+          <div class="tb-jar" aria-label="じゃむの のこり">
+            <svg class="jar-svg" viewBox="0 0 44 68" aria-hidden="true">
+              <defs>
+                <clipPath id="jarClip"><path d="M15 10 h14 v4 c5.5 2.6 9 7.6 9 14 v25 c0 6 -4 10 -10 10 h-12 c-6 0 -10 -4 -10 -10 v-25 c0 -6.4 3.5 -11.4 9 -14 z" /></clipPath>
+              </defs>
+              <rect id="jarFill" x="6" y="20" width="32" height="42" fill="#e5484d" clip-path="url(#jarClip)" />
+              <path d="M15 10 h14 v4 c5.5 2.6 9 7.6 9 14 v25 c0 6 -4 10 -10 10 h-12 c-6 0 -10 -4 -10 -10 v-25 c0 -6.4 3.5 -11.4 9 -14 z" fill="none" stroke="var(--ink-soft)" stroke-width="2.5" />
+              <rect x="13" y="3" width="18" height="7" rx="2.5" fill="var(--gold)" />
+            </svg>
+            <div class="jar-label">じゃむ</div>
           </div>
           <div class="tb-right">
             <div class="time" id="timeText"></div>
@@ -241,6 +255,7 @@
           <p class="result-msg">ぜんぶ できた！</p>
           <p class="result-line">じかん <span class="num" id="resultTime">0</span> びょう</p>
           <p class="result-line">ぬれた わりあい <span class="num" id="resultAvg">0</span>%</p>
+          <p class="result-line">むら <span class="num" id="resultMura">0</span>%</p>
           <p class="result-best" id="resultBest"></p>
           <div class="result-btns">
             <button type="button" id="btnAgain">もういちど</button>
@@ -268,13 +283,17 @@
           { name: 'ぶどう', color: '#8b5bb5', gloss: '#c39be0' }
         ];
         var TOTALS = { normal: 3, hard: 5 };
+        // ジャムの総量 = パン内側の面積 × 枚数 × この倍率。重ね塗り（厚塗り）するほど早く減る
+        var JAM_SLACK = { normal: 1.6, hard: 1.45 };
         var BEST_KEYS = { normal: 'jamu-nuru-best-v1-normal', hard: 'jamu-nuru-best-v1-hard' };
         var REDUCED = window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches;
 
-        /* 星の基準（大人層）
-           ふつう:     星3 = 120秒以内 かつ 全枚96%以上 / 星2 = 240秒以内 かつ 全枚95%以上
-           むずかしい: 星3 =  90秒以内 かつ 全枚97%以上 / 星2 = 150秒以内 かつ 全枚95%以上
-           それ以外は星1。ベストはモード別に最速タイムを保存する。 */
+        /* 星の基準（大人層）タイム + 全枚の被覆率 + むらの少なさ（厚みが足りた割合の平均）で判定
+           ふつう:     星3 = 120秒以内 かつ 全枚96%以上 かつ むらなし88%以上
+                        星2 = 240秒以内 かつ 全枚95%以上 かつ むらなし70%以上
+           むずかしい: 星3 =  90秒以内 かつ 全枚97%以上 かつ むらなし90%以上
+                        星2 = 150秒以内 かつ 全枚95%以上 かつ むらなし72%以上
+           それ以外は星1。ベストはモード別に最速タイムを保存する（キーは従来どおり）。 */
 
         /* ============ 要素 ============ */
         var $ = function (id) { return document.getElementById(id); };
@@ -282,6 +301,7 @@
         var countText = $('countText'), pctText = $('pctText'), msgText = $('msgText'),
             timeText = $('timeText'), flavorText = $('flavorText'), flavorDot = $('flavorDot');
         var canvas = $('jamCanvas'), jctx = canvas.getContext('2d', { willReadFrequently: true });
+        var jarFill = $('jarFill');
         var hintGlow = $('hintGlow');
         var overlay = $('resultOverlay');
 
@@ -294,6 +314,16 @@
         mctx.fillStyle = '#ffffff';
         mctx.fill(innerPath);
         var maskData = mctx.getImageData(0, 0, BACKING, BACKING).data;
+
+        // パン内側の面積（論理px²）: ジャム総量の基準にする
+        var maskPx = 0;
+        for (var mi = 3; mi < maskData.length; mi += 4) if (maskData[mi] > 128) maskPx++;
+        var INNER_AREA = maskPx / (SCALE * SCALE);
+
+        // 厚み計測用キャンバス（見た目とは別に、塗りの厚さを alpha で積み上げる）
+        var thickC = document.createElement('canvas');
+        thickC.width = BACKING; thickC.height = BACKING;
+        var tctx = thickC.getContext('2d', { willReadFrequently: true });
 
         // サンプル点（6pxおき）と、ヒント用の4x4マス
         var STEP = 6, CELL = BACKING / 4;
@@ -309,26 +339,30 @@
         var totalSamples = samples.length;
         var cellStats = []; // 直近の計算結果: {cov, ux, uy, un} マスごとの被覆率と未塗り重心
 
+        // 被覆率（少しでも塗れた割合）と、むらの少なさ（厚みが足りた割合）を厚みキャンバスから測る
+        // 厚み alpha: 30超 = 塗れた / 115以上 = 厚み十分（むらなし）
         function computeCoverage() {
-          var data = jctx.getImageData(0, 0, BACKING, BACKING).data;
-          var hit = 0, i, s;
+          var data = tctx.getImageData(0, 0, BACKING, BACKING).data;
+          var hit = 0, good = 0, i, s;
           var cells = [];
           for (i = 0; i < 16; i++) cells.push({ hit: 0, tot: 0, ux: 0, uy: 0, un: 0 });
           for (i = 0; i < samples.length; i++) {
             s = samples[i];
             var c = cells[s.cy * 4 + s.cx];
             c.tot++;
-            if (data[s.a] > 110) { hit++; c.hit++; }
+            if (data[s.a] > 30) { hit++; c.hit++; if (data[s.a] >= 115) good++; }
             else { c.ux += s.x; c.uy += s.y; c.un++; }
           }
           cellStats = cells;
+          S.evenness = good / totalSamples;
           return hit / totalSamples;
         }
 
         /* ============ 状態 ============ */
         var S = {
-          mode: 'normal', idx: 0, coverages: [],
-          coverage: 0, crossed: false,
+          mode: 'normal', idx: 0, coverages: [], evens: [],
+          coverage: 0, evenness: 0, crossed: false,
+          jamUsed: 0, jamTotal: 1, jamWarned: false, jamEmptyTold: false,
           painting: false, busy: false, finished: false, playing: false,
           started: false, startT: 0,
           lastX: 0, lastY: 0, lastMoveT: 0, lastCheck: 0, lastSnd: 0,
@@ -433,6 +467,29 @@
           countText.textContent = (S.idx + 1) + ' / ' + TOTALS[S.mode];
           flavorText.textContent = flavor().name;
           flavorDot.style.background = flavor().color;
+          jarFill.setAttribute('fill', flavor().color);
+        }
+
+        /* ============ ジャムの量（限りあり） ============ */
+        function jamFrac() { return Math.max(0, 1 - S.jamUsed / S.jamTotal); }
+        function hasJam() { return S.jamUsed < S.jamTotal; }
+        function updateJar() {
+          var h = 42 * jamFrac(); // びんの底 y=62 から積み上げる
+          jarFill.setAttribute('y', (62 - h).toFixed(1));
+          jarFill.setAttribute('height', h.toFixed(1));
+        }
+        // 塗った面積ぶんだけジャムが減る（重ね塗り=厚塗りほど消費が大きい）
+        function consumeJam(area) {
+          if (S.jamUsed >= S.jamTotal) { updateJar(); return; }
+          S.jamUsed += area;
+          if (S.jamUsed >= S.jamTotal) {
+            S.jamUsed = S.jamTotal;
+            if (!S.jamEmptyTold) { S.jamEmptyTold = true; setMsg('じゃむが ない'); }
+          } else if (jamFrac() <= 0.25 && !S.jamWarned) {
+            S.jamWarned = true;
+            setMsg('じゃむ すくない');
+          }
+          updateJar();
         }
         function elapsedSec() {
           return S.started ? Math.max(0, Math.round((performance.now() - S.startT) / 1000)) : 0;
@@ -477,20 +534,38 @@
         }
         function drawDot(x, y) {
           var f = flavor();
+          var thin = !hasJam(); // ジャム切れ後は薄塗り（見た目も薄く、厚みも少しずつしか付かない）
+          var base = thin ? 0.45 : 1;
+          jctx.globalAlpha = base;
           jctx.fillStyle = f.color;
           jctx.beginPath(); jctx.arc(x, y, BRUSH / 2, 0, Math.PI * 2); jctx.fill();
-          jctx.fillStyle = f.gloss; jctx.globalAlpha = 0.35;
+          jctx.fillStyle = f.gloss; jctx.globalAlpha = base * 0.35;
           jctx.beginPath(); jctx.arc(x - BRUSH * 0.12, y - BRUSH * 0.12, BRUSH * 0.22, 0, Math.PI * 2); jctx.fill();
           jctx.globalAlpha = 1;
+          tctx.globalAlpha = thin ? 0.15 : 0.5;
+          tctx.fillStyle = '#ffffff';
+          tctx.beginPath(); tctx.arc(x, y, BRUSH / 2, 0, Math.PI * 2); tctx.fill();
+          tctx.globalAlpha = 1;
+          consumeJam(Math.PI * (BRUSH / 2) * (BRUSH / 2));
         }
         function drawStroke(x0, y0, x1, y1) {
           var f = flavor();
+          var thin = !hasJam();
+          var base = thin ? 0.45 : 1;
+          var dist = Math.sqrt((x1 - x0) * (x1 - x0) + (y1 - y0) * (y1 - y0));
+          jctx.globalAlpha = base;
           jctx.strokeStyle = f.color;
           jctx.lineWidth = BRUSH; jctx.lineCap = 'round'; jctx.lineJoin = 'round';
           jctx.beginPath(); jctx.moveTo(x0, y0); jctx.lineTo(x1, y1); jctx.stroke();
-          jctx.strokeStyle = f.gloss; jctx.globalAlpha = 0.3; jctx.lineWidth = BRUSH * 0.42;
+          jctx.strokeStyle = f.gloss; jctx.globalAlpha = base * 0.3; jctx.lineWidth = BRUSH * 0.42;
           jctx.beginPath(); jctx.moveTo(x0, y0 - BRUSH * 0.1); jctx.lineTo(x1, y1 - BRUSH * 0.1); jctx.stroke();
           jctx.globalAlpha = 1;
+          tctx.globalAlpha = thin ? 0.15 : 0.5;
+          tctx.strokeStyle = '#ffffff';
+          tctx.lineWidth = BRUSH; tctx.lineCap = 'round'; tctx.lineJoin = 'round';
+          tctx.beginPath(); tctx.moveTo(x0, y0); tctx.lineTo(x1, y1); tctx.stroke();
+          tctx.globalAlpha = 1;
+          consumeJam(dist * BRUSH);
         }
         function startTimerIfNeeded() {
           if (!S.started) { S.started = true; S.startT = performance.now(); }
@@ -518,6 +593,8 @@
           try { canvas.setPointerCapture(e.pointerId); } catch (err) {}
           jctx.save();
           jctx.clip(innerPath);
+          tctx.save();
+          tctx.clip(innerPath);
           drawDot(p.x, p.y);
           S.lastX = p.x; S.lastY = p.y; S.lastMoveT = performance.now();
           startTimerIfNeeded();
@@ -543,6 +620,7 @@
           if (!S.painting) return;
           S.painting = false;
           try { jctx.restore(); } catch (err) {}
+          try { tctx.restore(); } catch (err) {}
           updateCoverage(true);
           if (S.coverage >= COMPLETE_AT && !S.busy && !S.finished) completeBread();
           else resetIdle();
@@ -558,8 +636,15 @@
           jctx.setTransform(1, 0, 0, 1, 0, 0);
           jctx.clearRect(0, 0, BACKING, BACKING);
           jctx.restore();
+          tctx.save();
+          tctx.setTransform(1, 0, 0, 1, 0, 0);
+          tctx.clearRect(0, 0, BACKING, BACKING);
+          tctx.restore();
         }
-        function setupCanvasTransform() { jctx.setTransform(SCALE, 0, 0, SCALE, 0, 0); }
+        function setupCanvasTransform() {
+          jctx.setTransform(SCALE, 0, 0, SCALE, 0, 0);
+          tctx.setTransform(SCALE, 0, 0, SCALE, 0, 0);
+        }
 
         function completeBread() {
           if (S.busy || S.finished) return;
@@ -567,6 +652,7 @@
           if (S.idleTimer) clearTimeout(S.idleTimer);
           hideHint();
           S.coverages.push(S.coverage);
+          S.evens.push(S.evenness);
           completeSound();
           setMsg('できた！');
           pctText.classList.remove('pop'); void pctText.offsetWidth; pctText.classList.add('pop');
@@ -578,7 +664,7 @@
         }
         function nextBread() {
           S.idx++;
-          S.coverage = 0; S.crossed = false;
+          S.coverage = 0; S.evenness = 0; S.crossed = false;
           clearJam();
           setPct(0);
           setMsg('');
@@ -586,23 +672,25 @@
           S.busy = false;
           resetIdle();
         }
-        function calcStars(mode, sec, covs) {
+        function calcStars(mode, sec, covs, evens) {
           var minCov = Math.min.apply(null, covs);
+          var avgEven = evens.reduce(function (a, b) { return a + b; }, 0) / evens.length;
           if (mode === 'hard') {
-            if (sec <= 90 && minCov >= 0.97) return 3;
-            if (sec <= 150 && minCov >= 0.95) return 2;
+            if (sec <= 90 && minCov >= 0.97 && avgEven >= 0.9) return 3;
+            if (sec <= 150 && minCov >= 0.95 && avgEven >= 0.72) return 2;
             return 1;
           }
-          if (sec <= 120 && minCov >= 0.96) return 3;
-          if (sec <= 240 && minCov >= 0.95) return 2;
+          if (sec <= 120 && minCov >= 0.96 && avgEven >= 0.88) return 3;
+          if (sec <= 240 && minCov >= 0.95 && avgEven >= 0.7) return 2;
           return 1;
         }
         function finishSet() {
           S.finished = true;
           if (S.timerInt) { clearInterval(S.timerInt); S.timerInt = null; }
           var sec = elapsedSec();
-          var stars = calcStars(S.mode, sec, S.coverages);
+          var stars = calcStars(S.mode, sec, S.coverages, S.evens);
           var avg = S.coverages.reduce(function (a, b) { return a + b; }, 0) / S.coverages.length;
+          var avgEven = S.evens.reduce(function (a, b) { return a + b; }, 0) / S.evens.length;
           var prevBest = loadBest(S.mode);
           var isNew = prevBest === null || sec < prevBest;
           if (isNew) saveBest(S.mode, sec);
@@ -611,6 +699,7 @@
           $('resultStars').innerHTML = starHtml;
           $('resultTime').textContent = sec;
           $('resultAvg').textContent = Math.round(avg * 100);
+          $('resultMura').textContent = Math.round((1 - avgEven) * 100);
           $('resultBest').textContent = isNew ? 'きろく こうしん！' : ('きろく ' + prevBest + ' びょう');
           overlay.hidden = false;
           fanfareSound();
@@ -619,14 +708,18 @@
         function startSet(mode) {
           ensureAudio();
           S.mode = mode;
-          S.idx = 0; S.coverages = [];
-          S.coverage = 0; S.crossed = false;
+          S.idx = 0; S.coverages = []; S.evens = [];
+          S.coverage = 0; S.evenness = 0; S.crossed = false;
+          S.jamUsed = 0;
+          S.jamTotal = INNER_AREA * TOTALS[mode] * JAM_SLACK[mode];
+          S.jamWarned = false; S.jamEmptyTold = false;
           S.painting = false; S.busy = false; S.finished = false; S.playing = true;
           S.started = false;
           clearJam();
           setPct(0);
           setMsg('');
           updateTop();
+          updateJar();
           timeText.innerHTML = mode === 'hard' ? '0<span class="time-unit"> びょう</span>' : '';
           startView.hidden = true;
           overlay.hidden = true;
@@ -701,6 +794,5 @@
         refreshBestLabels();
       })();
     </script>
-    <script src="../../shared/back.js" defer></script>
-</body>
+  </body>
 </html>

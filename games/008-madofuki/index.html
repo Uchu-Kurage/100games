@@ -185,6 +185,7 @@
           <li><strong>微細運動</strong>：指先を狙った場所へ滑らせる動きは、手や指のコントロールの練習になります。</li>
           <li><strong>持続する注意</strong>：拭き残しを探して画面全体を見渡すことで、注意を持続させる遊びになっています。</li>
           <li><strong>変化の観察</strong>：「汚れ→きれい」へ少しずつ変わる様子を見て、自分の行動が結果を変えることを体感できます。</li>
+          <li><strong>見分けて順路を考える</strong>：くもりには濃い場所と薄い場所があり、濃い場所は何度か拭かないと取れません。どこが濃いかを見て、どこから拭くか順番を考える判断の要素が加わっています。ときどき現れる水滴（しずく）を取るかどうかも、ささやかな選択になります。</li>
           <li><strong>罰なし設計</strong>：間違いや失敗はなく、制限時間のない「じゆう」モードが基本です。「60びょう」モードは、お子さんが望む場合の任意の挑戦として用意しています。</li>
         </ul>
         <p class="note">※これらは遊びの設計意図であり、発達への効果を保証するものではありません。お子さんのペースで、無理のない範囲でお楽しみください。約7秒間操作がないと、拭き残しの場所がうっすら光ってヒントになります。ベスト記録（最速タイム・最高スコア）はこのブラウザ内に保存され、次回開いたときも表示されます。保存できない環境では、その回だけの記録として動作します。</p>
@@ -305,7 +306,7 @@
       var startAt = null;              // この窓を拭き始めた時刻
       var lastActiveAt = Date.now();
       var hintOn = false;
-      var attack = { running: false, endsAt: 0, windows: 0, totalPct: 0, timerId: null };
+      var attack = { running: false, endsAt: 0, windows: 0, totalPct: 0, fogScore: 0, bonus: 0, drops: 0, timerId: null };
       var W = 0, H = 0;                // canvas 実ピクセル
 
       function loadBest() {
@@ -377,33 +378,132 @@
         o.start(t); o.stop(t + 0.13);
       }
 
-      /* ============ くもり描画 ============ */
-      function paintFog() {
-        fctx.save();
-        fctx.globalCompositeOperation = "source-over";
-        var grad = fctx.createLinearGradient(0, 0, W * 0.3, H);
+      /* ============ くもり（3段階の濃さ） ============ */
+      var COLS = 26, ROWS = 20;
+      var lvl = [], initialSum = 0, remainingSum = 0;
+      var prevCovered = {};
+      var fogTex = document.createElement("canvas");
+
+      function buildTexture() {
+        fogTex.width = W; fogTex.height = H;
+        var t = fogTex.getContext("2d");
+        var grad = t.createLinearGradient(0, 0, W * 0.3, H);
         grad.addColorStop(0, "rgba(238,246,251,0.97)");
         grad.addColorStop(0.55, "rgba(214,230,242,0.97)");
         grad.addColorStop(1, "rgba(196,218,236,0.97)");
-        fctx.fillStyle = grad;
-        fctx.fillRect(0, 0, W, H);
+        t.fillStyle = grad;
+        t.fillRect(0, 0, W, H);
         // 水滴としずくの跡
         var i, x, y, r;
         for (i = 0; i < 260; i++) {
           x = Math.random() * W; y = Math.random() * H; r = 1 + Math.random() * (W * 0.006);
-          fctx.beginPath(); fctx.arc(x, y, r, 0, Math.PI * 2);
-          fctx.fillStyle = Math.random() < 0.5 ? "rgba(255,255,255,0.5)" : "rgba(160,190,215,0.4)";
-          fctx.fill();
+          t.beginPath(); t.arc(x, y, r, 0, Math.PI * 2);
+          t.fillStyle = Math.random() < 0.5 ? "rgba(255,255,255,0.5)" : "rgba(160,190,215,0.4)";
+          t.fill();
         }
         for (i = 0; i < 22; i++) {
           x = Math.random() * W; y = Math.random() * H * 0.5;
           var len = H * (0.08 + Math.random() * 0.16);
-          fctx.beginPath();
-          fctx.moveTo(x, y); fctx.lineTo(x + (Math.random() * 6 - 3), y + len);
-          fctx.strokeStyle = "rgba(255,255,255,0.35)";
-          fctx.lineWidth = 2 + Math.random() * 3; fctx.lineCap = "round"; fctx.stroke();
+          t.beginPath();
+          t.moveTo(x, y); t.lineTo(x + (Math.random() * 6 - 3), y + len);
+          t.strokeStyle = "rgba(255,255,255,0.35)";
+          t.lineWidth = 2 + Math.random() * 3; t.lineCap = "round"; t.stroke();
         }
-        fctx.restore();
+      }
+
+      // 濃さ→見た目の白さ（3＝濃い白、2＝中、1＝うすい）
+      function levelAlpha(l) { return l === 3 ? 0.97 : (l === 2 ? 0.64 : 0.33); }
+
+      function renderCell(cx, cy) {
+        var cw = W / COLS, ch = H / ROWS;
+        var x = Math.floor(cx * cw), y = Math.floor(cy * ch);
+        var wpx = Math.min(Math.ceil(cw) + 1, W - x), hpx = Math.min(Math.ceil(ch) + 1, H - y);
+        fctx.clearRect(x, y, wpx, hpx);
+        var l = lvl[cy][cx];
+        if (l > 0) {
+          fctx.save();
+          fctx.globalAlpha = levelAlpha(l);
+          fctx.drawImage(fogTex, x, y, wpx, hpx, x, y, wpx, hpx);
+          fctx.restore();
+        }
+      }
+
+      function buildFog() {
+        lvl = [];
+        var cx, cy;
+        for (cy = 0; cy < ROWS; cy++) {
+          lvl.push([]);
+          for (cx = 0; cx < COLS; cx++) lvl[cy].push(1);
+        }
+        // 濃いかたまりをいくつか置く（中心は3、まわりは2）
+        var np = 4 + Math.floor(Math.random() * 2);
+        for (var k = 0; k < np; k++) {
+          var px = Math.random() * COLS, py = Math.random() * ROWS;
+          var rad = 2.4 + Math.random() * 2.4;
+          for (cy = 0; cy < ROWS; cy++) {
+            for (cx = 0; cx < COLS; cx++) {
+              var d = Math.hypot(cx + 0.5 - px, cy + 0.5 - py);
+              if (d < rad * 0.55) lvl[cy][cx] = 3;
+              else if (d < rad && lvl[cy][cx] < 2) lvl[cy][cx] = 2;
+            }
+          }
+        }
+        initialSum = 0;
+        for (cy = 0; cy < ROWS; cy++) {
+          for (cx = 0; cx < COLS; cx++) {
+            if (lvl[cy][cx] === 1 && Math.random() < 0.3) lvl[cy][cx] = 2;
+            initialSum += lvl[cy][cx];
+          }
+        }
+        remainingSum = initialSum;
+        prevCovered = {};
+        for (cy = 0; cy < ROWS; cy++) for (cx = 0; cx < COLS; cx++) renderCell(cx, cy);
+        wipedPct = 0; pctNum.textContent = "0";
+      }
+
+      function updatePct() {
+        wipedPct = Math.round((1 - remainingSum / initialSum) * 1000) / 10;
+        pctNum.textContent = String(Math.floor(wipedPct));
+        if (!completed && wipedPct >= 95) onComplete();
+      }
+
+      function hitCell(cx, cy) {
+        if (lvl[cy][cx] <= 0) return;
+        var before = lvl[cy][cx];
+        lvl[cy][cx] = before - 1;
+        remainingSum--;
+        // 濃い場所を拭くほど高得点（60びょうモード）
+        if (mode === "attack" && attack.running) attack.fogScore += before;
+        renderCell(cx, cy);
+        updatePct();
+      }
+
+      // ブラシが新しく入ったマスだけを一段階うすくする（同じなぞりで二重に薄くしない）
+      function wipePoint(p) {
+        var cw = W / COLS, ch = H / ROWS, r = brushR();
+        var covered = {};
+        var x0 = Math.max(0, Math.floor((p.x - r) / cw)), x1 = Math.min(COLS - 1, Math.floor((p.x + r) / cw));
+        var y0 = Math.max(0, Math.floor((p.y - r) / ch)), y1 = Math.min(ROWS - 1, Math.floor((p.y + r) / ch));
+        for (var cy = y0; cy <= y1; cy++) {
+          for (var cx = x0; cx <= x1; cx++) {
+            var ccx = (cx + 0.5) * cw, ccy = (cy + 0.5) * ch;
+            if (Math.hypot(ccx - p.x, ccy - p.y) <= r + Math.min(cw, ch) * 0.3) {
+              covered[cx + "," + cy] = true;
+              if (!prevCovered[cx + "," + cy]) hitCell(cx, cy);
+            }
+          }
+        }
+        prevCovered = covered;
+        checkDrops(p);
+      }
+
+      function wipeSegment(a, b) {
+        var step = Math.max(6, Math.min(W / COLS, H / ROWS) * 0.6);
+        var dist = Math.hypot(b.x - a.x, b.y - a.y);
+        var n = Math.max(1, Math.ceil(dist / step));
+        for (var i = 0; i <= n; i++) {
+          wipePoint({ x: a.x + (b.x - a.x) * i / n, y: a.y + (b.y - a.y) * i / n });
+        }
       }
 
       function sizeCanvases() {
@@ -413,68 +513,124 @@
         H = Math.max(50, Math.round(rect.height * dpr));
         fog.width = W; fog.height = H;
         hint.width = W; hint.height = H;
-        paintFog();
-        wipedPct = 0; pctNum.textContent = "0";
-        sampleDirty = true;
+        buildTexture();
+        buildFog();
       }
 
-      /* ============ 割合サンプリング ============ */
-      var sampleCv = document.createElement("canvas");
-      sampleCv.width = 48; sampleCv.height = 36;
-      var sctx = sampleCv.getContext("2d", { willReadFrequently: true });
-      var sampleDirty = true;
-      function samplePct() {
-        sctx.clearRect(0, 0, 48, 36);
-        sctx.drawImage(fog, 0, 0, 48, 36);
-        var img;
-        try { img = sctx.getImageData(0, 0, 48, 36).data; } catch (e) { return; }
-        var clear = 0, total = 48 * 36;
-        for (var i = 3; i < img.length; i += 4) { if (img[i] < 110) clear++; }
-        wipedPct = Math.round((clear / total) * 1000) / 10;
-        pctNum.textContent = String(Math.floor(wipedPct));
-        if (!completed && wipedPct >= 95) onComplete();
+      /* ============ ボーナスの しずく ============ */
+      var droplets = [], sparkles = [];
+      var nextDropAt = Date.now() + 8000;
+      function spawnDroplet() {
+        for (var tries = 0; tries < 24; tries++) {
+          var cx = Math.floor(Math.random() * COLS), cy = Math.floor(Math.random() * ROWS);
+          if (lvl[cy] && lvl[cy][cx] > 0) {
+            droplets.push({
+              x: (cx + 0.5) * (W / COLS), y: (cy + 0.5) * (H / ROWS),
+              r: Math.max(11, W * 0.026), until: Date.now() + 8000
+            });
+            kickOverlay();
+            return;
+          }
+        }
       }
-      setInterval(function () { if (sampleDirty && !overlay.classList.contains("show")) { samplePct(); sampleDirty = false; } }, 220);
+      setInterval(function () {
+        if (completed || overlay.classList.contains("show")) return;
+        if (droplets.length < 2 && Date.now() >= nextDropAt) {
+          spawnDroplet();
+          nextDropAt = Date.now() + 7000 + Math.random() * 5000;
+        }
+      }, 800);
+      function checkDrops(p) {
+        for (var i = droplets.length - 1; i >= 0; i--) {
+          var d = droplets[i];
+          if (Math.hypot(d.x - p.x, d.y - p.y) <= brushR() + d.r * 0.7) {
+            droplets.splice(i, 1);
+            sparkles.push({ x: d.x, y: d.y, r: d.r, t0: performance.now() });
+            popSound();
+            if (mode === "attack" && attack.running) { attack.bonus += 150; attack.drops++; }
+            kickOverlay();
+          }
+        }
+      }
 
-      /* ============ ヒント（拭き残しの発光） ============ */
+      /* ============ ヒント・しずく・きらきらの重ね描き ============ */
       var hintRaf = null, hintPhase = 0;
-      function drawHints() {
-        hctx.clearRect(0, 0, W, H);
-        if (!hintOn) { hintRaf = null; return; }
-        sctx.clearRect(0, 0, 48, 36);
-        sctx.drawImage(fog, 0, 0, 48, 36);
-        var img;
-        try { img = sctx.getImageData(0, 0, 48, 36).data; } catch (e) { hintRaf = null; return; }
-        var cols = 6, rows = 5, cw = 48 / cols, ch = 36 / rows;
+      function drawHintGlow() {
+        var cols = 6, rows = 5;
         var a = 0.10 + 0.09 * (0.5 + 0.5 * Math.sin(hintPhase));
         for (var gy = 0; gy < rows; gy++) {
           for (var gx = 0; gx < cols; gx++) {
-            var foggy = 0, n = 0, px, py;
-            for (py = Math.floor(gy * ch); py < (gy + 1) * ch; py++) {
-              for (px = Math.floor(gx * cw); px < (gx + 1) * cw; px++) {
-                if (img[(py * 48 + px) * 4 + 3] >= 110) foggy++;
-                n++;
-              }
-            }
-            if (foggy / n > 0.55) {
-              var cx = ((gx + 0.5) / cols) * W, cy = ((gy + 0.5) / rows) * H;
+            var sum = 0, n = 0;
+            var cx0 = Math.floor(gx * COLS / cols), cx1 = Math.floor((gx + 1) * COLS / cols);
+            var cy0 = Math.floor(gy * ROWS / rows), cy1 = Math.floor((gy + 1) * ROWS / rows);
+            for (var cy = cy0; cy < cy1; cy++) for (var cx = cx0; cx < cx1; cx++) { sum += lvl[cy][cx]; n++; }
+            if (n && sum / (n * 3) > 0.4) {
+              var px = ((gx + 0.5) / cols) * W, py = ((gy + 0.5) / rows) * H;
               var rad = Math.min(W / cols, H / rows) * 0.62;
-              var g = hctx.createRadialGradient(cx, cy, 0, cx, cy, rad);
+              var g = hctx.createRadialGradient(px, py, 0, px, py, rad);
               g.addColorStop(0, "rgba(255,232,130," + a + ")");
               g.addColorStop(1, "rgba(255,232,130,0)");
               hctx.fillStyle = g;
-              hctx.beginPath(); hctx.arc(cx, cy, rad, 0, Math.PI * 2); hctx.fill();
+              hctx.beginPath(); hctx.arc(px, py, rad, 0, Math.PI * 2); hctx.fill();
             }
           }
         }
         hintPhase += 0.07;
-        hintRaf = requestAnimationFrame(drawHints);
       }
+      function drawDroplets(now) {
+        droplets = droplets.filter(function (d) { return now < d.until; });
+        droplets.forEach(function (d) {
+          var left = d.until - now;
+          var alpha = left < 1500 ? Math.max(left / 1500, 0) : 1;
+          var r = d.r * (1 + 0.07 * Math.sin(now / 170));
+          hctx.save();
+          hctx.globalAlpha = 0.92 * alpha;
+          hctx.beginPath();
+          hctx.moveTo(d.x, d.y - r * 1.35);
+          hctx.bezierCurveTo(d.x + r * 1.02, d.y - r * 0.1, d.x + r * 0.8, d.y + r * 0.85, d.x, d.y + r * 0.9);
+          hctx.bezierCurveTo(d.x - r * 0.8, d.y + r * 0.85, d.x - r * 1.02, d.y - r * 0.1, d.x, d.y - r * 1.35);
+          hctx.fillStyle = "#57a8e8";
+          hctx.fill();
+          hctx.beginPath();
+          hctx.ellipse(d.x - r * 0.32, d.y + r * 0.28, r * 0.2, r * 0.3, -0.4, 0, Math.PI * 2);
+          hctx.fillStyle = "rgba(255,255,255,0.85)";
+          hctx.fill();
+          hctx.restore();
+        });
+      }
+      function drawSparkles(now) {
+        sparkles = sparkles.filter(function (s) { return now - s.t0 < 550; });
+        sparkles.forEach(function (s) {
+          var age = (now - s.t0) / 550;
+          var rad = s.r * (0.6 + age * 1.7);
+          hctx.save();
+          hctx.globalAlpha = 1 - age;
+          hctx.strokeStyle = "#7cc7ff";
+          hctx.lineWidth = 3;
+          hctx.beginPath(); hctx.arc(s.x, s.y, rad, 0, Math.PI * 2); hctx.stroke();
+          hctx.fillStyle = "#ffd94d";
+          for (var i = 0; i < 6; i++) {
+            var ang = i * Math.PI / 3 + age * 0.6;
+            hctx.beginPath();
+            hctx.arc(s.x + Math.cos(ang) * rad, s.y + Math.sin(ang) * rad, 3.2, 0, Math.PI * 2);
+            hctx.fill();
+          }
+          hctx.restore();
+        });
+      }
+      function overlayTick() {
+        hctx.clearRect(0, 0, W, H);
+        if (hintOn) drawHintGlow();
+        drawDroplets(Date.now());
+        drawSparkles(performance.now());
+        if (hintOn || droplets.length || sparkles.length) { hintRaf = requestAnimationFrame(overlayTick); }
+        else { hintRaf = null; hctx.clearRect(0, 0, W, H); }
+      }
+      function kickOverlay() { if (!hintRaf) hintRaf = requestAnimationFrame(overlayTick); }
       function setHint(on) {
         if (on === hintOn) return;
         hintOn = on;
-        if (on) { if (!hintRaf) hintRaf = requestAnimationFrame(drawHints); }
-        else { hctx.clearRect(0, 0, W, H); }
+        if (on) kickOverlay();
       }
       setInterval(function () {
         var idle = Date.now() - lastActiveAt > 7000;
@@ -488,34 +644,19 @@
         return { x: (e.clientX - rect.left) / rect.width * W, y: (e.clientY - rect.top) / rect.height * H };
       }
       function brushR() { return Math.max(16, W * 0.058); }
-      function eraseAt(p) {
-        fctx.save();
-        fctx.globalCompositeOperation = "destination-out";
-        fctx.beginPath(); fctx.arc(p.x, p.y, brushR(), 0, Math.PI * 2);
-        fctx.fillStyle = "rgba(0,0,0,1)"; fctx.fill();
-        fctx.restore();
-      }
-      function eraseLine(a, b) {
-        fctx.save();
-        fctx.globalCompositeOperation = "destination-out";
-        fctx.strokeStyle = "rgba(0,0,0,1)";
-        fctx.lineWidth = brushR() * 2; fctx.lineCap = "round"; fctx.lineJoin = "round";
-        fctx.beginPath(); fctx.moveTo(a.x, a.y); fctx.lineTo(b.x, b.y); fctx.stroke();
-        fctx.restore();
-      }
       fog.addEventListener("pointerdown", function (e) {
         e.preventDefault();
         ensureAudio();
         if (completed || overlay.classList.contains("show")) return;
+        if (mode === "attack" && !attack.running) startAttack();
         drawing = true;
         try { fog.setPointerCapture(e.pointerId); } catch (err) {}
         var p = ptFromEvent(e);
         lastPt = p; lastMoveAt = performance.now();
-        eraseAt(p);
-        sampleDirty = true;
+        prevCovered = {};
+        wipePoint(p);
         markActive();
         if (!startAt) startAt = Date.now();
-        if (mode === "attack" && !attack.running) startAttack();
       });
       fog.addEventListener("pointermove", function (e) {
         if (!drawing || completed) return;
@@ -524,9 +665,8 @@
         var dt = Math.max(now - lastMoveAt, 1);
         var dist = Math.hypot(p.x - lastPt.x, p.y - lastPt.y);
         if (dist > 1) {
-          eraseLine(lastPt, p);
+          wipeSegment(lastPt, p);
           squeak(dist / dt * 1000 / (window.devicePixelRatio || 1));
-          sampleDirty = true;
           markActive();
         }
         lastPt = p; lastMoveAt = now;
@@ -572,7 +712,6 @@
         completed = true;
         setHint(false);
         pane.classList.add("done");
-        samplePct();
         if (mode === "attack" && attack.running) {
           attack.windows++;
           attack.totalPct += wipedPct;
@@ -605,6 +744,9 @@
         attack.endsAt = Date.now() + 60000;
         attack.windows = 0;
         attack.totalPct = 0;
+        attack.fogScore = 0;
+        attack.bonus = 0;
+        attack.drops = 0;
         if (attack.timerId) clearInterval(attack.timerId);
         attack.timerId = setInterval(function () {
           if (Date.now() >= attack.endsAt) endAttack();
@@ -617,8 +759,8 @@
       function endAttack() {
         stopAttackTimer();
         if (!completed) attack.totalPct += wipedPct;
-        var score = attack.windows * 1000 + Math.round(attack.totalPct);
-        var stars = score >= 2500 ? 3 : (score >= 1200 ? 2 : 1);
+        var score = attack.windows * 1000 + Math.round(attack.totalPct) + attack.fogScore + attack.bonus;
+        var stars = score >= 3200 ? 3 : (score >= 1500 ? 2 : 1);
         var isBest = false;
         if (!best.attack || score > best.attack) { best.attack = score; saveBest(); isBest = true; }
         completed = true;
@@ -627,6 +769,7 @@
         starRow.innerHTML = starsHtml(stars);
         detailText.innerHTML =
           "<span class='big'>" + attack.windows + " まい</span> ふけた<br>" +
+          (attack.drops ? "しずく <span class='big'>" + attack.drops + " こ</span> とった<br>" : "") +
           "スコア <span class='big'>" + score + " てん</span>" +
           (isBest ? "<br>いちばん たかい きろく！" : "<br>ベスト <span class='big'>" + best.attack + " てん</span>");
         nextBtn.textContent = "もういちど あそぶ";
@@ -645,9 +788,9 @@
         pane.classList.remove("done");
         setHint(false);
         lastActiveAt = Date.now();
-        paintFog();
-        wipedPct = 0; pctNum.textContent = "0";
-        sampleDirty = true;
+        droplets = []; sparkles = [];
+        nextDropAt = Date.now() + 8000;
+        buildFog();
       }
       function nextScene() {
         var n = sceneIdx;
@@ -717,6 +860,5 @@
       sizeCanvases();
     })();
     </script>
-    <script src="../../shared/back.js" defer></script>
-</body>
+  </body>
 </html>

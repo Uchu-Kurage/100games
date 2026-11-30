@@ -70,7 +70,7 @@
         </div>
         <div class="info">
           <div class="title" id="title">くまで</div>
-          <div class="sub-line" id="subLine">なぞって おちばを やまへ</div>
+          <div class="sub-line" id="subLine">いろの やまに わけて あつめよう</div>
         </div>
       </div>
       <div class="frame"><canvas id="game" aria-label="おちばの にわ。なぞると くまでで おちばが うごく"></canvas></div>
@@ -80,14 +80,15 @@
       </div>
       <section class="for-parents">
         <h2>保護者の方へ</h2>
-        <p>「おちば あつめ」は、くまででなぞって庭の落ち葉を寄せ、真ん中の山に集める遊びです。山に集まった割合が%で表示され、9割を超えると「とびこむ！」ボタンが現れます。押すと落ち葉の山にとびこんで、葉っぱが一気に舞い上がり、また次の落ち葉集めが始まります。</p>
+        <p>「おちば あつめ」は、くまででなぞって庭の落ち葉を寄せ、色ごとに分かれた3つの山に分けて集める遊びです。葉は合う色の山でだけ落ち着き、違う色の山に入ると、罰ではなくそっと押し戻されるので、そのまま正しい山へ運び直せます。集まった割合が%で表示され、9割を超えると「とびこむ！」ボタンが現れます。押すと、いちばん大きな山にとびこんで、葉っぱが一気に舞い上がり、また次の落ち葉集めが始まります。</p>
         <ul>
           <li><strong>方向をコントロールする</strong>：落ち葉を山の方向へ押していく動きは、手の動きの向きを意識する練習になります。</li>
+          <li><strong>色で分ける判断</strong>：葉の色を見て、どの山へ運ぶかを自分で決める分類の経験になります。星は、集めるまでの時間と、違う山に入れた回数で決まります。</li>
           <li><strong>やり切る経験</strong>：%表示と25%ごとの合図で、最後まで集め切る達成感につながります。</li>
           <li><strong>ごほうび</strong>：集め終わったあとに、思いきり散らかす楽しさが待っています。</li>
           <li><strong>罰なし設計</strong>：失敗や制限時間はありません。</li>
         </ul>
-        <p class="note">※これらは遊びの設計意図であり、発達への効果を保証するものではありません。お子さんのペースで、無理のない範囲でお楽しみください。とびこむたびに、くまでが大きくなります。星は9割集めるまでの時間で決まります。記録はこのブラウザ内に保存されます。保存できない環境では、その回だけの記録として動作します。</p>
+        <p class="note">※これらは遊びの設計意図であり、発達への効果を保証するものではありません。お子さんのペースで、無理のない範囲でお楽しみください。とびこむたびに、くまでが大きくなります。星は9割集めるまでの時間と、違う山に入れた回数で決まります。記録はこのブラウザ内に保存されます。保存できない環境では、その回だけの記録として動作します。</p>
       </section>
     </main>
     <div class="overlay" id="overlay" role="dialog" aria-modal="true" aria-labelledby="cheerText">
@@ -104,10 +105,14 @@
     (function () {
       "use strict";
       var W = 800, H = 560, N = 120;
-      var PILE = { x: 470, y: 290, r: 82 };
+      var PILES = [
+        { x: 195, y: 165, r: 74, grp: 0 },
+        { x: 605, y: 165, r: 74, grp: 1 },
+        { x: 400, y: 425, r: 74, grp: 2 }
+      ];
       var BEST_KEY = "ochiba-best-v1";
       var RAKES = [{ name: "くまで", r: 42 }, { name: "おおきな くまで", r: 58 }, { name: "でっかい くまで", r: 76 }];
-      var LEAF_COLS = ["#e0492e", "#f08a24", "#f5b82e", "#c7621d", "#a6461f", "#e9c23a"];
+      var LEAF_GROUPS = [["#e0492e", "#d63c22"], ["#f5b82e", "#e9c23a"], ["#58a83c", "#7cc24f"]];
 
       var cv = document.getElementById("game"), ctx = cv.getContext("2d");
       var pctNum = document.getElementById("pctNum"), titleEl = document.getElementById("title"), subLine = document.getElementById("subLine");
@@ -120,7 +125,7 @@
       var best = loadBest();
       var rakeLv = Math.min(RAKES.length - 1, best.jumps);
       var leaves = [], floaters = [], ptr = { down: false, x: 0, y: 0, vx: 0, vy: 0, lt: 0, ang: 0 };
-      var inPile = 0, lastQuarter = 0, startAt = null, gatheredAt = null, jumper = null, freeze = 0, trauma = 0, tNow = 0, lastActiveAt = performance.now();
+      var inPile = 0, pileCounts = [0, 0, 0], wrongCount = 0, lastQuarter = 0, startAt = null, gatheredAt = null, jumper = null, freeze = 0, trauma = 0, tNow = 0, lastActiveAt = performance.now();
 
       function loadBest() { try { var o = JSON.parse(localStorage.getItem(BEST_KEY) || "null"); if (o) return { jumps: o.jumps || 0, fastest: o.fastest || 0 }; } catch (e) {} return { jumps: 0, fastest: 0 }; }
       function saveBest() { try { localStorage.setItem(BEST_KEY, JSON.stringify(best)); } catch (e) {} }
@@ -158,6 +163,7 @@
         tone("sine", 160, t, 0.3, 0.3, 60);
         [523.25, 659.25, 783.99, 1046.5, 1318.51].forEach(function (fr, i) { tone("triangle", fr, t + 0.15 + i * 0.07, 0.16, 0.35); });
       }
+      function wrongSound() { if (!actx) return; var t = actx.currentTime; tone("sine", 240, t, 0.06, 0.15, 180); }
       function boing() { if (!actx) return; var t = actx.currentTime; tone("sine", 300, t, 0.15, 0.3, 700); }
 
       var scale = 1;
@@ -170,9 +176,9 @@
           var l = fromPile ? leaves[i] : {};
           if (!fromPile) {
             var x, y;
-            do { x = 30 + Math.random() * (W - 60); y = 30 + Math.random() * (H - 60); } while (Math.hypot(x - PILE.x, y - PILE.y) < PILE.r + 30);
+            do { x = 30 + Math.random() * (W - 60); y = 30 + Math.random() * (H - 60); } while (PILES.some(function (p) { return Math.hypot(x - p.x, y - p.y) < p.r + 30; }));
             l.x = x; l.y = y; l.vx = 0; l.vy = 0;
-            l.col = LEAF_COLS[Math.floor(Math.random() * LEAF_COLS.length)]; l.rot = Math.random() * 6; l.vr = 0; l.sz = 0.8 + Math.random() * 0.5; l.shape = Math.random() < 0.5 ? 0 : 1;
+            l.grp = i % 3; l.col = LEAF_GROUPS[l.grp][Math.floor(Math.random() * 2)]; l.inWrong = -1; l.rot = Math.random() * 6; l.vr = 0; l.sz = 0.8 + Math.random() * 0.5; l.shape = Math.random() < 0.5 ? 0 : 1;
             leaves.push(l);
           } else {
             if (l.pile) { l.x = l.px; l.y = l.py; }
@@ -181,7 +187,7 @@
           }
           l.pile = false;
         }
-        inPile = 0; lastQuarter = 0; startAt = null; gatheredAt = null;
+        inPile = 0; pileCounts = [0, 0, 0]; wrongCount = 0; lastQuarter = 0; startAt = null; gatheredAt = null;
         jumpBtn.disabled = true; jumpBtn.classList.remove("pulse");
         updateHud();
       }
@@ -192,7 +198,7 @@
         if (jumper) subLine.textContent = "わーい！";
         else if (inPile >= N * 0.9) subLine.innerHTML = "<span class='big'>とびこもう！</span>";
         else if (startAt) subLine.innerHTML = "<span class='big'>" + Math.round((performance.now() - startAt) / 1000) + " びょう</span>" + (best.fastest ? "　いちばん はやい " + Math.round(best.fastest) : "");
-        else subLine.textContent = best.fastest ? "いちばん はやい " + Math.round(best.fastest) + " びょう" : "なぞって おちばを やまへ";
+        else subLine.textContent = best.fastest ? "いちばん はやい " + Math.round(best.fastest) + " びょう" : "いろの やまに わけて あつめよう";
       }
       setInterval(updateHud, 300);
 
@@ -244,7 +250,8 @@
         if (inPile < N * 0.9 || jumper) return;
         ensureAudio();
         jumpBtn.disabled = true; jumpBtn.classList.remove("pulse");
-        jumper = { t: 0, x0: 60, y0: 480, landed: false };
+        var jp = PILES[0]; for (var j2 = 1; j2 < PILES.length; j2++) if (pileCounts[PILES[j2].grp] > pileCounts[jp.grp]) jp = PILES[j2];
+        jumper = { t: 0, x0: 60, y0: 480, landed: false, pile: jp };
         boing();
         gatheredAt = gatheredAt || performance.now();
       });
@@ -253,6 +260,7 @@
 
       function explode() {
         freeze = 0.15; trauma = 0.8;
+        var wrongAtJump = wrongCount;
         whoosh();
         scatter(true);
         var secs = (gatheredT - startT) / 1000;
@@ -262,11 +270,11 @@
         best.jumps++;
         rakeLv = Math.min(RAKES.length - 1, best.jumps);
         saveBest();
-        var stars = secs <= 40 ? 3 : secs <= 75 ? 2 : 1;
+        var stars = (secs <= 40 && wrongAtJump <= 8) ? 3 : (secs <= 75 && wrongAtJump <= 20) ? 2 : 1;
         setTimeout(function () {
           cheerText.textContent = "ばさーっ！";
           starRow.innerHTML = starsHtml(stars);
-          detailText.innerHTML = "<span class='big'>" + Math.round(secs) + " びょう</span> で あつめた<br>" + (isBest ? "いちばん はやい きろく！" : "いちばん はやい <span class='big'>" + Math.round(best.fastest) + " びょう</span>") + "<br>とびこんだ かず <span class='big'>" + best.jumps + "</span>";
+          detailText.innerHTML = "<span class='big'>" + Math.round(secs) + " びょう</span> で あつめた<br>" + (isBest ? "いちばん はやい きろく！" : "いちばん はやい <span class='big'>" + Math.round(best.fastest) + " びょう</span>") + "<br>ちがう やまに いれた かず <span class='big'>" + wrongAtJump + "</span><br>とびこんだ かず <span class='big'>" + best.jumps + "</span>";
           unlockText.textContent = rakeLv > before ? RAKES[rakeLv].name + "に なった！" : "";
           overlay.classList.add("show"); nextBtn.focus();
           say("ばさーっ。ほし " + stars + " こ");
@@ -292,18 +300,31 @@
           if (l.x < 12) { l.x = 12; l.vx = Math.abs(l.vx) * 0.4; } if (l.x > W - 12) { l.x = W - 12; l.vx = -Math.abs(l.vx) * 0.4; }
           if (l.y < 12) { l.y = 12; l.vy = Math.abs(l.vy) * 0.4; } if (l.y > H - 12) { l.y = H - 12; l.vy = -Math.abs(l.vy) * 0.4; }
           if (Math.hypot(l.vx, l.vy) > 40) movingCount++;
-          if (!jumper && !(l.z > 0) && Math.hypot(l.x - PILE.x, l.y - PILE.y) < PILE.r - 6) {
-            l.pile = true; inPile++;
-            var a = Math.random() * Math.PI * 2, rr = Math.sqrt(Math.random()) * (PILE.r - 16);
-            l.px = PILE.x + Math.cos(a) * rr; l.py = PILE.y + Math.sin(a) * rr * 0.8; l.pz = 0;
-            inSound(inPile);
-            var q = Math.floor(inPile / N * 4);
-            if (q > lastQuarter && q < 4) { lastQuarter = q; quarterSound(q); floaters.push({ x: PILE.x, y: PILE.y - 90, text: q * 25 + "%！", t: 0 }); if (!reduceMotion && pctNum.animate) pctNum.animate([{ transform: "scale(1.3)" }, { transform: "scale(1)" }], { duration: 240 }); }
-            if (inPile >= N * 0.9 && jumpBtn.disabled && !jumper) {
-              jumpBtn.disabled = false; jumpBtn.classList.add("pulse");
-              gatheredAt = performance.now(); startT = startAt || gatheredAt; gatheredT = gatheredAt;
-              quarterSound(3); floaters.push({ x: PILE.x, y: PILE.y - 110, text: "とびこめる！", t: 0 });
-              say("とびこめるよ");
+          if (!jumper && !(l.z > 0)) {
+            for (var pi = 0; pi < PILES.length; pi++) {
+              var P = PILES[pi];
+              if (Math.hypot(l.x - P.x, l.y - P.y) < P.r - 6) {
+                if (l.grp === P.grp) {
+                  l.pile = true; inPile++; pileCounts[P.grp]++;
+                  var a = Math.random() * Math.PI * 2, rr = Math.sqrt(Math.random()) * (P.r - 16);
+                  l.px = P.x + Math.cos(a) * rr; l.py = P.y + Math.sin(a) * rr * 0.8; l.pz = 0;
+                  inSound(inPile);
+                  var q = Math.floor(inPile / N * 4);
+                  if (q > lastQuarter && q < 4) { lastQuarter = q; quarterSound(q); floaters.push({ x: P.x, y: P.y - 90, text: q * 25 + "%！", t: 0 }); if (!reduceMotion && pctNum.animate) pctNum.animate([{ transform: "scale(1.3)" }, { transform: "scale(1)" }], { duration: 240 }); }
+                  if (inPile >= N * 0.9 && jumpBtn.disabled && !jumper) {
+                    jumpBtn.disabled = false; jumpBtn.classList.add("pulse");
+                    gatheredAt = performance.now(); startT = startAt || gatheredAt; gatheredT = gatheredAt;
+                    quarterSound(3); floaters.push({ x: P.x, y: P.y - 110, text: "とびこめる！", t: 0 });
+                    say("とびこめるよ");
+                  }
+                } else if (l.inWrong !== pi) {
+                  l.inWrong = pi; wrongCount++;
+                  var ea = Math.atan2(l.y - P.y, l.x - P.x);
+                  l.vx = Math.cos(ea) * 300; l.vy = Math.sin(ea) * 300;
+                  wrongSound();
+                }
+                break;
+              } else if (l.inWrong === pi) { l.inWrong = -1; }
             }
           }
         }
@@ -337,17 +358,19 @@
         ctx.fillStyle = "#8cbf5e"; ctx.fillRect(-20, -20, W + 40, H + 40);
         if (!grassTex) { grassTex = []; for (var i = 0; i < 500; i++) grassTex.push([Math.random() * W, Math.random() * H, Math.random() < 0.5]); }
         grassTex.forEach(function (g) { ctx.fillStyle = g[2] ? "rgba(70,120,40,.4)" : "rgba(170,210,120,.4)"; ctx.fillRect(g[0], g[1], 2, 5); });
-        // 山の場所
-        var mound = inPile / N;
-        ctx.fillStyle = "rgba(90,60,30,.18)"; ctx.beginPath(); ctx.ellipse(PILE.x, PILE.y, PILE.r, PILE.r * 0.8, 0, 0, Math.PI * 2); ctx.fill();
-        ctx.setLineDash([10, 10]); ctx.strokeStyle = "rgba(255,255,255,.75)"; ctx.lineWidth = 4; ctx.beginPath(); ctx.ellipse(PILE.x, PILE.y, PILE.r, PILE.r * 0.8, 0, 0, Math.PI * 2); ctx.stroke(); ctx.setLineDash([]);
-        if (mound > 0.05) { ctx.fillStyle = "#b5562a"; ctx.beginPath(); ctx.ellipse(PILE.x, PILE.y + 4, PILE.r * 0.9 * Math.sqrt(mound), PILE.r * 0.7 * Math.sqrt(mound), 0, 0, Math.PI * 2); ctx.fill(); }
+        // 山の場所（いろべつに3つ）
+        PILES.forEach(function (P) {
+          var mound = pileCounts[P.grp] / (N / 3);
+          ctx.fillStyle = "rgba(90,60,30,.18)"; ctx.beginPath(); ctx.ellipse(P.x, P.y, P.r, P.r * 0.8, 0, 0, Math.PI * 2); ctx.fill();
+          ctx.setLineDash([10, 10]); ctx.strokeStyle = LEAF_GROUPS[P.grp][0]; ctx.lineWidth = 5; ctx.beginPath(); ctx.ellipse(P.x, P.y, P.r, P.r * 0.8, 0, 0, Math.PI * 2); ctx.stroke(); ctx.setLineDash([]);
+          if (mound > 0.05) { ctx.fillStyle = LEAF_GROUPS[P.grp][0]; ctx.globalAlpha = 0.55; ctx.beginPath(); ctx.ellipse(P.x, P.y + 4, P.r * 0.9 * Math.sqrt(mound), P.r * 0.7 * Math.sqrt(mound), 0, 0, Math.PI * 2); ctx.fill(); ctx.globalAlpha = 1; }
+          if (pileCounts[P.grp] === 0) drawLeaf(P.x, P.y, 0.4, LEAF_GROUPS[P.grp][0], 1.7, P.grp === 1 ? 1 : 0);
+        });
         // 山の葉（高く積む）
-        var k = 0;
         leaves.forEach(function (l) {
           if (!l.pile) return;
-          k++;
-          var rise = Math.max(0, 1 - Math.hypot(l.px - PILE.x, (l.py - PILE.y) / 0.8) / PILE.r) * mound * 50;
+          var P2 = PILES[l.grp], mound2 = pileCounts[l.grp] / (N / 3);
+          var rise = Math.max(0, 1 - Math.hypot(l.px - P2.x, (l.py - P2.y) / 0.8) / P2.r) * mound2 * 50;
           drawLeaf(l.px, l.py - rise, l.rot, l.col, l.sz * 1.1, l.shape);
         });
         // 散らばった葉
@@ -360,7 +383,8 @@
         // とびこむ子
         if (jumper) {
           var T = 0.75, t = Math.min(1, jumper.t / T);
-          var jx = jumper.x0 + (PILE.x - jumper.x0) * t, jy = jumper.y0 + (PILE.y - 20 - jumper.y0) * t - Math.sin(t * Math.PI) * 220;
+          var JP = jumper.pile || PILES[2];
+          var jx = jumper.x0 + (JP.x - jumper.x0) * t, jy = jumper.y0 + (JP.y - 20 - jumper.y0) * t - Math.sin(t * Math.PI) * 220;
           if (jumper.t < T + 0.3) {
             ctx.save(); ctx.translate(jx, jy); ctx.rotate(t * 0.6);
             ctx.fillStyle = "#ffd5b0"; ctx.beginPath(); ctx.arc(0, -30, 16, 0, Math.PI * 2); ctx.fill();
@@ -372,8 +396,8 @@
             ctx.strokeStyle = "#333"; ctx.lineWidth = 2; ctx.beginPath(); ctx.arc(0, -27, 6, 0.2, Math.PI - 0.2); ctx.stroke();
             ctx.restore();
           } else {
-            ctx.fillStyle = "#ffd5b0"; ctx.beginPath(); ctx.arc(PILE.x, PILE.y - 10, 16, 0, Math.PI * 2); ctx.fill();
-            ctx.fillStyle = "#333"; ctx.font = "800 20px " + FONT; ctx.textAlign = "center"; ctx.fillText("^ ^", PILE.x, PILE.y - 6);
+            ctx.fillStyle = "#ffd5b0"; ctx.beginPath(); ctx.arc(JP.x, JP.y - 10, 16, 0, Math.PI * 2); ctx.fill();
+            ctx.fillStyle = "#333"; ctx.font = "800 20px " + FONT; ctx.textAlign = "center"; ctx.fillText("^ ^", JP.x, JP.y - 6);
           }
         }
         // くまで
@@ -393,12 +417,13 @@
         if (!jumper && !ptr.down && idle > 3 && inPile < N * 0.9) {
           // ヒント：山から遠い葉のかたまりから山への矢印
           var far = null, fd = 0;
-          leaves.forEach(function (l) { if (!l.pile) { var d = Math.hypot(l.x - PILE.x, l.y - PILE.y); if (d > fd) { fd = d; far = l; } } });
+          leaves.forEach(function (l) { if (!l.pile) { var tp = PILES[l.grp]; var d = Math.hypot(l.x - tp.x, l.y - tp.y); if (d > fd) { fd = d; far = l; } } });
           if (far) {
+            var TP = PILES[far.grp];
             var pu = (tNow % 1.4) / 1.4;
-            var ax = far.x + (PILE.x - far.x) * pu * 0.6, ay = far.y + (PILE.y - far.y) * pu * 0.6;
+            var ax = far.x + (TP.x - far.x) * pu * 0.6, ay = far.y + (TP.y - far.y) * pu * 0.6;
             ctx.strokeStyle = "rgba(255,255,255," + (0.9 - pu * 0.6) + ")"; ctx.lineWidth = 6; ctx.lineCap = "round";
-            var ang = Math.atan2(PILE.y - far.y, PILE.x - far.x);
+            var ang = Math.atan2(TP.y - far.y, TP.x - far.x);
             ctx.beginPath(); ctx.moveTo(ax - Math.cos(ang) * 40, ay - Math.sin(ang) * 40); ctx.lineTo(ax, ay); ctx.lineTo(ax - Math.cos(ang - 0.5) * 16, ay - Math.sin(ang - 0.5) * 16); ctx.moveTo(ax, ay); ctx.lineTo(ax - Math.cos(ang + 0.5) * 16, ay - Math.sin(ang + 0.5) * 16); ctx.stroke();
           }
         }

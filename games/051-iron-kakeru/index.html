@@ -247,7 +247,7 @@
           <path d="M30 82 q6 -5 12 0 M52 82 q6 -5 12 0 M74 82 q6 -5 12 0" fill="none" stroke="#9dbfd4" stroke-width="3" stroke-linecap="round"/>
         </svg>
         <h1>アイロンを かける</h1>
-        <p class="start-sub">しわの うえを なぞって のばそう</p>
+        <p class="start-sub">しわの ふかさと むきを みて なぞろう</p>
         <button type="button" class="mode-btn" id="btnNormal" aria-label="ふつうモードで はじめる">
           <span class="mode-name">ふつう</span>
           <span class="mode-desc">1まい ・ しわ 6ほん</span>
@@ -312,6 +312,7 @@
         <h2>保護者の方へ（教育的観点）</h2>
         <p>シワの上を指で往復させる遊びです。手を同じ場所で繰り返し動かす往復運動は、書字や道具操作の土台になる手先のコントロールを育てます。</p>
         <p>なぞるたびにシワが少しずつ薄くなって消えていく変化を観察することで、「自分の働きかけで物の状態が変わる」という因果関係への気づきにつながります。仕上がったシャツがピシッと整う達成感も、家事への興味や「自分もやってみたい」という気持ちを後押しします。</p>
+        <p>シワには深さと向きがあります。線の濃さ・太さで深さを見分け、シワの向きに沿って手を動かすとよく伸びることに気づいていく過程は、観察して判断し、手の動かし方を調整する力を育てます。</p>
         <p>「むずかしい」では、シワのない場所をなぞり過ぎないように意識することで、狙った場所を正確になぞる注意力が求められます。お子さまと一緒に「どこにシワがあるかな」と声をかけながら遊んでみてください。</p>
       </section>
     </div>
@@ -352,48 +353,59 @@
         hard: 'iron-kakeru-best-v1-hard'
       };
 
-      /* シワの定義（SVGパス）。ふつう: シャツ1枚・6本（太め）。
-         むずかしい: シャツ2枚・各9本（細め）。 */
+      /* シワの定義（SVGパス＋深さ dep: 1=あさい / 2=ふつう / 3=ふかい）。
+         ふつう: シャツ1枚・6本（太め）。むずかしい: シャツ2枚・各9本（細め）。
+         深さは線の濃さ・太さで見分けられる（あさい=うすく細い、ふかい=濃く太い）。
+         深いシワほど消えるまでに必要ななぞり量が多い（往復が必要）。
+         また、シワの向き（始点→終点の軸）に沿った動きほど効きが強く、
+         斜め・直交する動きは効きが弱い（ただし0にはならない＝罰なし）。 */
       var WRINKLE_SETS = {
         normal: [
           [
-            'M146 118 q14 -9 28 0 t28 0 t28 0',
-            'M216 168 q12 8 25 0 t25 0 t25 0',
-            'M142 226 q13 -8 27 0 t27 0',
-            'M206 268 q12 8 24 0 t24 0 t24 0',
-            'M92 108 q9 11 3 23 t-2 22',
-            'M158 336 q14 -8 28 0 t28 0 t28 0'
+            { p: 'M146 118 q14 -9 28 0 t28 0 t28 0', dep: 2 },
+            { p: 'M216 168 q12 8 25 0 t25 0 t25 0', dep: 3 },
+            { p: 'M142 226 q13 -8 27 0 t27 0', dep: 1 },
+            { p: 'M206 268 q12 8 24 0 t24 0 t24 0', dep: 2 },
+            { p: 'M92 108 q9 11 3 23 t-2 22', dep: 3 },
+            { p: 'M158 336 q14 -8 28 0 t28 0 t28 0', dep: 1 }
           ]
         ],
         hard: [
           [
-            'M148 108 q11 -7 22 0 t22 0 t22 0',
-            'M222 140 q10 6 20 0 t20 0 t20 0',
-            'M140 176 q10 -6 21 0 t21 0',
-            'M214 208 q10 6 20 0 t20 0',
-            'M146 252 q11 -6 22 0 t22 0 t22 0',
-            'M222 292 q10 6 20 0 t20 0 t20 0',
-            'M158 348 q11 -6 22 0 t22 0',
-            'M94 106 q7 9 2 18 t-1 18',
-            'M300 118 q-6 10 -1 19 t2 17'
+            { p: 'M148 108 q11 -7 22 0 t22 0 t22 0', dep: 3 },
+            { p: 'M222 140 q10 6 20 0 t20 0 t20 0', dep: 1 },
+            { p: 'M140 176 q10 -6 21 0 t21 0', dep: 2 },
+            { p: 'M214 208 q10 6 20 0 t20 0', dep: 3 },
+            { p: 'M146 252 q11 -6 22 0 t22 0 t22 0', dep: 1 },
+            { p: 'M222 292 q10 6 20 0 t20 0 t20 0', dep: 2 },
+            { p: 'M158 348 q11 -6 22 0 t22 0', dep: 3 },
+            { p: 'M94 106 q7 9 2 18 t-1 18', dep: 2 },
+            { p: 'M300 118 q-6 10 -1 19 t2 17', dep: 1 }
           ],
           [
-            'M214 112 q11 -7 22 0 t22 0',
-            'M142 148 q10 6 21 0 t21 0 t21 0',
-            'M224 186 q10 -6 20 0 t20 0',
-            'M148 216 q11 6 22 0 t22 0 t22 0',
-            'M216 258 q10 -6 20 0 t20 0',
-            'M142 300 q10 6 21 0 t21 0',
-            'M206 330 q11 -6 22 0 t22 0 t22 0',
-            'M92 116 q7 9 2 18 t-1 17',
-            'M302 108 q-6 10 -1 19 t2 18'
+            { p: 'M214 112 q11 -7 22 0 t22 0', dep: 2 },
+            { p: 'M142 148 q10 6 21 0 t21 0 t21 0', dep: 3 },
+            { p: 'M224 186 q10 -6 20 0 t20 0', dep: 1 },
+            { p: 'M148 216 q11 6 22 0 t22 0 t22 0', dep: 2 },
+            { p: 'M216 258 q10 -6 20 0 t20 0', dep: 3 },
+            { p: 'M142 300 q10 6 21 0 t21 0', dep: 1 },
+            { p: 'M206 330 q11 -6 22 0 t22 0 t22 0', dep: 2 },
+            { p: 'M92 116 q7 9 2 18 t-1 17', dep: 1 },
+            { p: 'M302 108 q-6 10 -1 19 t2 18', dep: 3 }
           ]
         ]
       };
 
       var SVGNS = 'http://www.w3.org/2000/svg';
       var HIT_DIST = { normal: 32, hard: 27 };   /* シワに当たっているとみなす距離 */
-      var COVER_NEED = 1.5;                       /* シワ全長の約1.5倍なぞると消える（≒2往復） */
+      /* 深さごとの見た目と必要量。needMul はシワ全長に対する倍率:
+         あさい≒ひと往き、ふつう≒1往復、ふかい≒往復＋α。
+         color は要素ごとの --wrinkle 変数として渡す（.hint の金色が勝つ）。 */
+      var DEPTH_STYLE = {
+        1: { needMul: 0.8, widthMul: 0.68, color: '#8fb0c4' },
+        2: { needMul: 1.5, widthMul: 1.0,  color: '#5b7a94' },
+        3: { needMul: 2.2, widthMul: 1.5,  color: '#2f4e64' }
+      };
 
       var startScreen = document.getElementById('startScreen');
       var gameScreen = document.getElementById('gameScreen');
@@ -521,12 +533,14 @@
         wrinkleLayer.innerHTML = '';
         wrinkles = [];
         var set = WRINKLE_SETS[mode][idx];
-        var width = mode === 'hard' ? 3.2 : 5;
+        var baseWidth = mode === 'hard' ? 3.2 : 5;
         for (var i = 0; i < set.length; i++) {
+          var st = DEPTH_STYLE[set[i].dep];
           var p = document.createElementNS(SVGNS, 'path');
-          p.setAttribute('d', set[i]);
+          p.setAttribute('d', set[i].p);
           p.setAttribute('class', 'wrinkle');
-          p.setAttribute('stroke-width', String(width));
+          p.setAttribute('stroke-width', String(baseWidth * st.widthMul));
+          p.style.setProperty('--wrinkle', st.color);
           wrinkleLayer.appendChild(p);
           var len = p.getTotalLength();
           var samples = [];
@@ -535,7 +549,15 @@
             var pt = p.getPointAtLength(s);
             samples.push({ x: pt.x, y: pt.y });
           }
-          wrinkles.push({ path: p, samples: samples, length: len, covered: 0, need: len * COVER_NEED, done: false });
+          /* シワの軸（始点→終点の単位ベクトル）。向き判定に使う */
+          var ax = samples[samples.length - 1].x - samples[0].x;
+          var ay = samples[samples.length - 1].y - samples[0].y;
+          var alen = Math.sqrt(ax * ax + ay * ay) || 1;
+          wrinkles.push({
+            path: p, samples: samples, length: len, covered: 0,
+            need: len * st.needMul, done: false,
+            axisX: ax / alen, axisY: ay / alen
+          });
         }
       }
 
@@ -716,7 +738,15 @@
         return Math.sqrt(best);
       }
 
-      function applyStroke(pt, dist, speed) {
+      /* 動きの向きとシワの軸の合い具合 → 効き係数（1=軸に沿う、0.25=直交）。
+         往復どちら向きでも効くよう絶対値。0にはしないので詰まることはない。 */
+      function dirFactor(w, dx, dy, dist) {
+        if (dist <= 0) return 1;
+        var dot = Math.abs((dx * w.axisX + dy * w.axisY) / dist);
+        return 0.25 + 0.75 * dot * dot;
+      }
+
+      function applyStroke(pt, dist, speed, dirX, dirY) {
         var hit = HIT_DIST[mode];
         var anyActive = false;
         for (var k = 0; k < wrinkles.length; k++) { if (!wrinkles[k].done) { anyActive = true; break; } }
@@ -735,10 +765,12 @@
         }
         totalDist += dist;
         if (touched && Math.sqrt(touchedDist) <= hit) {
-          touched.covered += dist;
+          var factor = dirFactor(touched, dirX, dirY, dist);
+          touched.covered += dist * factor;
           var ratio = Math.min(1, touched.covered / touched.need);
           touched.path.style.opacity = String(1 - ratio);
-          setSteam(Math.min(0.11, 0.04 + speed / 9000), speed);
+          /* 効きが強いほど蒸気の音もはっきりする（向きが合っている手がかり） */
+          setSteam(Math.min(0.11, 0.04 + speed / 9000) * (0.4 + 0.6 * factor), speed);
           var now = performance.now();
           if (now - lastSteamAt > 45) {
             lastSteamAt = now;
@@ -777,7 +809,7 @@
         var dy = pt.y - lastPoint.y;
         var dist = Math.sqrt(dx * dx + dy * dy);
         if (dist > 0.5) {
-          applyStroke(pt, dist, dist * 60);
+          applyStroke(pt, dist, dist * 60, dx, dy);
           lastPoint = pt;
           armHint();
         }
